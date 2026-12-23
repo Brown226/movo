@@ -7,12 +7,12 @@
       :collapsed-width="64"
       :width="180"
       class="shell-sider"
-      content-style="padding: 16px 8px 14px;"
+      content-style="padding: 16px 6px 14px;"
       style="backdrop-filter: blur(16px);"
     >
       <div class="brand-block" :class="{ compact: collapsed }">
-        <img class="brand-logo" :src="movoLogo" alt="MOVO" />
-        <span v-if="!collapsed" class="brand-name">MOVO</span>
+        <img class="brand-logo" :src="movoLogo" alt="华数智能平台" />
+        <span v-if="!collapsed" class="brand-name">华数智能平台</span>
       </div>
       <n-menu
         :collapsed="collapsed"
@@ -182,7 +182,7 @@ const currentRouteTitle = computed(() => {
   if (typeof metaTitle === 'string' && metaTitle) {
     return translateSourceText(metaTitle);
   }
-  return routeTitleMap.get(route.path) ? translateSourceText(routeTitleMap.get(route.path)!) : 'MOVO Admin';
+  return routeTitleMap.get(route.path) ? translateSourceText(routeTitleMap.get(route.path)!) : '华数智能平台';
 });
 const isToolEditPage = computed(() => route.path === '/tools/new' || route.name === 'ToolEdit');
 const isSkillConfigPage = computed(() => route.name === 'SkillConfig');
@@ -295,9 +295,9 @@ async function handleSelect(key: string) {
 .brand-block {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 8px 6px 18px;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 8px 4px 18px 2px;
 }
 
 .shell-sider {
@@ -318,22 +318,28 @@ html.dark .shell-sider {
 
 .brand-logo {
   display: block;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   object-fit: contain;
   flex-shrink: 0;
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 2px;
+  box-shadow: 0 0 0 1px rgba(13, 13, 13, 0.08);
 }
 
 .brand-block.compact .brand-logo {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
 }
 
 .brand-name {
-  color: #14213d;
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
+  color: #1d4184;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  word-break: keep-all;
 }
 
 html.dark .brand-name {

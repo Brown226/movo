@@ -70,6 +70,8 @@ def create_app() -> FastAPI:
             await migrate_bootstrapped_community_organization()
         await bootstrap_directory()
         await ensure_connector_indexes()
+        from app.app_portal.repository import ensure_indexes as ensure_app_portal_indexes
+        await ensure_app_portal_indexes()
         start_connector_sync_scheduler()
         await SystemAuditRepository().ensure_indexes()
         await ensure_model_indexes()

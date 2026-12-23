@@ -13,6 +13,7 @@ import { offlinePackageMessages } from './modules/offlinePackages';
 import { departmentImportMessages } from './modules/departmentImport';
 import { wikiMessages } from './modules/wiki';
 import { connectorMessages } from './modules/connectors';
+import { portalAppMessages } from './modules/portalApps';
 
 export type Locale = 'zh-CN' | 'en-US';
 export type MessageKey = keyof typeof messages;
@@ -24,6 +25,7 @@ export const messages = {
   ...previewMessages,
   ...wikiMessages,
   ...connectorMessages,
+  ...portalAppMessages,
   ...departmentImportMessages,
   ...presentationAvailabilityMessages,
   ...auditExportMessages,
@@ -205,7 +207,7 @@ export const messages = {
 
   // Layout (BasicLayout.vue).
   'legacy.enter_admin': { 'zh-CN': '进入管理后台', 'en-US': 'Enter Admin' },
-  'legacy.movo_agent_console': { 'zh-CN': 'MOVO 智能体控制台', 'en-US': 'MOVO Agent Console' },
+  'legacy.movo_agent_console': { 'zh-CN': '华数智能平台管理控制台', 'en-US': 'Huashu Intelligence Admin Console' },
   'legacy.entering_admin': { 'zh-CN': '正在进入后台...', 'en-US': 'Entering Admin...' },
   'legacy.back_to_skills': { 'zh-CN': '返回 Skill 列表', 'en-US': 'Back to Skills' },
   'legacy.back': { 'zh-CN': '返回', 'en-US': 'Back' },

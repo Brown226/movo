@@ -12,7 +12,7 @@ import { DshPluginsIcon } from '@/icons/DshPluginsIcon';
 import { SettingsIcon } from '@/icons/SettingsIcon';
 import { PositionRolesIcon } from '@/icons/PositionRolesIcon';
 import { SystemAuditIcon } from '@/icons/SystemAuditIcon';
-import { ArchiveOutline, BookOutline, GitNetworkOutline, LinkOutline, PulseOutline } from '@vicons/ionicons5';
+import { ArchiveOutline, AppsOutline, BookOutline, GitNetworkOutline, LinkOutline, PulseOutline } from '@vicons/ionicons5';
 import adminProductUiExtension from '@movo-admin-product-extension';
 
 const productRoutes = adminProductUiExtension.routes ?? [];
@@ -60,6 +60,17 @@ export const appRoutes: RouteRecordRaw[] = [
         name: 'Dashboard',
         component: () => import('@/views/dashboard/DashboardPage.vue'),
         meta: { title: 'legacy.dashboard', icon: DashboardBarsIcon },
+      },
+      {
+        path: '/app-portal',
+        redirect: '/app-portal/apps',
+        meta: { hideInMenu: true },
+      },
+      {
+        path: '/app-portal/apps',
+        name: 'AppPortalApps',
+        component: () => import('@/views/app-portal/AppPortalPage.vue'),
+        meta: { title: 'portalApps.manage', icon: AppsOutline, menuGroup: 'app-portal' },
       },
       {
         path: '/profile',

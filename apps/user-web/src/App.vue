@@ -15,6 +15,7 @@ import productUiExtension from '@movo-product-extension'
 import AppDesktopNavigation from './components/desktop/AppDesktopNavigation.vue'
 import SessionSnapshotViewer from './components/session/SessionSnapshotViewer.vue'
 import DesktopServerSetup from './components/desktop/DesktopServerSetup.vue'
+import LoginLanding from './components/login/LoginLanding.vue'
 import CreateProjectDialog from './components/code/CreateProjectDialog.vue'
 import { capabilities, hasNativeDesktopAutomation } from './platform'
 import { useSkillManagement } from './composables/useSkillManagement'
@@ -61,6 +62,7 @@ import { syncDesktopAgentIdentity } from './composables/desktop/syncDesktopAgent
 import { useMobileViewport } from './composables/useMobileViewport'
 
 const ProductLoginModal = productUiExtension.loginModal
+const landingRegistrationOpen = ref(false)
 const ProductBillingModal = productUiExtension.billingModal
 const ProductCreateOrganizationModal = productUiExtension.createOrganizationModal
 registerProductMessages(productUiExtension.messages)
@@ -436,10 +438,22 @@ const { handleLoginSuccess } = useAuthLogin({
 })
 
 const { ssoSigningIn, captureSsoUrlParams, processSsoStartup } = useSsoLanding({
+
   onLoginSuccess: handleLoginSuccess,
   selectSession,
   showError: (msg) => shareToast.error(msg),
 })
+
+const isRootLandingPath = Boolean(
+  typeof window !== 'undefined'
+  && window.location.pathname === '/'
+  && !window.location.search.includes('invite_code')
+  && !window.location.search.includes('share')
+  && !window.location.search.includes('snapshot'),
+)
+const showLoginLanding = computed(() =>
+  isRootLandingPath && !capabilities.isDesktop && !isLoggedIn.value && !ssoSigningIn.value,
+)
 
 const { send: handlePaneSend, stop: handlePaneStop } = usePaneTurnActions({
   chatRuntime, codeRuntime, nativeRuntime,
@@ -579,7 +593,7 @@ const sidebarBindings = useAppSidebarBindings({
   <div
     v-if="capabilities.isDesktop && desktopServerState === 'checking'"
     class="flex h-screen items-center justify-center bg-slate-50"
-    aria-label="Loading MOVO"
+    aria-label="华数智能平台"
   >
     <div class="flex h-14 w-16 items-center justify-center rounded-2xl bg-white shadow-lg" aria-hidden="true">
       <img src="/movo-logo.png" alt="" class="h-10 w-12 object-contain" />
@@ -588,6 +602,12 @@ const sidebarBindings = useAppSidebarBindings({
   <DesktopServerSetup
     v-else-if="capabilities.isDesktop && desktopServerState === 'required'"
     @connected="handleDesktopServerConnected"
+  />
+  <LoginLanding
+    v-else-if="showLoginLanding"
+    :suggested-username="savedUsers[0]"
+    @login-success="handleLoginSuccess"
+    @open-registration="landingRegistrationOpen = true"
   />
   <div
     v-else-if="ssoSigningIn"
@@ -764,10 +784,11 @@ const sidebarBindings = useAppSidebarBindings({
       </template>
     </AppMainRegion>
     <AppAccountDialogs
+      v-if="!showLoginLanding || landingRegistrationOpen"
       :login-modal="ProductLoginModal"
       :billing-modal="ProductBillingModal"
       :create-organization-modal="ProductCreateOrganizationModal"
-      :login-open="loginOpen"
+      :login-open="landingRegistrationOpen || loginOpen"
       :billing-open="billingOpen"
       :profile-open="profileOpen"
       :create-organization-open="createOrganizationOpen"
@@ -775,11 +796,11 @@ const sidebarBindings = useAppSidebarBindings({
       :token="authToken"
       :profile="userProfile"
       :can-access-billing-admin="isEnterpriseSpace && userProfile?.canAccessAdmin === true"
-      @close-login="loginOpen = false"
+      @close-login="loginOpen = false; landingRegistrationOpen = false"
       @close-billing="billingOpen = false"
       @close-profile="profileOpen = false"
       @close-create-organization="createOrganizationOpen = false"
-      @login-success="handleLoginSuccess"
+      @login-success="handleLoginSuccess(); landingRegistrationOpen = false"
       @profile-updated="handleProfileUpdated"
     />
 

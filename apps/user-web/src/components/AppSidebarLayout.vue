@@ -30,10 +30,10 @@ const emit = defineEmits<{
     class="app-sidebar w-[260px] bg-[#f8fafc] flex flex-col border-r border-slate-200/85 shadow-[1px_0_0_rgba(15,23,42,0.02)]"
     :class="{ 'is-mobile-drawer-open': mobile && mobileDrawerOpen }"
   >
-    <div v-if="!desktop" class="flex h-14 items-center justify-between gap-2.5 px-4" aria-label="MOVO">
+    <div v-if="!desktop" class="sidebar-brand-row flex h-14 items-center justify-between gap-2.5 px-4" aria-label="华数智能平台">
       <div class="flex items-center gap-2.5">
-        <img src="/movo-logo.png" alt="" class="h-8 w-10 object-contain" />
-        <span class="text-[15px] font-extrabold tracking-[0.14em] text-slate-800">MOVO</span>
+        <img src="/reactor-icon.png" alt="" class="sidebar-brand-icon h-8 w-8 rounded-lg bg-white object-contain p-0.5" />
+        <span class="sidebar-brand-name text-[15px] font-bold tracking-[0.06em] text-slate-800">华数智能平台</span>
       </div>
       <button
         v-if="mobile"
@@ -48,32 +48,22 @@ const emit = defineEmits<{
       </button>
     </div>
 
-    <div class="sidebar-quick-actions flex items-center gap-1.5 px-2.5 pb-2 pt-2">
+    <div class="sidebar-quick-actions flex flex-col gap-0.5 px-3 pb-3 pt-1">
       <button
-        v-for="item in items.filter(action => action.icon === 'plus')"
+        v-for="item in items"
         :key="item.label"
         type="button"
-        class="sidebar-new-chat-btn group flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[10px] px-2.5 text-left text-[13px] font-medium transition-all active:scale-[0.98]"
-        @click="emit('action', item.icon)"
-      >
-        <span class="sidebar-new-chat-icon flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors">
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7v14"/></svg>
-        </span>
-        <span class="truncate">{{ item.label }}</span>
-      </button>
-
-      <button
-        v-for="item in items.filter(action => action.icon !== 'plus')"
-        :key="item.label"
-        type="button"
-        class="sidebar-quick-icon-btn flex h-9 w-8 shrink-0 items-center justify-center rounded-[10px] transition-all active:scale-95"
+        class="sidebar-nav-row group flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium transition-colors active:scale-[0.99]"
         :class="item.icon === 'search' && searchOpen ? 'is-active' : ''"
         :title="item.label"
-        :aria-label="item.label"
         @click="emit('action', item.icon)"
       >
-        <svg v-if="item.icon === 'clock'" xmlns="http://www.w3.org/2000/svg" width="16.5" height="16.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-        <svg v-else-if="item.icon === 'search'" xmlns="http://www.w3.org/2000/svg" width="16.5" height="16.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span class="sidebar-nav-icon flex h-5 w-5 shrink-0 items-center justify-center">
+          <svg v-if="item.icon === 'plus'" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8"/></svg>
+          <svg v-else-if="item.icon === 'clock'" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v4l2.5 2"/></svg>
+          <svg v-else-if="item.icon === 'search'" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </span>
+        <span class="truncate">{{ item.label }}</span>
       </button>
       <slot name="quick-actions" />
     </div>
@@ -126,27 +116,38 @@ const emit = defineEmits<{
 </template>
 
 <style scoped>
-.sidebar-new-chat-btn {
-  border: 1px solid rgba(203, 213, 225, 0.85);
-  background: #ffffff;
-  color: #1e293b;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+.sidebar-nav-row {
+  color: #334155;
+  background: transparent;
 }
-
-.sidebar-new-chat-btn:hover {
-  border-color: #93c5fd;
-  background: #f8fbff;
+.sidebar-nav-row:hover {
+  background: rgba(15, 23, 42, 0.05);
+  color: #0f172a;
+}
+.sidebar-nav-row.is-active {
+  background: rgba(37, 99, 235, 0.09);
   color: #1d4ed8;
-  box-shadow: 0 2px 5px rgba(37, 99, 235, 0.08);
 }
-
-.sidebar-new-chat-icon {
-  background: #eff6ff;
-  color: #2563eb;
+.sidebar-nav-icon {
+  color: #475569;
 }
-
+.sidebar-nav-row:hover .sidebar-nav-icon {
+  color: #1e293b;
+}
+html.theme-dark .sidebar-nav-row {
+  color: #cbd5e1;
+}
+html.theme-dark .sidebar-nav-row:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+}
+html.theme-dark .sidebar-nav-icon {
+  color: #94a3b8;
+}
+html.theme-dark .sidebar-nav-row:hover .sidebar-nav-icon {
+  color: #e2e8f0;
+}
 .sidebar-new-chat-btn:hover .sidebar-new-chat-icon {
-  background: #dbeafe;
   color: #1d4ed8;
 }
 

@@ -6,13 +6,17 @@ import { useRoute, useRouter } from 'vue-router';
 import { OrganizationUsersIcon } from '@/icons/OrganizationUsersIcon';
 import { KnowledgeDocumentsIcon } from '@/icons/KnowledgeDocumentsIcon';
 import { SystemAuditIcon } from '@/icons/SystemAuditIcon';
-import { ServerOutline, ShieldCheckmarkOutline } from '@vicons/ionicons5';
+import { AppsOutline, ServerOutline, ShieldCheckmarkOutline } from '@vicons/ionicons5';
 import { appRoutes } from '@/router/routes';
 import { useLocale, translateSourceText } from '@/composables/i18n';
 import adminProductUiExtension from '@movo-admin-product-extension';
 import { useAuthStore } from '@/stores/auth';
 
 const builtInGroups = [{
+  key: 'app-portal',
+  label: 'portalApps.groupTitle',
+  icon: AppsOutline,
+}, {
   key: 'knowledge',
   label: 'wiki.knowledgeDocuments',
   icon: KnowledgeDocumentsIcon,

@@ -1,0 +1,121 @@
+/*
+ * Windows Web 暗色模式细节兜底：
+ * 原先 windows-dark 目录按操作系统排除 :not(.platform-windows)，导致 Windows 浏览器漏掉大量暗色规则；
+ * 本文件处理修复主样式后仍残留的边框、半透明遮罩、弹窗面板和按钮字色对比度问题。
+ */
+
+html.theme-dark .app-sidebar {
+  border-right-color: #253044 !important;
+  box-shadow: none !important;
+}
+
+/* Sidebar bottom user entry: blend with dark sidebar instead of white/60 bar */
+html.theme-dark .app-sidebar [data-user-menu] {
+  background-color: transparent !important;
+  border-top-color: #253044 !important;
+}
+html.theme-dark .app-sidebar [data-user-menu] > div:not([class*="rounded-xl"]) {
+  background-color: transparent !important;
+}
+html.theme-dark .app-sidebar [data-user-menu] [class*="hover:bg-slate-200"]:hover,
+html.theme-dark .app-sidebar [data-user-menu] [class*="bg-slate-100"]:hover {
+  background-color: rgba(255, 255, 255, 0.07) !important;
+}
+html.theme-dark .app-sidebar [data-user-menu] [class*="text-gray-900"],
+html.theme-dark .app-sidebar [data-user-menu] [class*="text-slate-900"],
+html.theme-dark .app-sidebar [data-user-menu] [class*="text-gray-800"] {
+  color: #f1f5f9 !important;
+}
+
+/* Brand logo keeps a crisp white badge in dark mode */
+html.theme-dark .app-sidebar .sidebar-brand-icon,
+html.theme-dark .login-brand-icon,
+html.theme-dark .sidebar-brand-row img {
+  background-color: #ffffff !important;
+}
+
+/* Generic Tailwind modals whose dark selectors previously skipped Windows web */
+html.theme-dark .fixed.inset-0.bg-slate-900\/40,
+html.theme-dark .fixed.inset-0[class*="bg-slate-900/"],
+html.theme-dark .fixed.inset-0[class*="bg-black/"] {
+  background-color: rgba(5, 10, 22, 0.68) !important;
+  backdrop-filter: blur(4px);
+}
+
+/* Profile modal panel & controls (styles.css had painted panel transparent via bg-white overrides) */
+html.theme-dark .fixed.inset-0 .max-w-sm.bg-white.rounded-2xl,
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 {
+  background-color: #182131 !important;
+  background: #182131 !important;
+  border: 1px solid #2c3b52 !important;
+  color: #e2e8f0 !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5) !important;
+}
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 h2,
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 label,
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 p.text-slate-500,
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 [class*="text-slate-700"],
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 [class*="text-slate-500"] {
+  color: #e2e8f0 !important;
+}
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 p.text-slate-400,
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 p.text-slate-500 {
+  color: #94a3b8 !important;
+}
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 input[type="text"],
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 input:not([type="file"]) {
+  background-color: #111a2b !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+}
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 input::placeholder {
+  color: #64748b !important;
+}
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 .bg-slate-50 {
+  background-color: #111a2b !important;
+  color: #94a3b8 !important;
+}
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 button[type="submit"],
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 .bg-slate-900:not(div) {
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+  border: none !important;
+}
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 button[type="submit"]:hover:not(:disabled) {
+  background-color: #1d4ed8 !important;
+}
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 [class*="border-slate-200"] {
+  border-color: #2c3b52 !important;
+}
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 a,
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 button.text-blue-600,
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 button[class*="text-blue"] {
+  color: #60a5fa !important;
+}
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 button[class*="text-red"],
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 .text-rose-600 {
+  color: #f87171 !important;
+}
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white.p-6 .bg-rose-50 {
+  background-color: rgba(239, 68, 68, 0.14) !important;
+}
+
+/* Session search overlay mask (light white/45 -> dark overlay) */
+html.theme-dark .session-search-overlay.bg-white\/45,
+html.theme-dark .session-search-overlay {
+  background-color: rgba(11, 18, 32, 0.62) !important;
+}
+
+/* Naive UI primary solid buttons: ensure white text in dark mode */
+html.theme-dark .n-button--primary-type:not(.n-button--text-type):not(.n-button--quaternary-type):not(.n-button--ghost) {
+  color: #ffffff !important;
+}
+html.theme-dark .n-button--primary-type:not(.n-button--text-type):not(.n-button--quaternary-type):not(.n-button--ghost):hover:not([disabled]) {
+  color: #ffffff !important;
+}
+
+/* Modal header close buttons and inputs inside other custom modals */
+html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white button[class*="hover:bg-slate-100"]:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: #f1f5f9 !important;
+}

@@ -2,7 +2,7 @@
   <div class="login-page">
     <div class="login-panel">
       <div class="login-copy">
-        <img class="login-logo" :src="movoLogo" alt="MOVO" />
+        <img class="login-logo" :src="movoLogo" alt="华数智能平台" />
         <h1>{{ t('legacy.movo_agent_console') }}</h1>
         <p>
           {{ t('legacy.manage_organizations_models_and_process_configurations_to_ensure_stable') }}
@@ -156,17 +156,20 @@ async function resetTenantSelection() {
 }
 
 .login-logo {
+  background: #ffffff !important;
+  border-radius: 18px;
+  padding: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
   display: block;
-  width: 112px;
-  height: 90px;
+  width: 76px;
+  height: 76px;
   object-fit: contain;
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.16));
 }
 
 .login-copy h1 {
-  margin: 16px 0 14px;
-  font-size: 42px;
-  line-height: 1.08;
+  margin: 16px 0 12px;
+  font-size: 32px;
+  line-height: 1.15;
 }
 
 .login-copy p {

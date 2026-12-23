@@ -399,8 +399,8 @@ watch(() => props.allowKnowledge, (allowed) => {
       ? 'composer-dock--new absolute inset-x-0 top-1/2 -translate-y-1/2 w-full px-4 z-10'
       : 'composer-dock--active shrink-0 w-full bg-white pt-2 pb-6 px-4 border-t border-gray-100'"
   >
-    <div class="max-w-4xl mx-auto">
-      <div v-if="isNewSessionView" class="composer-welcome-title mb-6 text-center text-4xl font-semibold text-slate-800">
+    <div :class="isNewSessionView ? 'max-w-[880px] mx-auto composer-home-wrap' : 'max-w-4xl mx-auto'">
+      <div v-if="isNewSessionView" class="composer-welcome-title mb-6 text-left text-[28px] leading-[1.35] font-semibold text-slate-800">
         {{ welcomeTitle }}
       </div>
       <ComposerAttachmentPreviews
@@ -422,7 +422,7 @@ watch(() => props.allowKnowledge, (allowed) => {
         @show-feedback="organizationFeedbackVisible = true"
       />
       <div class="composer-context-slot"><slot name="context" /></div>
-      <div class="composer-card relative flex w-full flex-col border border-gray-200 bg-white px-3 pb-1.5 pt-2.5 rounded-2xl shadow-xl focus-within:ring-1 focus-within:ring-black/5 focus-within:border-gray-300 transition-all duration-300">
+      <div class="composer-card relative flex w-full flex-col bg-white px-4 pb-3 pt-3.5 rounded-[24px] shadow-xl transition-all duration-300">
         <ComposerSkillPicker
           v-if="skillPickerOpen"
           ref="skillPickerRef"
@@ -458,8 +458,8 @@ watch(() => props.allowKnowledge, (allowed) => {
           :aria-expanded="skillPickerOpen || mentions.open.value"
           aria-haspopup="listbox"
           :aria-activedescendant="skillPickerOpen && activeSkillIndex >= 0 ? `skill-picker-option-${activeSkillIndex}` : undefined"
-          class="w-full max-h-[200px] resize-none border-0 bg-transparent px-1 py-1.5 focus:ring-0 outline-none text-slate-800 placeholder:text-slate-400 leading-6"
-          style="min-height: 36px;"
+          class="w-full max-h-[200px] resize-none border-0 bg-transparent px-1 py-2 focus:ring-0 outline-none text-slate-800 placeholder:text-slate-400 leading-6"
+          style="min-height: 56px;"
         ></textarea>
         <div class="composer-footer flex min-h-8 items-center gap-1.5">
         <ComposerAttachmentMenu

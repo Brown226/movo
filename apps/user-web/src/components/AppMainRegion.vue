@@ -52,7 +52,7 @@ const emit = defineEmits<{
   <main class="app-main flex-1 flex flex-col min-w-0 min-h-0 bg-white">
     <MobileChatHeader
       v-if="mobile"
-      :title="currentSessionId ? chatHeaderTitle : 'MOVO'"
+      :title="currentSessionId ? chatHeaderTitle : '华数智能平台'"
       @open-drawer="emit('open-mobile-drawer')"
       @new-chat="emit('new-chat')"
     />

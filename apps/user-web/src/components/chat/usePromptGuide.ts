@@ -52,6 +52,8 @@ export function usePromptGuide(options: PromptGuideOptions) {
         }
         : category)
     .filter((category) => {
+      // 内网隔离环境不提供外部联网搜索，隐藏该分类入口。
+      if (category.key === 'external') return false
       if (category.key === 'content') return allowContent.value
       if (category.key === 'internal') return allowKnowledge.value
       if (category.key === 'systems') return allowTools.value

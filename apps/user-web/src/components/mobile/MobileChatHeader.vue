@@ -28,7 +28,7 @@ const emit = defineEmits<{
 
     <div class="min-w-0 flex-1 text-center">
       <span class="block truncate text-[15px] font-semibold text-slate-900">
-        {{ title || 'MOVO' }}
+        {{ title || '华数智能平台' }}
       </span>
     </div>
 
