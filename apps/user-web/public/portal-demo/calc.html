@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数据计算器（内嵌测试）</title>
+  <style>
+    body { margin: 0; font-family: system-ui, "Microsoft YaHei", sans-serif; background: #f0f9ff; color: #0f172a; display: flex; justify-content: center; padding: 20px; }
+    .box { background: #fff; border: 1px solid #bae6fd; border-radius: 16px; padding: 20px; width: 100%; max-width: 360px; box-shadow: 0 4px 14px rgba(14,165,233,.08); }
+    h2 { margin: 0 0 12px; font-size: 19px; color: #0284c7; }
+    #screen { background: #0f172a; color: #fff; font-size: 28px; text-align: right; padding: 14px; border-radius: 10px; margin-bottom: 12px; min-height: 36px; overflow-x: auto; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    button { padding: 14px 0; font-size: 18px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; cursor: pointer; }
+    button:active { background: #e0f2fe; }
+    .op { background: #e0f2fe; color: #0369a1; font-weight: 700; }
+    .eq { background: #0284c7; color: #fff; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>数据计算器</h2>
+    <div id="screen">0</div>
+    <div class="grid">
+      <button onclick="press('7')">7</button><button onclick="press('8')">8</button><button onclick="press('9')">9</button><button class="op" onclick="press('/')">÷</button>
+      <button onclick="press('4')">4</button><button onclick="press('5')">5</button><button onclick="press('6')">6</button><button class="op" onclick="press('*')">×</button>
+      <button onclick="press('1')">1</button><button onclick="press('2')">2</button><button onclick="press('3')">3</button><button class="op" onclick="press('-')">−</button>
+      <button onclick="press('0')">0</button><button onclick="press('.')">.</button><button onclick="clearAll()">C</button><button class="op" onclick="press('+')">+</button>
+      <button class="eq" style="grid-column: span 4" onclick="calc()">=</button>
+    </div>
+  </div>
+  <script>
+    let expr = '';
+    function render() { document.getElementById('screen').textContent = expr || '0'; }
+    function press(ch) { expr += ch; render(); }
+    function clearAll() { expr = ''; render(); }
+    function calc() {
+      try {
+        if (!/^[0-9+\-*/.() ]+$/.test(expr)) { expr = '格式错误'; }
+        else { expr = String(Function('return (' + expr + ')')()); }
+      } catch { expr = '格式错误'; }
+      render();
+    }
+  </script>
+</body>
+</html>

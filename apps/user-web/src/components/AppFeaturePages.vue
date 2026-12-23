@@ -13,6 +13,7 @@ const KnowledgePage = defineAsyncComponent(() => import('./MyKnowledgePage.vue')
 const SkillConfigPage = defineAsyncComponent(() => import('./MySkillConfigPage.vue'))
 const CompositeSkillEditor = defineAsyncComponent(() => import('./CompositeSkillEditor.vue'))
 const ScheduledTaskPage = defineAsyncComponent(() => import('./scheduled-tasks/ScheduledTaskPage.vue'))
+const PortalCenterPage = defineAsyncComponent(() => import('./portal/PortalCenterPage.vue'))
 
 defineProps<{
   currentView: AppView
@@ -98,6 +99,9 @@ const emit = defineEmits<{
       :create-request-key="scheduledTaskCreateRequestKey"
       @back="emit('scheduledBack')" @open-session="emit('openSession', $event)"
     />
+  </div>
+  <div v-else-if="currentView === 'portal'" class="flex-1 min-w-0 min-h-0 overflow-hidden">
+    <PortalCenterPage />
   </div>
   <div v-else-if="currentView === 'token-usage'" class="flex-1 min-w-0 min-h-0 overflow-hidden">
     <TokenUsagePage

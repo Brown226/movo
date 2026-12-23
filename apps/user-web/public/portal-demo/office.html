@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>办公协同演示（内嵌测试）</title>
+  <style>
+    body { margin: 0; font-family: system-ui, "Microsoft YaHei", sans-serif; background: #f4f7fb; color: #0f172a; padding: 20px; }
+    .wrap { max-width: 680px; margin: 0 auto; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(15,23,42,.04); }
+    h2 { margin: 0 0 6px; font-size: 20px; color: #1d4ed8; }
+    .sub { color: #64748b; font-size: 13px; margin-bottom: 14px; }
+    input, select { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; margin-bottom: 10px; }
+    button { background: #2563eb; color: #fff; border: 0; padding: 10px 16px; border-radius: 10px; font-size: 14px; cursor: pointer; }
+    button.secondary { background: #e2e8f0; color: #334155; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+    li.done span { text-decoration: line-through; color: #94a3b8; }
+    #msg { margin-top: 10px; font-size: 13px; color: #16a34a; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h2>办公协同演示（内嵌测试页）</h2>
+      <div class="sub">这是一个本地内嵌页面，用于测试 iframe 里的输入、勾选、点击等交互。</div>
+      <input id="todoInput" placeholder="输入一条待办事项，例如：整理周报" />
+      <button onclick="addTodo()">添加待办</button>
+      <button class="secondary" onclick="clearDone()" style="margin-left:6px">清除已完成</button>
+      <ul id="list"></ul>
+      <div id="msg"></div>
+    </div>
+  </div>
+  <script>
+    const items = [{ text: '查看本周项目进度', done: true }, { text: '确认会议纪要', done: false }];
+    function render() {
+      const ul = document.getElementById('list');
+      ul.innerHTML = '';
+      items.forEach((item, idx) => {
+        const li = document.createElement('li');
+        li.className = item.done ? 'done' : '';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox'; cb.style.width = 'auto'; cb.style.margin = '0'; cb.checked = item.done;
+        cb.onchange = () => { items[idx].done = cb.checked; render(); };
+        const span = document.createElement('span');
+        span.textContent = item.text;
+        li.appendChild(cb); li.appendChild(span);
+        ul.appendChild(li);
+      });
+    }
+    function addTodo() {
+      const input = document.getElementById('todoInput');
+      const text = input.value.trim();
+      if (!text) return;
+      items.push({ text, done: false });
+      input.value = '';
+      document.getElementById('msg').textContent = '已添加：' + text;
+      render();
+    }
+    function clearDone() {
+      for (let i = items.length - 1; i >= 0; i--) if (items[i].done) items.splice(i, 1);
+      render();
+      document.getElementById('msg').textContent = '已清除完成项';
+    }
+    render();
+  </script>
+</body>
+</html>

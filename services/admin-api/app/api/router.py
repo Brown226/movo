@@ -18,6 +18,8 @@ api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
 api_router.include_router(dashboard.router, prefix="/dashboard", tags=["dashboard"])
 api_router.include_router(organizations.router, prefix="/organizations", tags=["organizations"])
 api_router.include_router(connectors.router, prefix="/connectors", tags=["connectors"])
+from app.api.routes import app_portal_analytics
+api_router.include_router(app_portal_analytics.router, prefix="/app-portal/analytics", tags=["app-portal-analytics"])
 api_router.include_router(app_portal.router, prefix="/app-portal", tags=["app-portal"])
 api_router.include_router(directory.router, prefix="/directory", tags=["directory"])
 api_router.include_router(directory_import.router, prefix="/directory", tags=["directory"])

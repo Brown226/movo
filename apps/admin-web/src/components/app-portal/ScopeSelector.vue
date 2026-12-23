@@ -18,13 +18,13 @@ const roles = ref<PositionRole[]>([]);
 const loadingMeta = ref(false);
 
 function updateScope(patch: Partial<VisibilityScope>) {
-  const next: VisibilityScope = { ...props.modelValue, ...patch };
-  if (!next.departmentIds.length && !next.roleIds.length) next.scopeType = 'all';
-  emit('update:modelValue', next);
+  emit('update:modelValue', { ...props.modelValue, ...patch });
 }
 
+type DeptTreeOption = { key: string; label: string; children: DeptTreeOption[] };
+
 const deptTreeData = computed(() => {
-  const toTree = (nodes: DepartmentNode[]): Array<{ key: string; label: string; children: ReturnType<typeof toTree> }> =>
+  const toTree = (nodes: DepartmentNode[]): DeptTreeOption[] =>
     nodes.map((n) => ({
       key: n.id,
       label: n.name,
@@ -56,7 +56,7 @@ onMounted(async () => {
     <n-radio-group
       :value="modelValue.scopeType"
       size="small"
-      @update:value="(val) => updateScope({ scopeType: val })"
+      @update:value="(val: string | number) => updateScope({ scopeType: String(val) as VisibilityScope['scopeType'] })"
     >
       <n-radio-button value="all">{{ t('portalApps.visibilityAll') }}</n-radio-button>
       <n-radio-button value="scoped">{{ t('portalApps.visibilityScoped') }}</n-radio-button>

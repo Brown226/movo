@@ -48,10 +48,6 @@ def _main_id(current_user: dict[str, Any]) -> str:
     return str(current_user.get("main_id") or "default")
 
 
-def _actor(current_user: dict[str, Any]) -> str:
-    return str(current_user.get("username") or "admin")
-
-
 def _validate_url(raw: str) -> str:
     url = raw.strip()
     if not re.match(r"^(https?://|/)", url, re.IGNORECASE):
@@ -88,7 +84,6 @@ async def create_category(payload: CategoryPayload, current_user: dict = Depends
         "visibility": vis,
     }
     row = await repo.create_category(main_id, doc)
-    await svc.write_audit(_actor(current_user), main_id, "create", str(row["_id"]), {"kind": "category", "name": doc["name"]})
     return {**svc.serialize_category(row), "appCount": 0}
 
 
@@ -107,7 +102,6 @@ async def update_category(category_id: str, payload: CategoryPayload, current_us
     row = await repo.update_category(main_id, category_id, doc)
     if row is None:
         raise HTTPException(status_code=404, detail="分类不存在")
-    await svc.write_audit(_actor(current_user), main_id, "update", category_id, {"kind": "category", "name": doc["name"]})
     count = await repo.count_category_apps(main_id, category_id)
     return {**svc.serialize_category(row), "appCount": count}
 
@@ -121,7 +115,6 @@ async def delete_category(category_id: str, current_user: dict = Depends(get_cur
     ok = await repo.delete_category(main_id, category_id)
     if not ok:
         raise HTTPException(status_code=404, detail="分类不存在")
-    await svc.write_audit(_actor(current_user), main_id, "delete", category_id, {"kind": "category"})
     return {"success": True}
 
 
@@ -163,7 +156,6 @@ async def create_app(payload: AppPayload, current_user: dict = Depends(get_curre
         "tags": [t.strip() for t in payload.tags if t.strip()][:10],
     }
     row = await repo.create_app(main_id, doc)
-    await svc.write_audit(_actor(current_user), main_id, "create", str(row["_id"]), {"kind": "app", "name": doc["name"]})
     return svc.serialize_app(row)
 
 
@@ -190,7 +182,6 @@ async def update_app(app_id: str, payload: AppPayload, current_user: dict = Depe
     row = await repo.update_app(main_id, app_id, doc)
     if row is None:
         raise HTTPException(status_code=404, detail="应用不存在")
-    await svc.write_audit(_actor(current_user), main_id, "update", app_id, {"kind": "app", "name": doc["name"]})
     return svc.serialize_app(row)
 
 
@@ -200,7 +191,6 @@ async def delete_app(app_id: str, current_user: dict = Depends(get_current_admin
     ok = await repo.delete_app(main_id, app_id)
     if not ok:
         raise HTTPException(status_code=404, detail="应用不存在")
-    await svc.write_audit(_actor(current_user), main_id, "delete", app_id, {"kind": "app"})
     return {"success": True}
 
 
@@ -225,7 +215,10 @@ async def summary(current_user: dict = Depends(get_current_admin_user)) -> dict[
 # --- Runtime catalog for employees (admin JWT or end-user token) ---
 
 @router.get("/visible")
-async def visible_catalog(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+async def visible_catalog(
+    authorization: str | None = Header(default=None),
+    keyword: str = Query(default="", max_length=100),
+) -> dict[str, Any]:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing bearer token")
     token = authorization.split(" ", 1)[1].strip()
@@ -243,4 +236,4 @@ async def visible_catalog(authorization: str | None = Header(default=None)) -> d
             main_id, user_id=ctx["user_id"], dept_ids=dept_ids, role_ids=role_ids, is_admin=False,
         )
         cats = await repo.list_categories(main_id, include_disabled=False)
-    return await svc.build_visible_catalog(rows, cats)
+    return await svc.build_visible_catalog(svc.filter_apps_by_keyword(rows, keyword), cats)

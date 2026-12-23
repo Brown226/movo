@@ -42,6 +42,7 @@ export function useAppViewState(options: Options) {
     if (view === 'knowledge') return t('knowledge.sidebar')
     if (view === 'scheduled-tasks') return t('app.scheduledTasks')
     if (view === 'token-usage') return t('app.account.usage')
+    if (view === 'portal') return t('app.sidebar.portal')
     if (view === 'skill-config' || view === 'composite-editor') {
       return options.selectedSkill.value?.name || t('app.sidebar.marketplace')
     }
@@ -62,6 +63,7 @@ export function useAppViewState(options: Options) {
     { icon: 'plus', label: t('app.sidebar.new_chat') },
     ...(capabilities.isDesktop || !entryVisible('scheduled') ? [] : [{ icon: 'clock', label: t('app.scheduledTasks') }]),
     { icon: 'search', label: t('app.sidebar.search_chats') },
+    { icon: 'portal', label: t('app.sidebar.portal') },
   ])
 
   return {

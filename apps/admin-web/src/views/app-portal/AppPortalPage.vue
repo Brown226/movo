@@ -47,6 +47,7 @@ import {
   type PortalApp,
   type PortalCategory,
   type PortalSummary,
+  type VisibilityScope,
 } from '@/api/appPortal';
 import ScopeSelector from '@/components/app-portal/ScopeSelector.vue';
 import { ICON_MAP, PORTAL_ICONS, PRESET_COLORS } from './portalIcons';
@@ -121,6 +122,10 @@ const currentCategoryTitle = computed(() => {
   return categoryMap.value[selectedCategoryId.value]?.name || '';
 });
 
+function scopeMissing(visibility: VisibilityScope): boolean {
+  return visibility.scopeType === 'scoped' && !visibility.departmentIds.length && !visibility.roleIds.length;
+}
+
 function iconComponent(key: string) {
   return ICON_MAP[key] || ICON_MAP.apps;
 }
@@ -183,6 +188,10 @@ function openEditCategory(cat: PortalCategory) {
 async function saveCategory() {
   if (!categoryForm.name.trim()) {
     message.warning('请填写分类名称');
+    return;
+  }
+  if (scopeMissing(categoryForm.visibility)) {
+    message.warning(t('portalApps.scopeRequired'));
     return;
   }
   savingCategory.value = true;
@@ -250,6 +259,10 @@ async function saveApp() {
   }
   if (!appForm.url.trim()) {
     message.warning('请填写访问地址');
+    return;
+  }
+  if (scopeMissing(appForm.visibility)) {
+    message.warning(t('portalApps.scopeRequired'));
     return;
   }
   savingApp.value = true;

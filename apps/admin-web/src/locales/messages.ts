@@ -14,6 +14,7 @@ import { departmentImportMessages } from './modules/departmentImport';
 import { wikiMessages } from './modules/wiki';
 import { connectorMessages } from './modules/connectors';
 import { portalAppMessages } from './modules/portalApps';
+import { portalAnalyticsMessages } from './modules/portalAnalytics';
 
 export type Locale = 'zh-CN' | 'en-US';
 export type MessageKey = keyof typeof messages;
@@ -26,6 +27,7 @@ export const messages = {
   ...wikiMessages,
   ...connectorMessages,
   ...portalAppMessages,
+  ...portalAnalyticsMessages,
   ...departmentImportMessages,
   ...presentationAvailabilityMessages,
   ...auditExportMessages,
@@ -658,10 +660,11 @@ export const messages = {
   'legacy.failed_to_enter_organization_please_sign_in_again': { 'zh-CN': '进入企业失败，请重新登录', 'en-US': 'Failed to enter organization, please sign in again.' },
 
   // Setup page (SetupPage.vue).
+  'setup.eyebrow': { 'zh-CN': '华数智能平台 · 系统初始化', 'en-US': 'HUASHU INTELLIGENCE · INITIAL SETUP' },
   'legacy.initialize_organization_account': { 'zh-CN': '初始化组织与账号', 'en-US': 'Initialize Organization & Account' },
   'legacy.first_time_deployment_requires_initialization_the_system_will_automatically': { 'zh-CN': '首次部署需要完成一次初始化：系统会自动生成租户 ID 与安全参数，你只需要填写企业名称、管理员账号和初始员工账号。', 'en-US': 'First-time deployment requires initialization: the system will automatically generate a tenant ID and security parameters. You only need to fill in the company name, admin account, and initial employee account.' },
   'legacy.organization_name': { 'zh-CN': '企业名称', 'en-US': 'Organization Name' },
-  'legacy.example_movo_technology_co_ltd': { 'zh-CN': '例如：MOVO 科技有限公司', 'en-US': 'e.g. MOVO Technology Co., Ltd.' },
+  'legacy.example_movo_technology_co_ltd': { 'zh-CN': '例如：华数智能科技有限公司', 'en-US': 'e.g. Huashu Intelligence Technology Co., Ltd.' },
   'legacy.admin_username': { 'zh-CN': '管理员账号', 'en-US': 'Admin Username' },
   'legacy.admin_display_name': { 'zh-CN': '管理员显示名', 'en-US': 'Admin Display Name' },
   'legacy.system_administrator': { 'zh-CN': '系统管理员', 'en-US': 'System Administrator' },
@@ -727,7 +730,7 @@ export const messages = {
   'legacy.vision_model': { 'zh-CN': '视觉模型', 'en-US': 'Vision Model' },
   'legacy.image_generation_model_5ba964f': { 'zh-CN': '文生图模型', 'en-US': 'Image Generation Model' },
   'legacy.configure_other_models': { 'zh-CN': '配置其他模型', 'en-US': 'Configure Other Models' },
-  'legacy.these_models_extend_specialized_movo_capabilities_skip_them_now': { 'zh-CN': '这些模型用于扩展 MOVO 的专项能力，可以跳过并在管理后台随时补充。', 'en-US': 'These models extend specialized MOVO capabilities. Skip them now and add them later in Admin.' },
+  'legacy.these_models_extend_specialized_movo_capabilities_skip_them_now': { 'zh-CN': '这些模型用于扩展华数智能平台的专项能力，可以跳过并在管理后台随时补充。', 'en-US': 'These models extend specialized Huashu Intelligence capabilities. Skip them now and add them later in Admin.' },
   'legacy.enabled': { 'zh-CN': '已启用配置', 'en-US': 'Enabled' },
   'legacy.optional': { 'zh-CN': '可选', 'en-US': 'Optional' },
   'legacy.embedding_model_404347c': { 'zh-CN': '向量模型（Embedding）', 'en-US': 'Embedding Model' },
@@ -806,15 +809,15 @@ export const messages = {
   'legacy.example_gpt_4o_mini_prod': { 'zh-CN': '例如：gpt-4o-mini-prod', 'en-US': 'e.g. gpt-4o-mini-prod' },
   'legacy.example_gpt_4_1_qwen_plus_deepseek_chat': { 'zh-CN': '例如：gpt-4.1 / qwen-plus / deepseek-chat', 'en-US': 'e.g. gpt-4.1 / qwen-plus / deepseek-chat' },
   'legacy.setup_complete': { 'zh-CN': '初始化完成', 'en-US': 'Setup Complete' },
-  'legacy.the_enterprise_initial_accounts_and_default_model_are_configured': { 'zh-CN': '企业、初始账号和默认模型均已配置，可以开始使用 MOVO。', 'en-US': 'The enterprise, initial accounts, and default model are configured. MOVO is ready to use.' },
-  'legacy.the_organization_initial_accounts_and_organization_models_are_configured': { 'zh-CN': '企业、初始账号和企业模型均已配置，可以开始使用 MOVO。', 'en-US': 'The organization, initial accounts, and organization models are configured. MOVO is ready to use.' },
+  'legacy.the_enterprise_initial_accounts_and_default_model_are_configured': { 'zh-CN': '企业、初始账号和默认模型均已配置，可以开始使用华数智能平台。', 'en-US': 'The enterprise, initial accounts, and default model are configured. Huashu Intelligence is ready to use.' },
+  'legacy.the_organization_initial_accounts_and_organization_models_are_configured': { 'zh-CN': '企业、初始账号和企业模型均已配置，可以开始使用华数智能平台。', 'en-US': 'The organization, initial accounts, and organization models are configured. Huashu Intelligence is ready to use.' },
   'legacy.copy': { 'zh-CN': '复制', 'en-US': 'Copy' },
   'legacy.sign_in_to_admin': { 'zh-CN': '登录管理后台', 'en-US': 'Sign In to Admin' },
   'legacy.employee_web': { 'zh-CN': '员工 Web', 'en-US': 'Employee Web' },
   'legacy.admin_portal': { 'zh-CN': '管理后台', 'en-US': 'Admin Portal' },
   'legacy.desktop_enterprise_service': { 'zh-CN': '桌面端企业服务', 'en-US': 'Desktop Enterprise Service' },
   'legacy.desktop_connection_url': { 'zh-CN': '桌面端连接地址', 'en-US': 'Desktop Connection URL' },
-  'legacy.enter_only_the_organization_service_url_in_the_desktop': { 'zh-CN': '桌面端只需填写企业服务地址，系统会自动连接 API 与浏览器 Agent，无需单独配置 WebSocket。', 'en-US': 'Enter only the organization service URL in the desktop app. MOVO connects to the API and Browser Agent automatically; no WebSocket setup is needed.' },
+  'legacy.enter_only_the_organization_service_url_in_the_desktop': { 'zh-CN': '桌面端只需填写企业服务地址，系统会自动连接 API 与浏览器 Agent，无需单独配置 WebSocket。', 'en-US': 'Enter only the organization service URL in the desktop app. Huashu Intelligence connects to the API and Browser Agent automatically; no WebSocket setup is needed.' },
 
   // Invitation acceptance (InviteAcceptPage.vue).
   'legacy.organization_invitation': { 'zh-CN': '企业邀请', 'en-US': 'Organization Invitation' },

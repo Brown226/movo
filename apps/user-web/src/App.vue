@@ -543,7 +543,7 @@ function createGroupSession(groupId: string): void {
 }
 
 watch([isMobile, currentView], ([mobile, view]) => {
-  if (mobile && view !== 'chat') {
+  if (mobile && view !== 'chat' && view !== 'portal') {
     currentView.value = 'chat'
   }
   if (!mobile) {
@@ -800,7 +800,7 @@ const sidebarBindings = useAppSidebarBindings({
       @close-billing="billingOpen = false"
       @close-profile="profileOpen = false"
       @close-create-organization="createOrganizationOpen = false"
-      @login-success="handleLoginSuccess(); landingRegistrationOpen = false"
+      @login-success="handleLoginSuccess($event); landingRegistrationOpen = false"
       @profile-updated="handleProfileUpdated"
     />
 

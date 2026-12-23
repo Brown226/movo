@@ -52,7 +52,9 @@ export function useAppFeatureActions(options: FeatureActionOptions) {
     if (icon === 'plus') {
       if (requireLogin()) startLocalSession({ inheritCurrentProject: true })
     } else if (icon === 'clock') openScheduledTasks()
-    else openSessionSearch()
+    else if (icon === 'portal') {
+      if (requireLogin()) navigateTo('portal')
+    } else openSessionSearch()
   }
 
   function openSessionSearch() {

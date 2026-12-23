@@ -123,6 +123,7 @@ async def request_logging_middleware(request, call_next):
         reset_request_context(previous_context)
 
 from app.api.endpoints import (
+    app_portal,
     auth,
     context_usage,
     image_edits,
@@ -174,6 +175,7 @@ app.include_router(desktop_release.router, prefix="/api")
 app.include_router(user_questions.router, prefix="/api")
 app.include_router(desktop_question_answers.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
+app.include_router(app_portal.router, prefix="/api")
 app.include_router(sso_connectors.router, prefix="/api")
 app.include_router(debug.router, prefix="/api")
 app.include_router(documents.router, prefix="/api")

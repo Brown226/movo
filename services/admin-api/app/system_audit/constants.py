@@ -11,6 +11,7 @@ MODULE_LABELS = {
     "directory": "组织与用户",
     "position-roles": "用户岗位角色",
     "traffic-allocations": "流量分配",
+    "app-portal": "应用中心",
     "settings": "系统设置",
     "auth": "账号与登录",
     "setup": "系统初始化",

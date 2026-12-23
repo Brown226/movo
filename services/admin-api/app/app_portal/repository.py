@@ -147,19 +147,31 @@ async def delete_app(main_id: str, app_id: str) -> bool:
 # --- Visibility resolution ---
 
 async def collect_dept_and_descendant_ids(main_id: str, dept_ids: list[str]) -> set[str]:
+    """Return the user's departments together with all their ancestor departments.
+
+    A grant scoped to department X applies to members of X and of any descendant
+    of X, so membership checks match against this self-plus-ancestor set.
+    """
     if not dept_ids:
         return set()
     departments = await get_db().org_units.find(
         {"main_id": main_id}, {"_id": 1, "parent_id": 1, "path_ids": 1}
     ).to_list(length=5000)
-    selected = set(str(d) for d in dept_ids)
-    for dept in departments:
-        did = str(dept["_id"])
-        parent_id = str(dept.get("parent_id") or "")
-        path_ids = [str(p) for p in (dept.get("path_ids") or [])]
-        if parent_id in selected or any(p in selected for p in path_ids):
-            selected.add(did)
-    return selected
+    by_id = {str(d["_id"]): d for d in departments}
+    ancestors: set[str] = set()
+    for dept_id in dept_ids:
+        current = str(dept_id)
+        visited: set[str] = set()
+        while current and current not in visited:
+            visited.add(current)
+            ancestors.add(current)
+            row = by_id.get(current)
+            if not row:
+                break
+            for path_id in row.get("path_ids") or []:
+                ancestors.add(str(path_id))
+            current = str(row.get("parent_id") or "")
+    return ancestors
 
 
 async def resolve_visible_apps(

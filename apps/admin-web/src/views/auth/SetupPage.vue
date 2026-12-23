@@ -3,10 +3,10 @@
     <div class="setup-panel">
       <header class="setup-copy">
         <div class="brand-mark">
-          <img :src="movoLogo" alt="MOVO" />
+          <img :src="movoLogo" alt="华数智能平台" />
         </div>
         <div>
-          <div class="eyebrow">MOVO INITIAL SETUP</div>
+          <div class="eyebrow">{{ t('setup.eyebrow') }}</div>
           <h1>{{ setupCompleted ? t('legacy.system_ready') : t('legacy.set_up_enterprise_service') }}</h1>
           <p>{{ heroDescription }}</p>
         </div>
@@ -179,7 +179,7 @@ const searchForm = reactive<SetupSearchForm>({
   endpoint: 'https://api.deepseek.com/v1/tools/search',
   baseUrl: '',
   model: '',
-  query: 'MOVO enterprise AI',
+  query: '华数智能平台 AI',
 });
 
 function updateSearchForm(value: SetupSearchForm) {

@@ -1,6 +1,7 @@
 export const portalAppMessages = {
   'portalApps.groupTitle': { 'zh-CN': '应用中心', 'en-US': 'App Center' },
   'portalApps.manage': { 'zh-CN': '应用管理', 'en-US': 'Apps Management' },
+  'portalApps.analytics': { 'zh-CN': '应用分析', 'en-US': 'App Analytics' },
   'portalApps.pageDesc': { 'zh-CN': '维护门户分类与应用目录，按部门或岗位角色配置员工可见范围。', 'en-US': 'Manage portal categories, applications and audience scopes by department or position role.' },
   'portalApps.addApp': { 'zh-CN': '新增应用', 'en-US': 'Add App' },
   'portalApps.editApp': { 'zh-CN': '编辑应用', 'en-US': 'Edit App' },
@@ -35,7 +36,8 @@ export const portalAppMessages = {
   'portalApps.roles': { 'zh-CN': '指定岗位角色', 'en-US': 'Position Roles' },
   'portalApps.selectDepartments': { 'zh-CN': '选择部门（含下级部门）', 'en-US': 'Select departments (including sub-departments)' },
   'portalApps.selectRoles': { 'zh-CN': '选择岗位角色', 'en-US': 'Select position roles' },
-  'portalApps.scopeTip': { 'zh-CN': '员工满足所选部门或岗位角色任一条件即可见；均不选时按全员可见处理。', 'en-US': 'Employees matching any selected department or role can see this item. Defaults to everyone when both are empty.' },
+  'portalApps.scopeTip': { 'zh-CN': '选择定向授权后，员工满足所选部门或岗位角色任一条件即可见；定向授权下需至少勾选一个部门或岗位角色。', 'en-US': 'With Specific Scope enabled, employees matching any selected department or role can see this item. Select at least one department or role.' },
+  'portalApps.scopeRequired': { 'zh-CN': '定向授权时，请至少勾选一个部门或岗位角色（如需全员开放请选择全员可见）', 'en-US': 'Select at least one department or position role, or switch visibility to Everyone.' },
   'portalApps.metricApps': { 'zh-CN': '应用总数', 'en-US': 'Total Apps' },
   'portalApps.metricEnabled': { 'zh-CN': '已启用应用', 'en-US': 'Enabled Apps' },
   'portalApps.metricCategories': { 'zh-CN': '应用分类', 'en-US': 'Categories' },

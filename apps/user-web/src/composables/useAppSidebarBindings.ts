@@ -181,6 +181,7 @@ export function useAppSidebarBindings(sources: AppSidebarSources) {
     avatarText: displayAvatarText(),
     displayName: displayName(),
     accountTierLabel: accountTierLabel.value,
+    portalActive: currentView.value === 'portal',
     onAction: onMobileAwareAction,
     onAccount: toggleUserMenu,
     onLogin: () => {

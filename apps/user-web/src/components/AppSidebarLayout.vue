@@ -13,6 +13,7 @@ defineProps<{
   avatarText: string
   displayName: string
   accountTierLabel: string
+  portalActive?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -54,7 +55,7 @@ const emit = defineEmits<{
         :key="item.label"
         type="button"
         class="sidebar-nav-row group flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium transition-colors active:scale-[0.99]"
-        :class="item.icon === 'search' && searchOpen ? 'is-active' : ''"
+        :class="{ 'is-active': (item.icon === 'search' && searchOpen) || (item.icon === 'portal' && portalActive) }"
         :title="item.label"
         @click="emit('action', item.icon)"
       >
@@ -62,6 +63,7 @@ const emit = defineEmits<{
           <svg v-if="item.icon === 'plus'" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8"/></svg>
           <svg v-else-if="item.icon === 'clock'" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v4l2.5 2"/></svg>
           <svg v-else-if="item.icon === 'search'" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <svg v-else-if="item.icon === 'portal'" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
         </span>
         <span class="truncate">{{ item.label }}</span>
       </button>
