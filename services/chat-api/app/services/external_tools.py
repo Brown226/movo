@@ -7,7 +7,7 @@ import re
 import time
 import uuid
 from typing import Any, Dict, List, Optional
-from urllib.parse import quote, urlparse
+from urllib.parse import quote, urljoin, urlparse
 
 import httpx
 
@@ -20,6 +20,7 @@ from app.services.external_tool_limits import enabled_mcp_tool_names, validate_m
 from app.services.http_proxy_policy import should_trust_environment_proxy
 from app.services.http_tool_response import decode_response_json_field
 from app.services.mcp_call_result import build_mcp_call_outcome
+from app.services.url_safety import allowed_private_hosts, validate_public_http_url
 from app.services.mcp_streamable_http import StreamableHttpMcpClient
 
 
@@ -74,6 +75,26 @@ def _mongo_restore_value(value: Any) -> Any:
 
 def _serialize_time(value: Any) -> Optional[str]:
     return utc_iso(value) or None
+
+
+_SENSITIVE_LOG_KEY = re.compile(r"token|key|secret|password|authorization|cookie|credential", re.I)
+
+
+def _redact_for_log(value: Any, depth: int = 0) -> Any:
+    if depth > 8:
+        return "..."
+    if isinstance(value, dict):
+        return {
+            str(k): ("***" if _SENSITIVE_LOG_KEY.search(str(k)) else _redact_for_log(v, depth + 1))
+            for k, v in value.items()
+        }
+    if isinstance(value, list):
+        return [_redact_for_log(item, depth + 1) for item in value[:50]]
+    return value
+
+
+def _strip_sensitive_headers(headers: Dict[str, str]) -> Dict[str, str]:
+    return {k: v for k, v in headers.items() if not _SENSITIVE_LOG_KEY.search(k) and k.lower() != "proxy-authorization"}
 
 
 def _short_text(value: Any, limit: int = 4000) -> str:
@@ -313,8 +334,8 @@ class ExternalToolService:
             main_id,
             tool.get("type"),
             tool.get("name"),
-            _short_text(tool.get("config"), 5000),
-            _short_text(test_input, 5000),
+            _short_text(_redact_for_log(tool.get("config")), 5000),
+            _short_text(_redact_for_log(test_input), 5000),
         )
         started = time.monotonic()
         try:
@@ -378,8 +399,8 @@ class ExternalToolService:
                 main_id,
                 tool.get("type"),
                 tool.get("name"),
-                _short_text(tool.get("config"), 5000),
-                _short_text(test_input, 5000),
+                _short_text(_redact_for_log(tool.get("config")), 5000),
+                _short_text(_redact_for_log(test_input), 5000),
             )
             if tool["type"] == "mcp":
                 result = await self._test_mcp(tool, test_input)
@@ -629,27 +650,83 @@ class ExternalToolService:
         url = str(resolved.get("url") or "").strip()
         if not url:
             raise ValueError("HTTP URL 不能为空")
-        timeout = float(resolved.get("timeoutSeconds") or 15)
-        headers = _safe_dict(resolved.get("headers"))
+        timeout = min(max(float(resolved.get("timeoutSeconds") or 15), 1.0), 20.0)
+        headers = {str(k): str(v) for k, v in _safe_dict(resolved.get("headers")).items()}
         query = _safe_dict(resolved.get("query"))
         body = resolved.get("body")
+        allow_hosts = allowed_private_hosts()
+        redirect_statuses = {301, 302, 303, 307, 308}
+        max_bytes = 256 * 1024
+
         async with httpx.AsyncClient(
             timeout=timeout,
-            follow_redirects=True,
+            follow_redirects=False,
             trust_env=should_trust_environment_proxy(url),
         ) as client:
-            response = await client.request(method, url, params=query or None, json=body if body not in ("", None) else None, headers=headers)
-        content_type = response.headers.get("content-type", "")
-        try:
-            parsed_body: Any = response.json() if "json" in content_type else response.text
-        except Exception:
-            parsed_body = response.text
-        ok = 200 <= response.status_code < 300
+            current_url = url
+            current_method = method
+            current_body = body if body not in ("", None) else None
+            current_query = query or None
+            for hop in range(4):
+                try:
+                    await validate_public_http_url(current_url, allow_hosts=allow_hosts)
+                except ValueError:
+                    return {
+                        "success": False,
+                        "status": "blocked",
+                        "message": "Blocked by SSRF protection",
+                        "statusCode": 0,
+                        "responseSummary": "Target URL is blocked by SSRF protection",
+                        "raw": None,
+                    }
+                async with client.stream(
+                    current_method,
+                    current_url,
+                    params=current_query if hop == 0 else None,
+                    json=current_body if hop == 0 else None,
+                    headers=headers,
+                ) as response:
+                    if response.status_code in redirect_statuses and response.headers.get("location"):
+                        if hop >= 3:
+                            break
+                        next_url = urljoin(current_url, response.headers["location"])
+                        old_host = urlparse(current_url).netloc.lower()
+                        new_host = urlparse(next_url).netloc.lower()
+                        if old_host != new_host:
+                            headers = _strip_sensitive_headers(headers)
+                        if response.status_code in {301, 302, 303} and current_method not in {"GET", "HEAD"}:
+                            current_method = "GET"
+                        current_url = next_url
+                        continue
+                    chunks: list[bytes] = []
+                    total = 0
+                    async for piece in response.aiter_bytes():
+                        remaining = max_bytes - total
+                        if remaining <= 0:
+                            break
+                        chunks.append(piece[:remaining])
+                        total += min(len(piece), remaining)
+                        if total >= max_bytes:
+                            break
+                    raw_bytes = b"".join(chunks)
+                    content_type = response.headers.get("content-type", "")
+                    text_body = raw_bytes.decode("utf-8", errors="replace")
+                    try:
+                        parsed_body = json.loads(text_body) if "json" in content_type else text_body
+                    except Exception:
+                        parsed_body = text_body
+                    status_code = response.status_code
+                    break
+            else:
+                status_code = 0
+                parsed_body = None
+                content_type = ""
+        ok = 200 <= status_code < 300
         return {
             "success": ok,
             "status": "passed" if ok else "failed",
-            "message": f"HTTP {response.status_code}",
-            "statusCode": response.status_code,
+            "message": f"HTTP {status_code}",
+            "statusCode": status_code,
             "responseSummary": _short_text(parsed_body),
             "raw": parsed_body,
         }
@@ -787,8 +864,8 @@ class ExternalToolService:
             method,
             str(config.get("url") or "").strip(),
             url,
-            _short_text(path_params, 2000),
-            _short_text(query, 2000),
+            _short_text(_redact_for_log(path_params), 2000),
+            _short_text(_redact_for_log(query), 2000),
         )
         return {
             "executionMode": execution_mode,
@@ -917,9 +994,9 @@ class ExternalToolService:
             "executionMode": resolved.get("executionMode"),
             "method": resolved.get("method"),
             "resolvedUrl": resolved.get("url"),
-            "pathParams": _safe_dict(resolved.get("path")),
+            "pathParams": _redact_for_log(_safe_dict(resolved.get("path"))),
             "ignoredPathParams": _safe_list(resolved.get("ignoredPathParams")),
-            "queryParams": _safe_dict(resolved.get("query")),
+            "queryParams": _redact_for_log(_safe_dict(resolved.get("query"))),
             "headerKeys": sorted([str(k) for k in _safe_dict(resolved.get("headers")).keys()]),
             "hasBody": resolved.get("body") not in (None, "", {}),
             "pluginId": str(config.get("pluginId") or ""),

@@ -43,13 +43,6 @@
   box-shadow: 0 6px 20px rgba(16, 38, 84, 0.05);
 }
 
-.metrics-row {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.metric-card,
 .list-card {
   border-radius: 8px;
 }

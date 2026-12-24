@@ -976,8 +976,6 @@ const knowledgeForm = reactive<KnowledgeSettings>(defaultKnowledgeSettings());
 
 const vectorStoreOptions = [
   { label: 'Weaviate', value: 'weaviate' },
-  { label: 'Qdrant', value: 'qdrant' },
-  { label: 'Milvus', value: 'milvus' },
   { label: 'Elasticsearch', value: 'elasticsearch' },
   { label: 'OpenSearch', value: 'opensearch' },
   { label: 'pgvector', value: 'pgvector' },

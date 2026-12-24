@@ -1,0 +1,15 @@
+export const modelE2eTestMessages = {
+  'modelE2eTest.button': { 'zh-CN': '端到端链路测试', 'en-US': 'End-to-end test' },
+  'modelE2eTest.running': { 'zh-CN': '正在通过 DSH 运行时与模型网关执行端到端测试…', 'en-US': 'Testing the full chain through DSH Runtime and model gateway…' },
+  'modelE2eTest.ok': { 'zh-CN': '端到端链路正常', 'en-US': 'End-to-end link healthy' },
+  'modelE2eTest.failed': { 'zh-CN': '端到端链路异常', 'en-US': 'End-to-end link failed' },
+  'modelE2eTest.stage': { 'zh-CN': '失败阶段', 'en-US': 'Failed stage' },
+  'modelE2eTest.latency': { 'zh-CN': '耗时', 'en-US': 'Latency' },
+  'modelE2eTest.reply': { 'zh-CN': '模型回复', 'en-US': 'Model reply' },
+  'modelE2eTest.code': { 'zh-CN': '错误码', 'en-US': 'Error code' },
+  'modelE2eTest.stage.completed': { 'zh-CN': '已完成', 'en-US': 'Completed' },
+  'modelE2eTest.stage.dsh_runtime': { 'zh-CN': '运行时连接', 'en-US': 'DSH Runtime' },
+  'modelE2eTest.stage.model_gateway_callback': { 'zh-CN': '模型回调通道', 'en-US': 'Model callback' },
+  'modelE2eTest.stage.model_provider': { 'zh-CN': '模型服务响应', 'en-US': 'Model provider' },
+  'modelE2eTest.stage.config': { 'zh-CN': '模型配置', 'en-US': 'Model config' },
+} as const;

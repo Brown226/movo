@@ -1,17 +1,23 @@
 <template>
-  <div class="page-stack skills-page" @dragover.prevent @drop.prevent="handlePageDrop">
-    <div class="metrics-row">
-      <n-card v-for="item in metricCards" :key="item.key" class="metric-card" :bordered="false" size="small">
-        <div class="metric-main">
-          <span class="metric-icon" :class="`metric-icon-${item.key}`" v-html="item.icon"></span>
-          <div class="metric-body">
-            <div class="metric-label">{{ item.label }}</div>
-            <div class="metric-value">{{ item.value }}</div>
-          </div>
-        </div>
-        <div class="metric-note">{{ item.note }}</div>
-      </n-card>
-    </div>
+  <div class="page-stack skills-page resource-page" @dragover.prevent @drop.prevent="handlePageDrop">
+    <header class="resource-header">
+      <div>
+        <h1 class="resource-title">{{ t('resource.skills.title') }}</h1>
+        <p class="resource-subtitle">{{ t('resource.skills.subtitle') }}</p>
+      </div>
+      <div v-if="activeView === 'mine'" class="resource-header-actions">
+        <n-button secondary @click="installVisible = true">{{ t('skills.install_zip') }}</n-button>
+        <n-button type="primary" @click="openCreateModal">
+          <template #icon>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14" />
+              <path d="M12 5v14" />
+            </svg>
+          </template>
+          {{ t('skills.btn_create') }}
+        </n-button>
+      </div>
+    </header>
 
     <n-card class="list-card shell-card" content-class="skills-list-content" :bordered="false" size="large">
       <SkillViewTabs v-model="activeView" :pending-count="pendingShareCount" />
@@ -22,7 +28,7 @@
             <n-select v-model:value="filters.type" clearable :options="typeOptions" :placeholder="t('ui.type')" style="width: 160px" />
           </n-space>
           <n-space :size="10" class="filter-right">
-            <n-button secondary @click="loadRows()">
+            <n-button quaternary circle :title="t('ui.refresh')" :aria-label="t('ui.refresh')" @click="loadRows()">
               <template #icon>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
@@ -31,17 +37,6 @@
                   <path d="M16 16h5v5" />
                 </svg>
               </template>
-              {{ t('ui.refresh') }}
-            </n-button>
-            <n-button secondary @click="installVisible = true">{{ t('skills.install_zip') }}</n-button>
-            <n-button type="primary" strong @click="openCreateModal">
-              <template #icon>
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M5 12h14" />
-                  <path d="M12 5v14" />
-                </svg>
-              </template>
-              {{ t('skills.btn_create') }}
             </n-button>
           </n-space>
         </div>
@@ -49,93 +44,72 @@
 
       <div class="list-body">
         <n-spin v-if="activeView === 'mine'" :show="loading">
-          <div v-if="filteredRows.length" class="skill-grid">
-            <button
+          <div v-if="filteredRows.length" class="resource-list">
+            <article
               v-for="row in filteredRows"
               :key="row.id"
-              class="skill-card"
-              :class="{ 'skill-card-disabled': !row.enabled }"
-              type="button"
+              class="resource-row"
+              :class="{ 'is-disabled': !row.enabled }"
+              role="button"
+              tabindex="0"
               @click="openSkill(row)"
+              @keydown.enter.prevent="openSkill(row)"
             >
-              <div class="card-head">
-                <div class="card-tags">
-                  <n-tag size="small" :bordered="false" :type="row.type === 'workflow' ? 'warning' : row.type === 'expert_package' ? 'success' : 'info'">
-                    {{ typeText(row.type) }}
-                  </n-tag>
-                  <n-tag size="small" :bordered="false" :type="row.enabled ? 'success' : 'default'">
-                    {{ row.enabled ? t('skills.enabled') : t('skills.disabled') }}
-                  </n-tag>
-                  <n-tag v-if="row.lifecycle?.authoringMode === 'platform'" size="small" :bordered="false" :type="row.lifecycle.publicationStatus === 'draft' ? 'warning' : row.lifecycle.hasUnpublishedChanges ? 'warning' : 'success'">
+              <div class="resource-row-icon" aria-hidden="true">
+                <svg v-if="row.type === 'writing_style'" viewBox="0 0 24 24"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" /></svg>
+                <svg v-else-if="row.type === 'workflow'" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5" /><circle cx="18" cy="18" r="2.5" /><path d="M6 8.5V14a4 4 0 0 0 4 4h5.5M18 15.5V10a4 4 0 0 0-4-4H8.5" /></svg>
+                <svg v-else viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" /><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" /></svg>
+              </div>
+
+              <div class="resource-row-main">
+                <div class="resource-row-title">
+                  <span class="truncate">{{ row.name }}</span>
+                  <span class="resource-row-kind">{{ typeText(row.type) }}</span>
+                  <span v-if="row.lifecycle?.authoringMode === 'platform'" class="resource-row-kind">
                     {{ row.lifecycle.publicationStatus === 'draft' ? t('skills.publish.draft') : row.lifecycle.hasUnpublishedChanges ? t('skills.publish.changed') : `v${row.lifecycle.publishedVersion}` }}
-                  </n-tag>
-                  <n-tag v-else-if="row.package?.version" size="small" :bordered="false" type="default">v{{ row.package.version }}</n-tag>
-                  <n-tag v-if="row.lifecycle?.authoringMode === 'package' && row.locallyModified" size="small" :bordered="false" type="warning">
-                    {{ t('skills.package.local_changed') }}
-                  </n-tag>
+                  </span>
+                  <span v-else-if="row.package?.version" class="resource-row-kind">v{{ row.package.version }}</span>
                 </div>
-                <span class="card-time">{{ formatAppDateTime(row.updatedAt || row.createdAt, t('skills.just_created')) }}</span>
+                <div class="resource-row-desc">{{ row.description || t('skills.no_desc') }}</div>
               </div>
-              <SkillEnvironmentBadge class="card-environment" :status="row.environmentStatus" :busy="Boolean(retryingById[row.id])" @retry="retryEnvironment(row)" />
 
-              <div class="card-title">{{ row.name }}</div>
-              <div class="card-desc">{{ row.description || t('skills.no_desc') }}</div>
-
-              <div class="card-footrow">
-                <div class="card-actions">
-                  <div class="card-switch" :class="{ 'card-switch-blocked': isEnvironmentBlocked(row) }" :tabindex="isEnvironmentBlocked(row) ? 0 : undefined" @click.stop="explainEnvironmentBlock(row)" @keydown.enter.prevent="explainEnvironmentBlock(row)" @keydown.space.prevent="explainEnvironmentBlock(row)">
-                    <span class="card-switch-label">{{ row.enabled ? t('skills.enabled') : t('skills.disabled') }}</span>
-                    <n-switch
-                      size="small"
-                      :value="row.enabled"
-                      :loading="Boolean(switchingById[row.id])"
-                      :disabled="!row.enabled && Boolean(row.environmentStatus) && row.environmentStatus !== 'ready'"
-                      @update:value="handleEnabledUpdate(row, $event)"
-                    />
-                  </div>
-                  <n-button v-if="row.type === 'writing_style' || row.type === 'workflow'" class="icon-only-btn" size="small" quaternary circle :title="t('skills.edit_info')" @click.stop="openEditModal(row)">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M12 20h9" />
-                      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
-                    </svg>
-                  </n-button>
-                  <n-button class="icon-only-btn" size="small" quaternary circle :disabled="row.lifecycle?.authoringMode === 'platform' && !row.lifecycle.publishedVersion" :title="t('skills.share.action')" @click.stop="openShare(row)">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
-                      <path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4" />
-                    </svg>
-                  </n-button>
-                  <n-button v-if="row.feedback?.channels?.length" class="feedback-btn" :class="{ 'feedback-btn-unread': row.feedback.unreadCount > 0 }" size="small" quaternary :title="t('skills.feedback.title')" @click.stop="openFeedback(row)">
-                    <svg viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" /></svg>
-                    <span v-if="row.feedback.commentCount" class="feedback-count">{{ row.feedback.commentCount > 99 ? '99+' : row.feedback.commentCount }}</span>
-                    <span v-if="row.feedback.unreadCount" class="feedback-unread-dot"></span>
-                  </n-button>
-                  <n-button class="icon-only-btn delete-btn" size="small" quaternary circle :title="t('skills.delete_skill')" @click.stop="askDelete(row)">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M3 6h18" />
-                      <path d="M8 6V4h8v2" />
-                      <path d="M6 6l1 14h10l1-14" />
-                      <path d="M10 11v6" />
-                      <path d="M14 11v6" />
-                    </svg>
-                  </n-button>
-                </div>
+              <div class="resource-row-meta" @click.stop>
+                <SkillEnvironmentBadge v-if="row.environmentStatus" :status="row.environmentStatus" :busy="Boolean(retryingById[row.id])" @retry="retryEnvironment(row)" />
+                <span v-else class="resource-row-time">{{ formatAppDateTime(row.updatedAt || row.createdAt, t('skills.just_created')) }}</span>
               </div>
-            </button>
+
+              <div class="resource-row-actions" @click.stop>
+                <span
+                  class="inline-flex items-center"
+                  :data-blocked="isEnvironmentBlocked(row)"
+                  @click="isEnvironmentBlocked(row) && explainEnvironmentBlock(row)"
+                >
+                  <n-switch
+                    size="small"
+                    :value="row.enabled"
+                    :loading="Boolean(switchingById[row.id])"
+                    :disabled="!row.enabled && Boolean(row.environmentStatus) && row.environmentStatus !== 'ready'"
+                    @update:value="handleEnabledUpdate(row, $event)"
+                  />
+                </span>
+                <n-dropdown trigger="click" placement="bottom-end" :options="skillMenu(row)" @select="(key: string) => onSkillMenu(key, row)">
+                  <n-button quaternary circle size="small" class="resource-more-btn" :aria-label="t('resource.more')" :title="t('resource.more')">
+                    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" width="16" height="16"><circle cx="3.5" cy="8" r="1.25" /><circle cx="8" cy="8" r="1.25" /><circle cx="12.5" cy="8" r="1.25" /></svg>
+                  </n-button>
+                </n-dropdown>
+              </div>
+            </article>
           </div>
 
           <div v-else class="empty-shell">
-            <div class="empty-visual">
-              <span>SKILL</span>
-              <span>JSON</span>
-              <span>CFG</span>
+            <div class="empty-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" />
+                <path d="M18.5 16.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z" />
+              </svg>
             </div>
             <div class="empty-title">{{ t('skills.no_skills') }}</div>
             <div class="empty-desc">{{ t('skills.empty_hint') }}</div>
-            <n-space justify="center">
-              <n-button @click="installVisible = true">{{ t('skills.install_zip') }}</n-button>
-              <n-button type="primary" @click="openCreateModal">{{ t('skills.btn_create') }}</n-button>
-            </n-space>
           </div>
         </n-spin>
         <SharedWithMePanel
@@ -247,6 +221,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   NButton,
   NCard,
+  NDropdown,
   NForm,
   NFormItem,
   NIcon,
@@ -258,7 +233,6 @@ import {
   NSpace,
   NSpin,
   NSwitch,
-  NTag,
   useMessage,
   type FormInst,
   type FormRules,
@@ -383,19 +357,6 @@ const filteredRows = computed(() => {
     const typeHit = !filters.value.type || row.type === filters.value.type;
     return keywordHit && typeHit;
   });
-});
-
-const metricCards = computed(() => {
-  const total = rows.value.length;
-  const writingStyleCount = rows.value.filter((item) => item.type === 'writing_style').length;
-  const workflowCount = rows.value.filter((item) => item.type === 'workflow').length;
-  const configuredCount = rows.value.filter((item) => Object.keys(item.config || {}).length > 0).length;
-  return [
-    { key: 'total', icon: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /></svg>', label: t('skills.title'), value: total, note: t('skills.list_title') },
-    { key: 'writing', icon: '<svg viewBox="0 0 24 24"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" /></svg>', label: t('skills.type.style'), value: writingStyleCount, note: t('skills.type.style') },
-    { key: 'workflow', icon: '<svg viewBox="0 0 24 24"><circle cx="6" cy="19" r="3" /><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" /><circle cx="18" cy="5" r="3" /></svg>', label: t('skills.type.workflow'), value: workflowCount, note: t('skills.type.workflow') },
-    { key: 'config', icon: '<svg viewBox="0 0 24 24"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1" /><path d="M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1" /></svg>', label: t('skills.resource.custom_tools'), value: configuredCount, note: t('skills.resource.custom_tools') },
-  ];
 });
 
 function typeText(type: SkillType): string {
@@ -616,6 +577,31 @@ function explainEnvironmentBlock(row: SkillItem) {
   if (isEnvironmentBlocked(row)) message.warning(t(row.environmentStatus === 'preparing' ? 'skillDeps.enableBlocked.preparing' : 'skillDeps.enableBlocked.retry'));
 }
 
+function skillMenu(row: SkillItem) {
+  const items: Array<{ label: string; key: string; props?: Record<string, string> }> = [
+    { label: t('resource.open'), key: 'open' },
+  ];
+  if (row.type === 'writing_style' || row.type === 'workflow') {
+    items.push({ label: t('skills.edit_info'), key: 'edit' });
+  }
+  if (!(row.lifecycle?.authoringMode === 'platform' && !row.lifecycle.publishedVersion)) {
+    items.push({ label: t('skills.share.action'), key: 'share' });
+  }
+  if (row.feedback?.channels?.length) {
+    items.push({ label: row.feedback.unreadCount ? `${t('skills.feedback.title')} (${row.feedback.unreadCount})` : t('skills.feedback.title'), key: 'feedback' });
+  }
+  items.push({ label: t('skills.delete_skill'), key: 'delete', props: { style: 'color: #dc2626' } });
+  return items;
+}
+
+function onSkillMenu(key: string, row: SkillItem) {
+  if (key === 'open') openSkill(row);
+  else if (key === 'edit') openEditModal(row);
+  else if (key === 'share') openShare(row);
+  else if (key === 'feedback') openFeedback(row);
+  else if (key === 'delete') askDelete(row);
+}
+
 onMounted(() => { void loadRows(); environmentTimer = setInterval(() => {
   if (rows.value.some(row => row.environmentStatus === 'preparing')) void loadRows({ silent: true });
 }, 3000); });
@@ -653,13 +639,6 @@ watch(() => props.pendingFeedbackCount, (next, previous) => {
   box-shadow: 0 6px 20px rgba(16, 38, 84, 0.05);
 }
 
-.metrics-row {
-  flex-shrink: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
 .metric-card,
 .list-card {
   border-radius: 8px;
@@ -677,83 +656,6 @@ watch(() => props.pendingFeedbackCount, (next, previous) => {
   min-height: 0;
   display: flex;
   flex-direction: column;
-}
-
-.metric-card {
-  border: 1px solid #e6ebf5;
-  background: #fff;
-  box-shadow: 0 4px 12px rgba(29, 54, 110, 0.04);
-}
-
-.metric-main {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.metric-body {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.metric-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.metric-icon :deep(svg) {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.metric-icon-total {
-  color: #2d63ff;
-  background: #eaf0ff;
-}
-
-.metric-icon-writing {
-  color: #0f9964;
-  background: #e8f8ef;
-}
-
-.metric-icon-workflow {
-  color: #d9860a;
-  background: #fff2df;
-}
-
-.metric-icon-config {
-  color: #7456e0;
-  background: #f0ebff;
-}
-
-.metric-label {
-  color: #606f8a;
-  font-size: 12px;
-  line-height: 1.3;
-}
-
-.metric-value {
-  color: #0f1f45;
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 1.1;
-}
-
-.metric-note {
-  margin-top: 6px;
-  color: #708099;
-  font-size: 12px;
 }
 
 .filter-toolbar {
@@ -788,214 +690,10 @@ watch(() => props.pendingFeedbackCount, (next, previous) => {
   overflow: auto;
 }
 
-.skill-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 12px;
-}
-
-.skill-card {
-  min-height: 188px;
-  padding: 14px;
-  border: 1px solid rgba(28, 45, 82, 0.08);
-  border-radius: 8px;
-  background: #fff;
-  box-shadow:
-    0 8px 18px rgba(15, 31, 69, 0.06),
-    0 1px 2px rgba(15, 31, 69, 0.04);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
-}
-
-.skill-card:hover {
-  border-color: rgba(54, 106, 255, 0.36);
-  box-shadow:
-    0 14px 34px rgba(33, 58, 126, 0.14),
-    0 4px 10px rgba(33, 58, 126, 0.08);
-  transform: translateY(-2px);
-}
-
-.card-head,
-.card-footrow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.card-tags {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.card-time {
-  color: #7a8797;
-  font-size: 12px;
-}
-
-.card-title {
-  color: #17233d;
-  font-size: 16px;
-  font-weight: 800;
-}
-
-.card-desc {
-  color: #5f6f85;
-  font-size: 13px;
-  line-height: 1.55;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
-}
-
-.card-footrow {
-  margin-top: auto;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.card-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-}
-
-.card-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #f6f9ff;
-  border: 1px solid #e3ebfb;
-}
-
-.card-switch-blocked { cursor: pointer; }
-.card-switch-blocked :deep(.n-switch) { pointer-events: none; }
-
-.card-switch-label {
-  color: #4a5d7c;
-  font-size: 12px;
-  line-height: 1;
-}
-
-.icon-only-btn :deep(svg) {
-  width: 15px;
-  height: 15px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.feedback-btn {
-  position: relative;
-  min-width: 30px;
-  padding: 0 7px;
-  border-radius: 999px;
-  color: #667085;
-}
-
-.feedback-btn :deep(svg) {
-  width: 15px;
-  height: 15px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.feedback-btn-unread {
-  color: #2459e8;
-  background: #edf3ff;
-}
-
-.feedback-count { margin-left: 4px; font-size: 11px; font-weight: 700; }
-.feedback-unread-dot { position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border: 1px solid #fff; border-radius: 50%; background: #e5484d; }
-
-.delete-btn:hover {
-  color: #d03050;
-}
-
-.skill-card-disabled {
-  background: linear-gradient(180deg, #fbfcfe, #f6f8fc);
-  border-color: rgba(28, 45, 82, 0.06);
-}
-
-.skill-card-disabled .card-title,
-.skill-card-disabled .card-desc,
-.skill-card-disabled .card-time {
-  opacity: 0.72;
-}
-
-.empty-shell {
-  min-height: 320px;
-  border: 1px dashed #d8e2f2;
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  text-align: center;
-  background: linear-gradient(180deg, #fbfdff, #fff);
-}
-
-.empty-visual {
-  display: flex;
-  gap: 8px;
-}
-
-.empty-visual span {
-  width: 54px;
-  height: 36px;
-  border-radius: 10px;
-  border: 1px solid #d8e2f2;
-  background: #fff;
-  color: #2d63ff;
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 700;
-  box-shadow: 0 4px 10px rgba(45, 99, 255, 0.06);
-}
-
-.empty-visual span:nth-child(2) {
-  transform: translateY(-4px);
-  border-color: #cbd8ef;
-  color: #7456e0;
-}
-
-.empty-title {
-  color: #1a2744;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.empty-desc {
-  color: #6c7c94;
-  font-size: 13px;
-  margin-bottom: 4px;
-}
-
 .edit-type-value {
   color: #738096;
   font-size: 13px;
 }
-
 @media (max-height: 600px), (max-width: 768px) {
   .skills-page {
     overflow-y: auto;
@@ -1010,18 +708,7 @@ watch(() => props.pendingFeedbackCount, (next, previous) => {
   }
 }
 
-@media (max-width: 1200px) {
-  .metrics-row,
-  .skill-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 768px) {
-  .metrics-row,
-  .skill-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 
   .filter-toolbar {
     flex-direction: column;
@@ -1032,4 +719,5 @@ watch(() => props.pendingFeedbackCount, (next, previous) => {
     width: 100%;
   }
 }
+
 </style>

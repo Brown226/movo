@@ -397,10 +397,10 @@ watch(() => props.allowKnowledge, (allowed) => {
     class="composer-dock"
     :class="isNewSessionView
       ? 'composer-dock--new absolute inset-x-0 top-1/2 -translate-y-1/2 w-full px-4 z-10'
-      : 'composer-dock--active shrink-0 w-full bg-white pt-2 pb-6 px-4 border-t border-gray-100'"
+      : 'composer-dock--active shrink-0 w-full pt-2 pb-5 px-4'"
   >
-    <div :class="isNewSessionView ? 'max-w-[880px] mx-auto composer-home-wrap' : 'max-w-4xl mx-auto'">
-      <div v-if="isNewSessionView" class="composer-welcome-title mb-6 text-left text-[28px] leading-[1.35] font-semibold text-slate-800">
+    <div :class="isNewSessionView ? 'max-w-[760px] mx-auto composer-home-wrap' : 'max-w-[760px] mx-auto'">
+      <div v-if="isNewSessionView" class="composer-welcome-title mb-5 text-center text-[22px] leading-8 font-semibold">
         {{ welcomeTitle }}
       </div>
       <ComposerAttachmentPreviews
@@ -422,7 +422,7 @@ watch(() => props.allowKnowledge, (allowed) => {
         @show-feedback="organizationFeedbackVisible = true"
       />
       <div class="composer-context-slot"><slot name="context" /></div>
-      <div class="composer-card relative flex w-full flex-col bg-white px-4 pb-3 pt-3.5 rounded-[24px] shadow-xl transition-all duration-300">
+      <div class="composer-card relative flex w-full flex-col px-4 pb-2.5 pt-3 transition-all">
         <ComposerSkillPicker
           v-if="skillPickerOpen"
           ref="skillPickerRef"
@@ -458,8 +458,8 @@ watch(() => props.allowKnowledge, (allowed) => {
           :aria-expanded="skillPickerOpen || mentions.open.value"
           aria-haspopup="listbox"
           :aria-activedescendant="skillPickerOpen && activeSkillIndex >= 0 ? `skill-picker-option-${activeSkillIndex}` : undefined"
-          class="w-full max-h-[200px] resize-none border-0 bg-transparent px-1 py-2 focus:ring-0 outline-none text-slate-800 placeholder:text-slate-400 leading-6"
-          style="min-height: 56px;"
+          class="w-full max-h-[200px] resize-none border-0 bg-transparent px-1 py-1.5 focus:ring-0 outline-none"
+          style="min-height: 42px;"
         ></textarea>
         <div class="composer-footer flex min-h-8 items-center gap-1.5">
         <ComposerAttachmentMenu

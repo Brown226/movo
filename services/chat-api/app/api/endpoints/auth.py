@@ -27,9 +27,11 @@ from app.services.end_user_tenant_access import load_tenant_candidates, resolve_
 from app.services.end_user_session import resolve_session_user as _resolve_session_user
 from app.product.extensions import get_product_extension
 from .account_password import router as account_password_router
+from .account_recovery import router as account_recovery_router
 
 router = APIRouter()
 router.include_router(account_password_router)
+router.include_router(account_recovery_router)
 logger = logging.getLogger(__name__)
 
 USER_COLLECTION = "end_users"

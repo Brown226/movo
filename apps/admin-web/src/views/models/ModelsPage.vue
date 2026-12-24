@@ -281,8 +281,31 @@
         <n-button block type="primary" secondary :loading="testing" :disabled="!form.id" @click="runEditorTest">
           {{ t('legacy.test_configuration') }}
         </n-button>
+        <n-button
+          v-if="modelTestKind === 'chat'"
+          block
+          secondary
+          style="margin-top: 8px"
+          :loading="testingDsh"
+          :disabled="!form.id || testing"
+          @click="runDshE2eTest"
+        >
+          {{ t('modelE2eTest.button') }}
+        </n-button>
         <div class="test-result" :class="{ success: testResultType === 'success', failed: testResultType === 'failed' }">
-          {{ testResultText }}
+          <div v-if="dshE2eResult">
+            <strong>{{ dshE2eResult.success ? t('modelE2eTest.ok') : t('modelE2eTest.failed') }}</strong>
+            <div>
+              {{ t('modelE2eTest.stage') }}: {{ t(`modelE2eTest.stage.${dshE2eResult.stage}`) }} ·
+              {{ t('modelE2eTest.latency') }}: {{ dshE2eResult.latencyMs }} ms
+            </div>
+            <div v-if="dshE2eResult.success && dshE2eResult.replyPreview">{{ t('modelE2eTest.reply') }}: {{ dshE2eResult.replyPreview }}</div>
+            <div v-if="!dshE2eResult.success">
+              <span v-if="dshE2eResult.errorCode">{{ t('modelE2eTest.code') }}: {{ dshE2eResult.errorCode }}<br /></span>
+              {{ dshE2eResult.message }}
+            </div>
+          </div>
+          <template v-else>{{ testResultText }}</template>
         </div>
         <img
           v-if="testImageUrl"
@@ -330,8 +353,10 @@ import {
   fetchModelProviders,
   streamModelInstanceTest,
   testImageModelInstance,
+  testModelDshE2e,
   testKnowledgeModelInstance,
   updateModelInstance,
+  type ModelDshE2eResult,
   type ModelInstanceItem,
   type ModelGroupItem,
   type ModelInstancePayload,
@@ -361,6 +386,8 @@ interface ModelForm extends ModelInstancePayload {
 const loading = ref(false);
 const saving = ref(false);
 const testing = ref(false);
+const testingDsh = ref(false);
+const dshE2eResult = ref<ModelDshE2eResult | null>(null);
 const message = useMessage();
 const dialog = useDialog();
 const visionSuggestion = useVisionCapabilitySuggestion();
@@ -788,6 +815,35 @@ async function runEditorTest() {
     testResultType.value = 'failed';
   } finally {
     testing.value = false;
+  }
+}
+
+async function runDshE2eTest() {
+  if (!form.value.id) return;
+  testingDsh.value = true;
+  dshE2eResult.value = null;
+  testImageUrl.value = '';
+  testResultType.value = 'idle';
+  testResultText.value = t('modelE2eTest.running');
+  try {
+    const result = await testModelDshE2e(form.value.id, testPrompt.value);
+    dshE2eResult.value = result;
+    testResultType.value = result.success ? 'success' : 'failed';
+    await reload();
+  } catch (error) {
+    dshE2eResult.value = {
+      success: false,
+      status: 'failed',
+      message: readError(error, t('legacy.test_failed')),
+      stage: 'dsh_runtime',
+      errorCode: 'request_failed',
+      replyPreview: '',
+      latencyMs: 0,
+      modelName: '',
+    };
+    testResultType.value = 'failed';
+  } finally {
+    testingDsh.value = false;
   }
 }
 

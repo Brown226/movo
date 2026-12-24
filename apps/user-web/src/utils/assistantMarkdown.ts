@@ -34,7 +34,8 @@ export function normalizeAssistantContent(content: string): string {
       continue
     }
     const trimmed = line.trim()
-    if (trimmed && result[result.length - 1]?.trim() === trimmed) continue
+    const structural = /^(?:\||[-*+]\s|\d+[.)]\s|>|#|\[|[-*_]{3,}$)/.test(trimmed)
+    if (!structural && trimmed && result[result.length - 1]?.trim() === trimmed) continue
     result.push(line)
   }
   return result.join('\n')

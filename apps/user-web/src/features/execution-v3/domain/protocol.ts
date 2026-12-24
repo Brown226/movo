@@ -4,7 +4,7 @@ export type V3EventType =
 
 export type V3ItemKind =
   | 'commentary' | 'activity' | 'final_answer' | 'tool' | 'subagent' | 'approval'
-  | 'browser_handoff' | 'browser_preview' | 'artifact' | 'evidence' | 'error'
+  | 'browser_handoff' | 'browser_preview' | 'artifact' | 'evidence' | 'error' | 'reasoning'
 
 export interface ExecutionEventV3 {
   v: 3

@@ -86,6 +86,9 @@ class Settings(BaseSettings):
     MONGODB_DB: str = "gragentic"
     END_USER_AUTH_TOKEN_TTL_SECONDS: int = 60 * 60 * 24 * 7
     END_USER_AUTH_SECRET: str = ""
+    SELF_REGISTRATION_ENABLED: bool | None = None
+    BRAND_NAME: str = ""
+    ROOT_DEPARTMENT_NAME: str = ""
     DEBUG: bool = False
     LOG_LEVEL: str = "INFO"
     LOG_FILE_ENABLED: bool = False

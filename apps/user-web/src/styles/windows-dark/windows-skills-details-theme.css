@@ -14,13 +14,13 @@ html.theme-dark .zip-dropzone {
   color: #dce8f7 !important;
   box-shadow: none !important;
 }
-html.theme-dark .zip-dropzone.dragging,
-html.theme-dark .view-tabs button.active {
+html.theme-dark .zip-dropzone.dragging {
   background: #274572 !important;
   border-color: #74a6f4 !important;
   color: #ecf4ff !important;
 }
-html.theme-dark .view-tabs button:hover { background: #273951 !important; color: #f0f6ff !important; }
+html.theme-dark .view-tabs button.active { background: transparent !important; color: var(--app-primary) !important; }
+html.theme-dark .view-tabs button:hover { background: rgba(255, 255, 255, 0.05) !important; color: var(--app-text) !important; }
 html.theme-dark .sender-copy strong,
 html.theme-dark .skill-name,
 html.theme-dark .skill-summary strong,

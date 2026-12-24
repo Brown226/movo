@@ -14,20 +14,24 @@ import { departmentImportMessages } from './modules/departmentImport';
 import { wikiMessages } from './modules/wiki';
 import { connectorMessages } from './modules/connectors';
 import { portalAppMessages } from './modules/portalApps';
+import { adminLoginMessages } from './modules/adminLogin';
 import { portalAnalyticsMessages } from './modules/portalAnalytics';
+import { modelE2eTestMessages } from './modules/modelE2eTest';
 
 export type Locale = 'zh-CN' | 'en-US';
 export type MessageKey = keyof typeof messages;
 export type LabelMap = Record<Locale, string>;
 
 export const messages = {
+  ...adminLoginMessages,
+  ...modelE2eTestMessages,
+  ...portalAnalyticsMessages,
   'enterprise.versions': { 'zh-CN': '版本历史', 'en-US': 'Version history' },
   'automation.requestSubmitted': { 'zh-CN': '申请已提交', 'en-US': 'Request submitted' },
   ...previewMessages,
   ...wikiMessages,
   ...connectorMessages,
   ...portalAppMessages,
-  ...portalAnalyticsMessages,
   ...departmentImportMessages,
   ...presentationAvailabilityMessages,
   ...auditExportMessages,
@@ -1462,19 +1466,19 @@ export const messages = {
   'legacy.open_official_signup_page': { 'zh-CN': '打开官方申请页面', 'en-US': 'Open Official Signup Page' },
   'legacy.sign_up_for_or_sign_in_to_tavily': { 'zh-CN': '注册或登录 Tavily', 'en-US': 'Sign up for or sign in to Tavily' },
   'legacy.create_an_api_key_in_the_dashboard': { 'zh-CN': '在控制台创建 API Key', 'en-US': 'Create an API Key in the dashboard' },
-  'legacy.copy_the_key_to_movo_and_test_the_connection': { 'zh-CN': '复制 Key 到 MOVO 并测试连接', 'en-US': 'Copy the key to MOVO and test the connection' },
+  'legacy.copy_the_key_to_movo_and_test_the_connection': { 'zh-CN': '复制 Key 到华数智能平台并测试连接', 'en-US': 'Copy the key to Huashu Intelligence and test the connection' },
   'legacy.sign_up_for_or_sign_in_to_serper': { 'zh-CN': '注册或登录 Serper', 'en-US': 'Sign up for or sign in to Serper' },
   'legacy.get_the_api_key_from_the_dashboard': { 'zh-CN': '进入 Dashboard 获取 API Key', 'en-US': 'Get the API Key from the dashboard' },
   'legacy.sign_up_for_or_sign_in_to_serpapi': { 'zh-CN': '注册或登录 SerpAPI', 'en-US': 'Sign up for or sign in to SerpAPI' },
   'legacy.open_the_api_key_page_in_the_dashboard': { 'zh-CN': '进入 Dashboard 的 API Key 页面', 'en-US': 'Open the API Key page in the dashboard' },
-  'legacy.copy_the_private_api_key_to_movo_and_test': { 'zh-CN': '复制 Private API Key 到 MOVO 并测试连接', 'en-US': 'Copy the private API key to MOVO and test the connection' },
+  'legacy.copy_the_private_api_key_to_movo_and_test': { 'zh-CN': '复制 Private API Key 到华数智能平台并测试连接', 'en-US': 'Copy the private API key to Huashu Intelligence and test the connection' },
   'legacy.sign_in_to_the_baidu_qianfan_console': { 'zh-CN': '登录百度智能云千帆控制台', 'en-US': 'Sign in to the Baidu Qianfan console' },
   'legacy.create_an_api_key_under_security_authentication': { 'zh-CN': '在安全认证中创建 API Key', 'en-US': 'Create an API Key under Security Authentication' },
-  'legacy.enable_baidu_search_for_the_key_then_copy_it': { 'zh-CN': '为 Key 开通百度搜索能力后复制到 MOVO', 'en-US': 'Enable Baidu Search for the key, then copy it to MOVO' },
+  'legacy.enable_baidu_search_for_the_key_then_copy_it': { 'zh-CN': '为 Key 开通百度搜索能力后复制到华数智能平台', 'en-US': 'Enable Baidu Search for the key, then copy it to Huashu Intelligence' },
   'legacy.baidu_search_may_require_billing_the_default_endpoint_normally': { 'zh-CN': '百度搜索能力可能需要开通计费；Endpoint 通常保持默认值。', 'en-US': 'Baidu Search may require billing. The default endpoint normally needs no change.' },
   'legacy.sign_in_to_volcengine_ark_and_create_an_api': { 'zh-CN': '登录火山方舟并创建 API Key', 'en-US': 'Sign in to Volcengine Ark and create an API Key' },
   'legacy.create_an_application_bot_with_web_access_enabled': { 'zh-CN': '创建启用了联网能力的应用 Bot', 'en-US': 'Create an application Bot with web access enabled' },
-  'legacy.enter_the_api_key_and_the_bot_application_id': { 'zh-CN': '将 API Key 与 bot- 开头的应用 ID 填入 MOVO', 'en-US': 'Enter the API Key and the bot- application ID in MOVO' },
+  'legacy.enter_the_api_key_and_the_bot_application_id': { 'zh-CN': '将 API Key 与 bot- 开头的应用 ID 填入华数智能平台', 'en-US': 'Enter the API Key and the bot- application ID in Huashu Intelligence' },
   'legacy.an_api_key_alone_is_not_enough_enter_a': { 'zh-CN': '仅有 API Key 不够，还需要填写已启用联网能力的 Bot Model。', 'en-US': 'An API Key alone is not enough; enter a web-enabled Bot Model as well.' },
   'knowledge.learningStatus': { 'zh-CN': '学习状态', 'en-US': 'Learning Status' },
   'directory.departmentLeaders': { 'zh-CN': '部门负责人', 'en-US': 'Department Leaders' },

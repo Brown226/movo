@@ -34,6 +34,7 @@ const props = defineProps<{
   desktopCodeReviewChanges: DshTaskChangeSet | null
   desktopCodeFilePath: string
   agentPolicy?: AgentPolicySnapshot
+  userName?: string
   actions: AppChatPaneActions
 }>()
 
@@ -107,6 +108,7 @@ watch([sideId, retry, () => props.activeKey, () => props.userId, () => props.mai
       :desktop-code-review-changes="desktopCodeReviewChanges"
       :desktop-code-file-path="desktopCodeFilePath"
       :agent-policy="agentPolicy"
+      :user-name="userName"
       @send="(payload) => actions.send(pane.key, payload)"
       @stop="actions.stop(pane.key)"
       @refresh-session="actions.refreshSession(pane.sessionId || '')"

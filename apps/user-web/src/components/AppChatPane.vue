@@ -40,6 +40,7 @@ const props = defineProps<{
   desktopCodeReviewChanges: DshTaskChangeSet | null
   desktopCodeFilePath: string
   agentPolicy?: AgentPolicySnapshot
+  userName?: string
 }>()
 
 const { messages, running } = usePendingDesktopTurn(() => props.pane, () => props.codeState.preparingText)
@@ -107,5 +108,6 @@ const historyReadOnly = computed(() => {
     :desktop-code-review-changes="active ? desktopCodeReviewChanges : null"
     :desktop-code-file-path="active ? desktopCodeFilePath : ''"
     :agent-policy="agentPolicy"
+    :user-name="userName"
   />
 </template>

@@ -6,6 +6,7 @@ import { fetchEffectiveShortcuts } from '../../api/shortcuts'
 import { internalKnowledgeBaseName } from '../../locales/legacyRecognitionValues'
 import ChatComposer from './ChatComposer.vue'
 import { promptGuideCategories, type PromptGuideConfigTarget, type PromptGuideItem } from './promptGuideConfig'
+import { localizePromptGuidePrompt } from './promptGuidePrompts'
 import { effectiveShortcutEntries, resolveShortcutGuideCategories } from './shortcutGuideResolver'
 
 type PromptGuideOptions = {
@@ -133,7 +134,7 @@ export function usePromptGuide(options: PromptGuideOptions) {
     if (item.categoryKey === 'internal' || activePromptGuideCategory.value?.key === 'internal') {
       composerRef.value?.enableKnowledgeQa()
     }
-    let prompt = translateSourceText(item.prompt)
+    let prompt = localizePromptGuidePrompt(translateSourceText(item.prompt), locale.value)
     if (knowledgeSourceSummary.value.mode === 'external'
       && (item.categoryKey === 'internal' || activePromptGuideCategory.value?.key === 'internal')) {
       prompt = prompt.replaceAll(internalKnowledgeBaseName[locale.value], knowledgeSourceSummary.value.displayName)

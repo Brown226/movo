@@ -19,7 +19,7 @@ export async function fetchInvitation(code: string): Promise<InvitationDetail> {
   return readResponse(response) as Promise<InvitationDetail>
 }
 
-export async function registerWithInvitation(code: string, payload: { loginName: string; name: string; email: string; password: string }) {
+export async function registerWithInvitation(code: string, payload: { loginName: string; name: string; email: string; password: string; securityQuestions?: { question: string; answer: string }[] }) {
   const response = await fetch(`/admin-api/api/directory/invite-links/${encodeURIComponent(code)}/accept`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

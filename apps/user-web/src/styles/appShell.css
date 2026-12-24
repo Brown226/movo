@@ -71,8 +71,8 @@ html.platform-desktop.platform-windows .desktop-modal-below-chrome {
 }
 
 .personalization-nav-item.active {
-  color: #2563eb;
-  background: #e8f0ff;
+  color: var(--app-primary, #2563eb);
+  background: var(--app-primary-soft, #e8f0ff);
   font-weight: 600;
 }
 

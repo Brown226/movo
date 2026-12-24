@@ -46,7 +46,7 @@ defineExpose({ root })
   <button
     ref="trigger" :aria-expanded="open"
     type="button"
-    class="group flex h-7 max-w-[240px] items-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
+    class="composer-model-trigger group flex h-8 max-w-[220px] items-center gap-1 px-2 transition-colors focus:outline-none"
     :class="[disabled ? 'cursor-not-allowed opacity-70' : 'cursor-pointer', { 'effort-pill': policy }]"
     :title="modelLoadError || modelSelectorLabel"
     :disabled="disabled"
@@ -63,24 +63,24 @@ defineExpose({ root })
     @change="emit('effort', $event)" @models="showModels" />
   <div
     v-else-if="open && !running"
-    class="absolute bottom-9 right-0 z-40 w-[320px] max-w-[calc(100vw-80px)] max-h-[min(340px,50vh)] overflow-y-auto rounded-2xl border border-slate-200 bg-white py-1.5 shadow-xl shadow-slate-900/10"
+    class="composer-model-menu absolute bottom-9 right-0 z-40 w-[300px] max-w-[calc(100vw-80px)] max-h-[min(340px,50vh)] overflow-y-auto border py-1.5"
   >
-    <button v-if="models.length === 0" type="button" class="flex w-full items-center gap-3 px-3 py-2.5 text-left" @click="emit('select', '')">
+    <button v-if="models.length === 0" type="button" class="flex w-full items-center gap-3 px-3.5 py-2.5 text-left" @click="emit('select', '')">
       <span class="min-w-0 flex-1"><span class="block truncate text-sm font-medium text-slate-800">{{ modelSelectorLabel }}</span></span>
     </button>
     <button
       v-for="model in models" data-model
       :key="model.id"
       type="button"
-      class="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-slate-50"
-      :class="model.id === selectedModelId ? 'bg-blue-50/80' : ''"
+      class="composer-model-option flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors"
+      :class="{ 'is-selected': model.id === selectedModelId }"
       @click="emit('select', model.id)"
     >
       <span class="min-w-0 flex-1">
         <span class="flex min-w-0 items-center gap-2">
           <span class="truncate text-sm font-medium text-slate-900">{{ model.displayName || model.modelName }}</span>
         </span>
-        <span class="block truncate text-xs text-slate-500">{{ model.providerName }} · {{ model.modelName }}</span>
+        <span class="block truncate text-xs text-slate-500">{{ model.providerName }}</span>
       </span>
       <svg v-if="model.id === selectedModelId" class="h-4 w-4 shrink-0 text-blue-600" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 10.5l3 3L15 6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </button>
@@ -89,9 +89,22 @@ defineExpose({ root })
 </template>
 
 <style scoped>
-.effort-pill{border-radius:999px;background:#f2f3f5;color:#202937;font-size:12px;padding:0 10px;max-width:min(240px,42vw)}
-.effort-pill:hover,.effort-pill[aria-expanded=true]{background:#e9edf3}
-html.theme-dark .effort-pill{background:#263449;color:#f1f5f9}
-html.theme-dark .effort-pill:hover,html.theme-dark .effort-pill[aria-expanded=true]{background:#334155}
-html.theme-dark .effort-pill span:last-child{color:#cbd5e1}
+.composer-model-trigger {
+  color: var(--app-text-secondary);
+  background: transparent;
+}
+.effort-pill {
+  border-radius: 8px;
+  background: transparent;
+  color: var(--app-text-secondary);
+  font-size: 12.5px;
+}
+.effort-pill:hover, .effort-pill[aria-expanded=true], .composer-model-trigger:hover {
+  background: var(--app-surface-2);
+  color: var(--app-text);
+}
+html.theme-dark .composer-model-option .text-slate-900 { color: var(--app-text); }
+html.theme-dark .composer-model-option .text-slate-500 { color: var(--app-text-muted); }
+.composer-model-option:hover { background: var(--app-surface-2); }
+.composer-model-option.is-selected { background: var(--app-primary-soft); }
 </style>

@@ -163,7 +163,12 @@ class ModelGatewayService:
             try:
                 check_tool_budget(messages, kwargs.get("tools"), request._input_budget)
                 saw_text = False
+                saw_reasoning = False
                 async for chunk in nonempty_model_stream(client, messages, kwargs, model=request.model, metrics=metrics):
+                    reasoning = chunk.reasoning_content
+                    if reasoning:
+                        saw_reasoning = True
+                        yield {"type": "reasoning-delta", "text": reasoning}
                     content = chunk.content
                     text = content if isinstance(content, str) else str(content or "")
                     if text:
@@ -191,7 +196,13 @@ class ModelGatewayService:
                                 saw_text=saw_text, raw_count=raw_count, calls=valid_calls,
                                 incomplete_calls=incomplete_calls)
                 if not saw_text and not valid_calls:
-                    raise EmptyModelStreamError("Model returned no usable text or tool calls")
+                    if saw_reasoning:
+                        yield {
+                            "type": "text-delta",
+                            "text": "模型仅返回了思考内容而未生成正文，请换一种提问方式或稍后重试。",
+                        }
+                    else:
+                        raise EmptyModelStreamError("Model returned no usable text or tool calls")
                 for call in valid_calls:
                     yield {"type": "tool-call", **call}
                 if usage:
@@ -358,6 +369,8 @@ class ModelGatewayService:
             return "model_rate_limited", True
         if any(value in text for value in ("timeout", "timed out")):
             return "model_timeout", True
+        if any(value in text for value in ("econnrefused", "econnreset", "ehostunreach", "enotfound", "connection error", "all connection attempts failed")):
+            return "model_provider_unreachable", True
         return "model_provider_failed", True
 
     @staticmethod

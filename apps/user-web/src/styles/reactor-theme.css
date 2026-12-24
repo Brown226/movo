@@ -2,7 +2,6 @@
  * Reactor (Zai) 风格浅色主题层（仅作用于浅色模式；深色模式完全保留 MOVO 原始主题）。
  * 色板参考：Reactor packages/ui/src/styles.css 的 .theme-zai-light，品牌色取 Reactor Logo 深蓝与翠绿。
  */
-
 html:not(.theme-dark) {
   --hs-brand-navy: #1d4184;
   --hs-brand-teal: #22b8a6;
@@ -17,7 +16,6 @@ html:not(.theme-dark) {
   --hs-text-primary: #0d0d0d;
   --hs-text-secondary: rgba(13, 13, 13, 0.62);
 }
-
 html:not(.theme-dark),
 html:not(.theme-dark) body,
 html:not(.theme-dark) #app {
@@ -33,7 +31,6 @@ html:not(.theme-dark) .eb-split-workspace,
 html:not(.theme-dark) .eb-chat-column {
   background-color: var(--hs-bg);
 }
-
 html:not(.theme-dark) .app-shell > aside.app-sidebar,
 html:not(.theme-dark) .app-shell > aside.app-sidebar.bg-\[\#f8fafc\] {
   background-color: var(--hs-sidebar) !important;
@@ -41,12 +38,10 @@ html:not(.theme-dark) .app-shell > aside.app-sidebar.bg-\[\#f8fafc\] {
   border-color: var(--hs-border) !important;
   box-shadow: none !important;
 }
-
 html:not(.theme-dark) .sidebar-brand-name {
   color: var(--hs-text-primary) !important;
   letter-spacing: 0.04em;
 }
-
 html:not(.theme-dark) .sidebar-brand-icon {
   background-color: #ffffff !important;
   box-shadow: 0 0 0 1px var(--hs-border);
@@ -60,24 +55,22 @@ html:not(.theme-dark) .sidebar-new-chat-btn {
   box-shadow: none !important;
 }
 html:not(.theme-dark) .sidebar-new-chat-btn:hover {
-  border-color: rgba(34, 184, 166, 0.45) !important;
-  background: var(--hs-hover) !important;
-  color: #168f81 !important;
+  border-color: rgba(37, 99, 235, 0.25) !important;
+  background: rgba(37, 99, 235, 0.06) !important;
+  color: #1d4ed8 !important;
 }
 html:not(.theme-dark) .sidebar-new-chat-icon {
-  background: rgba(34, 184, 166, 0.12) !important;
-  color: #168f81 !important;
+  background: rgba(37, 99, 235, 0.08) !important;
+  color: #2563eb !important;
 }
 html:not(.theme-dark) .sidebar-new-chat-btn:hover .sidebar-new-chat-icon {
-  background: rgba(34, 184, 166, 0.2) !important;
-  color: #168f81 !important;
+  background: rgba(37, 99, 235, 0.12) !important;
+  color: #1d4ed8 !important;
 }
-
 html:not(.theme-dark) .sidebar-quick-icon-btn:hover,
 html:not(.theme-dark) .app-sidebar a:hover {
   background-color: var(--hs-hover) !important;
 }
-
 html:not(.theme-dark) .app-sidebar .text-slate-500,
 html:not(.theme-dark) .app-sidebar .text-gray-500 {
   color: var(--hs-text-secondary) !important;
@@ -86,27 +79,16 @@ html:not(.theme-dark) .app-sidebar .text-slate-800,
 html:not(.theme-dark) .app-sidebar .text-gray-900 {
   color: var(--hs-text-primary) !important;
 }
-
 html:not(.theme-dark) .app-sidebar .desktop-account-menu-host,
 html:not(.theme-dark) .app-sidebar [data-user-menu] {
   background: var(--hs-sidebar) !important;
   border-color: var(--hs-border) !important;
 }
-
 html:not(.theme-dark) .app-sidebar [class*="from-blue-500"][class*="to-indigo-600"] {
   background: linear-gradient(135deg, #1d4184 0%, #2563a8 70%, #22b8a6 100%) !important;
 }
 
 /* Links & soft blue badges */
-html:not(.theme-dark) .text-blue-600,
-html:not(.theme-dark) .text-blue-500 {
-  color: var(--hs-brand-navy);
-}
-html:not(.theme-dark) .bg-blue-50,
-html:not(.theme-dark) .bg-blue-100 {
-  background-color: rgba(29, 65, 132, 0.08);
-}
-
 html:not(.theme-dark) .app-main [class*="bg-blue-50"][class*="border-blue"] {
   border-color: rgba(29, 65, 132, 0.22) !important;
   background-color: rgba(29, 65, 132, 0.06) !important;
@@ -114,21 +96,6 @@ html:not(.theme-dark) .app-main [class*="bg-blue-50"][class*="border-blue"] {
 }
 
 /* Composer */
-html:not(.theme-dark) .composer-card {
-  background-color: var(--hs-input) !important;
-  border-color: rgba(13, 13, 13, 0.1) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03), 0 12px 32px rgba(0, 0, 0, 0.04) !important;
-}
-html:not(.theme-dark) .composer-card:focus-within {
-  border-color: rgba(29, 65, 132, 0.4) !important;
-  box-shadow: 0 0 0 3px rgba(29, 65, 132, 0.08), 0 8px 24px rgba(0, 0, 0, 0.05) !important;
-}
-
-
-html:not(.theme-dark) .composer-card button[type="submit"]:not(:disabled) {
-  background-color: #1d4184 !important;
-  color: #ffffff !important;
-}
 
 /* Login modal */
 html:not(.theme-dark) .login-modal-backdrop {
@@ -152,7 +119,6 @@ html:not(.theme-dark) .login-modal-panel button[type="submit"] {
 html:not(.theme-dark) .login-modal-panel button[type="submit"]:hover:not(:disabled) {
   background: #26539f !important;
 }
-
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -209,79 +175,12 @@ html.theme-dark .login-landing .login-float .bg-white {
 }
 
 /* --- Reactor composer polish (both themes) --- */
-.composer-dock--new {
-  top: 40% !important;
-}
-.composer-welcome-title {
-  font-weight: 600 !important;
-  letter-spacing: -0.01em;
-}
-html:not(.theme-dark) .composer-welcome-title {
-  color: #161616 !important;
-}
-html.theme-dark .composer-welcome-title {
-  color: #f8f8f8 !important;
-}
-.composer-card {
-  border-radius: 24px !important;
-}
-html:not(.theme-dark) .composer-card {
-  background: #ffffff !important;
-  border: 1px solid rgba(13, 13, 13, 0.07) !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04), 0 14px 34px rgba(0, 0, 0, 0.05) !important;
-}
-html:not(.theme-dark) .composer-card:focus-within {
-  border-color: rgba(29, 65, 132, 0.32) !important;
-  box-shadow: 0 0 0 3px rgba(29, 65, 132, 0.08), 0 14px 34px rgba(0, 0, 0, 0.06) !important;
-}
-html.theme-dark .composer-card {
-  background: #2b2b2b !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35) !important;
-}
-html.theme-dark .composer-card:focus-within {
-  border-color: rgba(47, 224, 249, 0.35) !important;
-}
 
 /* Composer send button round like Reactor */
-.composer-action__button {
-  border-radius: 999px !important;
-  width: 34px !important;
-  height: 34px !important;
-}
-html:not(.theme-dark) .composer-action__button.bg-blue-600 {
-  background-color: #1d4184 !important;
-  box-shadow: none !important;
-}
-html:not(.theme-dark) .composer-action__button.bg-blue-600:hover:not(:disabled) {
-  background-color: #26539f !important;
-}
-html.theme-dark .composer-action__button.bg-blue-600 {
-  background-color: #4099ff !important;
-  box-shadow: none !important;
-}
 
-/* Model selector pill in composer: clean ghost style */
-.composer-footer button[class*="rounded"] {
-  border-radius: 999px;
-}
+/* Model selector in composer uses ghost button styling from design-tokens.css */
 
 /* Final Reactor layout proportions & neutral dark surfaces */
 .composer-dock--new {
   top: 43% !important;
-}
-.composer-home-wrap {
-  max-width: 820px !important;
-}
-html.theme-dark .composer-card,
-html.theme-dark .composer-card:focus-within {
-  background-color: #262626 !important;
-  background: #262626 !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
-}
-html.theme-dark .composer-card textarea {
-  color: #f8fafc !important;
-}
-html.theme-dark .composer-card {
-  background-color: #252525 !important;
 }

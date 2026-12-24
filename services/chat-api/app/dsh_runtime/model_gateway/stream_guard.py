@@ -33,7 +33,7 @@ async def nonempty_model_stream(
         received_output = False
         pending_usage = None
         async for chunk in client.astream(messages, **kwargs):
-            if chunk.content or chunk.tool_calls:
+            if chunk.content or chunk.tool_calls or chunk.reasoning_content:
                 received_output = True
             elif chunk.usage and not received_output:
                 # An empty attempt must not supply the next attempt's baseline.

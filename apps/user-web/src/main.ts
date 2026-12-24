@@ -5,6 +5,8 @@ import './styles/windows-dark/index.css'
 import './styles/nonWindowsDarkSurfaces.css'
 import './styles/reactor-theme.css'
 import './styles/dark-web-fixes.css'
+import './styles/design-tokens.css'
+import './styles/resource-lists.css'
 import { isWindowsPlatform } from './platform/windowsPlatform'
 
 document.documentElement.classList.toggle('platform-windows', isWindowsPlatform(navigator))

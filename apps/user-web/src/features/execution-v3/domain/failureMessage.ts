@@ -1,5 +1,7 @@
 /** Keep host internals out of historical and live failure rows. */
 export function failureMessageKey(message: string): string | null {
+  if (/\bMODEL_CALLBACK_UNREACHABLE\b/.test(message)) return 'pa.runtime.model_callback_unreachable'
+  if (/\bMODEL_PROVIDER_UNREACHABLE\b/.test(message)) return 'pa.runtime.model_provider_unreachable'
   if (/\bSCRIPT_EXECUTION_TIMEOUT\b/.test(message)) return 'execution.v3.script_timeout'
   if (/MODEL_CONTEXT_INVALID|MODEL_SWITCH_COMPACTION_FAILED|no context capacity/i.test(message)) return 'execution.v3.model_switch_failed'
   if (/insufficient_quota|free quota exhausted/i.test(message)) return 'execution.v3.provider_quota'

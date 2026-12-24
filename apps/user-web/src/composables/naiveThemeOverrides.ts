@@ -8,7 +8,7 @@ export const naiveThemeOverrides = {
     infoColor: '#2563eb',
     infoColorHover: '#1d4ed8',
     infoColorPressed: '#1e40af',
-    borderRadius: '12px',
+    borderRadius: '10px',
   },
   Input: {
     caretColor: '#2563eb',

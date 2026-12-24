@@ -411,13 +411,13 @@ function onDragEnd() {
   display: flex;
   width: 100%;
   min-width: 0;
-  min-height: 33px;
+  min-height: 35px;
   align-items: center;
   gap: 6px;
   padding: 4px 8px 4px 10px;
   border: 1px solid transparent;
   border-radius: 9px;
-  color: #475569;
+  color: var(--app-text-secondary, #475569);
   font-size: 13px;
   line-height: 1.35;
   text-align: left;
@@ -444,11 +444,11 @@ function onDragEnd() {
 }
 
 .sidebar-session-row.is-active {
-  background: #ffffff;
-  border-color: rgba(203, 213, 225, 0.85);
-  color: #1d4ed8;
-  font-weight: 560;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  background: rgba(37, 99, 235, 0.08);
+  border-color: transparent;
+  color: #2563eb;
+  font-weight: 600;
+  box-shadow: none;
 }
 
 .sidebar-session-row.is-active::before {

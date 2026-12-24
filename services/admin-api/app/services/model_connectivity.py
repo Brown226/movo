@@ -56,6 +56,37 @@ def backend_vision_probe(instance_id: str, main_id: str) -> bool:
     return payload.get("data", {}).get("supported") is True
 
 
+def backend_dsh_e2e_model_test(instance_id: str, main_id: str, prompt: str = "") -> dict[str, object]:
+    base_url = str(settings.backend_base_url or "http://127.0.0.1:8000").rstrip("/")
+    path_id = urllib.parse.quote(instance_id, safe="")
+    effective_main_id = main_id if main_id and main_id != "default" else ""
+    request = urllib.request.Request(
+        f"{base_url}/api/models/{path_id}/test-dsh",
+        data=json.dumps(
+            {
+                "main_id": effective_main_id,
+                "prompt": prompt or "Reply with one short sentence to confirm the end-to-end connection.",
+            },
+            ensure_ascii=False,
+        ).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "X-MOVO-Service-Token": settings.backend_service_token,
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=120, context=build_model_test_ssl_context()) as response:
+            payload = json.loads(response.read().decode("utf-8", errors="replace"))
+        data = payload.get("data") if isinstance(payload, dict) else None
+        return data if isinstance(data, dict) else {"ok": False, "stage": "model_provider", "message": "Invalid runtime response"}
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:400]
+        return {"ok": False, "stage": "model_provider", "error_code": f"http_{exc.code}", "message": detail}
+    except Exception as exc:
+        return {"ok": False, "stage": "dsh_runtime", "error_code": "runtime_unreachable", "message": str(exc)[:400]}
+
+
 async def run_saved_model_test(instance_id: str, main_id: str, prompt: str = "") -> tuple[bool, str]:
     return await asyncio.to_thread(_consume_test_events, instance_id, main_id, prompt)
 

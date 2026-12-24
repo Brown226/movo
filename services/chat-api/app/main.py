@@ -159,6 +159,8 @@ from app.api.endpoints import (
     skill_shares,
     session_shares,
     session_snapshots,
+    document_versions,
+    session_exports,
     session_live,
     sandbox_audit_internal,
     resource_feedback,
@@ -200,6 +202,8 @@ app.include_router(skill_share_direct.router, prefix="/api")
 app.include_router(skill_shares.router, prefix="/api")
 app.include_router(session_shares.router, prefix="/api")
 app.include_router(session_snapshots.router, prefix="/api")
+app.include_router(document_versions.router, prefix="/api")
+app.include_router(session_exports.router, prefix="/api")
 app.include_router(session_live.router, prefix="/api")
 app.include_router(context_usage.router, prefix="/api")
 app.include_router(image_edits.router, prefix="/api")

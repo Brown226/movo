@@ -41,11 +41,11 @@ watch(() => props.open, (open) => {
     class="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/30 px-4 backdrop-blur-[2px]"
     @click.self="emit('close')"
   >
-    <div class="max-h-[calc(100vh-48px)] w-full max-w-3xl overflow-y-auto rounded-2xl border border-gray-200 bg-white p-5 shadow-[0_24px_80px_rgba(15,23,42,0.18)]">
+    <div class="max-h-[calc(100vh-48px)] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-5 shadow-[0_24px_80px_rgba(15,23,42,0.18)]">
       <div class="mb-5 flex items-start justify-between gap-4">
         <div>
-          <div class="text-lg font-semibold text-gray-900">{{ t('app.account.personalization') }}</div>
-          <div class="mt-1 text-sm text-gray-500">{{ t('ui.personalization_desc') }}</div>
+          <div class="text-lg font-semibold text-[var(--app-text)]">{{ t('app.account.personalization') }}</div>
+          <div class="mt-1 text-sm text-[var(--app-text-muted)]">{{ t('ui.personalization_desc') }}</div>
         </div>
         <button
           type="button"
@@ -78,16 +78,16 @@ watch(() => props.open, (open) => {
         <main class="personalization-content">
       <div v-show="section === 'general'">
       <div class="mb-5">
-        <div class="mb-2 text-sm font-medium text-gray-700">{{ t('settings.language') }}</div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="mb-2 text-sm font-medium text-[var(--app-text-secondary)]">{{ t('settings.language') }}</div>
+        <div class="inline-flex w-full max-w-xs rounded-xl bg-[var(--app-surface-2)] p-1">
           <button
             v-for="option in languageOptions"
             :key="option.value"
             type="button"
-            class="min-h-[44px] rounded-xl border px-4 text-sm font-medium transition-colors disabled:cursor-wait disabled:opacity-60"
+            class="h-9 flex-1 rounded-lg text-sm font-medium transition-colors disabled:cursor-wait disabled:opacity-60"
             :class="locale === option.value
-              ? 'border-blue-500 bg-blue-50 text-blue-700 ring-2 ring-blue-100'
-              : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:bg-gray-50'"
+              ? 'bg-[var(--app-surface)] text-[#2563eb] font-semibold shadow-sm'
+              : 'text-[var(--app-text-secondary)] hover:text-[var(--app-text)]'"
             :aria-pressed="locale === option.value"
             :disabled="languageSaving"
             @click="emit('select-language', option.value)"
@@ -98,7 +98,7 @@ watch(() => props.open, (open) => {
       </div>
 
       <div class="mb-5">
-        <div class="mb-2 text-sm font-medium text-gray-700">{{ t('settings.timezone') }}</div>
+        <div class="mb-2 text-sm font-medium text-[var(--app-text-secondary)]">{{ t('settings.timezone') }}</div>
         <n-select
           :value="timezoneValue"
           :options="timezoneOptions"
@@ -108,20 +108,20 @@ watch(() => props.open, (open) => {
         />
       </div>
 
-      <div class="mb-2 text-sm font-medium text-gray-700">{{ t('ui.appearance') }}</div>
-      <div class="grid grid-cols-3 gap-3">
+      <div class="mb-2 text-sm font-medium text-[var(--app-text-secondary)]">{{ t('ui.appearance') }}</div>
+      <div class="grid max-w-lg grid-cols-3 gap-3">
         <button
           v-for="option in themeOptions"
           :key="option.value"
           type="button"
-          class="flex min-h-[116px] flex-col items-center justify-center gap-3 rounded-xl border px-2 text-sm font-medium transition-colors"
+          class="flex h-16 items-center gap-2.5 rounded-xl border px-3 text-sm font-medium transition-colors"
           :class="themeMode === option.value
-            ? 'border-blue-500 bg-blue-50 text-blue-700 ring-2 ring-blue-100'
-            : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:bg-gray-50'"
+            ? 'border-[#2563eb] bg-[#2563eb]/[0.06] text-[#2563eb]'
+            : 'border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text-secondary)] hover:border-[var(--app-border-strong)]'"
           :aria-pressed="themeMode === option.value"
           @click="emit('select-theme', option.value)"
         >
-          <span class="flex h-10 w-10 items-center justify-center rounded-full bg-current/10">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-500/10">
             <svg v-if="option.icon === 'sun'" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="12" cy="12" r="4"/>
               <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/>

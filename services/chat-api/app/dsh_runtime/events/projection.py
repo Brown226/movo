@@ -6,7 +6,7 @@ import json
 from typing import Any, Mapping
 
 from app.dsh_runtime.contracts import KernelEventEnvelope
-from .failure_details import public_failure_message, terminal_failure
+from .failure_details import classify_public_failure, public_failure_message, terminal_failure
 
 
 class KernelEventProjector:
@@ -19,6 +19,7 @@ class KernelEventProjector:
 
     def __init__(self) -> None:
         self._tool_calls: dict[tuple[str, str], dict[str, Any]] = {}
+        self._reasoning_emitted: set[str] = set()
 
     def project(
         self,
@@ -67,15 +68,35 @@ class KernelEventProjector:
                 "selection_mode": selection_mode,
             }
         elif event_type == "agent.message.delta":
-            text = self._delta_text(event.payload)
-            if not text:
-                return None
-            projected_type, item_kind = "item.delta", "final_answer"
-            item_id = self._assistant_item_id(message_id, event.payload)
-            payload = {"text": text, "provisional": True}
+            chunk = event.payload.get("chunk")
+            if isinstance(chunk, dict) and chunk.get("type") == "reasoning-delta":
+                rtext = str(chunk.get("text") or "")
+                if not rtext:
+                    return None
+                item_id = self._reasoning_item_id(message_id, event.payload)
+                self._reasoning_emitted.add(item_id)
+                projected_type, item_kind = "item.delta", "reasoning"
+                payload = {"text": rtext, "status": "running"}
+            else:
+                text = self._delta_text(event.payload)
+                if not text:
+                    return None
+                projected_type, item_kind = "item.delta", "final_answer"
+                item_id = self._assistant_item_id(message_id, event.payload)
+                payload = {"text": text, "provisional": True}
         elif event_type == "agent.message.completed":
             text = self._message_text(event.payload)
+            reasoning_text = self._message_reasoning_text(event.payload)
             has_tool_call = self._message_has_tool_call(event.payload)
+            if not text and not has_tool_call and reasoning_text:
+                item_id = self._reasoning_item_id(message_id, event.payload)
+                if item_id in self._reasoning_emitted:
+                    return None
+                projected_type, item_kind = "item.completed", "reasoning"
+                payload = {"text": reasoning_text, "status": "succeeded"}
+                return self._wrap(event, projected_type, item_kind, item_id, payload)
+            if not text and not has_tool_call:
+                return None
             if has_tool_call or assistant_kind == "commentary":
                 if not text:
                     return None
@@ -174,10 +195,13 @@ class KernelEventProjector:
                 if event_type == "runtime.failed"
                 else ("item.failed", "error", message_id)
             )
+            raw_message = str(event.payload.get("message") or "DSH execution failed")
+            raw_code = str(event.payload.get("code") or "dsh_runtime_failed")
+            classified = classify_public_failure(f"{raw_code} {raw_message}")
             payload = {
-                "code": str(event.payload.get("code") or "dsh_runtime_failed"),
-                "message": public_failure_message(str(event.payload.get("message") or "DSH execution failed")),
-                "retryable": bool(event.payload.get("retryable")),
+                "code": classified[0] if classified else raw_code,
+                "message": classified[1] if classified else public_failure_message(raw_message),
+                "retryable": classified[2] if classified else bool(event.payload.get("retryable")),
             }
         elif event_type == "turn.completed":
             reason = event.payload.get("reason")
@@ -192,6 +216,10 @@ class KernelEventProjector:
         else:
             return None
 
+        return self._wrap(event, projected_type, item_kind, item_id, payload)
+
+    @staticmethod
+    def _wrap(event: KernelEventEnvelope, projected_type: str, item_kind: str | None, item_id: str | None, payload: dict[str, Any]) -> dict[str, Any]:
         result: dict[str, Any] = {
             "v": 3,
             "event_id": f"dsh-v3:{event.event_id}",
@@ -214,6 +242,20 @@ class KernelEventProjector:
         turn = int(payload.get("turn") or 0)
         step = int(payload.get("step") or 0)
         return f"{message_id}:assistant:{turn}:{step}"
+
+    @staticmethod
+    def _reasoning_item_id(message_id: str, payload: dict[str, Any]) -> str:
+        turn = int(payload.get("turn") or 0)
+        step = int(payload.get("step") or 0)
+        return f"{message_id}:reasoning:{turn}:{step}"
+
+    @classmethod
+    def _message_reasoning_text(cls, payload: dict[str, Any]) -> str:
+        return "".join(
+            str(block.get("text") or "")
+            for block in cls._message_blocks(payload)
+            if block.get("type") == "reasoning"
+        ).strip()
 
     @staticmethod
     def _delta_text(payload: dict[str, Any]) -> str:

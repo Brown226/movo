@@ -113,10 +113,13 @@ class DshEventMapper:
         native_code = str(failure.get("code") or "model_provider_failed")
         code = native_code.lower().replace("_", ".")
         non_retryable = ("auth", "scope", "configuration", "invalid.request")
+        retryable = failure.get("retryable")
+        if not isinstance(retryable, bool):
+            retryable = not any(value in code for value in non_retryable)
         return {
             "code": code,
             "message": str(failure.get("message") or "model request failed"),
-            "retryable": not any(value in code for value in non_retryable),
+            "retryable": retryable,
             "details": {
                 key: value
                 for key, value in failure.items()

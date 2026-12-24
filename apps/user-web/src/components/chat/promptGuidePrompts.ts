@@ -24,3 +24,35 @@ export const defaultPromptGuidePrompts = {
   'systems.daily': "Generate today's daily operations report covering sales, orders, customers, inventory, exceptions, and recommendations for tomorrow.",
   'systems.mcp': 'Use the configured MCP tools to complete this task: {task goal}. First explain which tools you will use, then execute and summarize the results.',
 } as const
+
+const zhPromptsBySource: Record<string, string> = {
+  [defaultPromptGuidePrompts['content.wechat']]: '请围绕 {topic} 写一篇适合微信公众号或小红书发布的文案。拟一个吸睛标题，正文包含场景、痛点和解决方案，并另外给出 3 个备选标题。',
+  [defaultPromptGuidePrompts['content.report']]: '请围绕 {topic} 撰写一份汇报方案提纲，包含背景、现状、核心问题、原因分析、解决思路和执行计划。',
+  [defaultPromptGuidePrompts['content.ppt']]: '请围绕 {topic} 生成一份面向管理层的汇报 PPT 大纲，不超过 12 页，每页给出标题、要点和配图/图表建议。',
+  [defaultPromptGuidePrompts['content.image_prd']]: '我将上传产品截图，请结合截图内容起草一份 PRD，包含页面目标、功能说明、交互规则、字段定义和验收标准。',
+  [defaultPromptGuidePrompts['content.translate']]: '我将上传一份文档，请将其翻译为中文，并保留原有的结构、标题层级、表格和关键术语。',
+  [defaultPromptGuidePrompts['content.fill_form']]: '我将上传一份资料文档和一份表格模板，请从资料中提取信息填入模板，缺失的字段标注为“待补充”。',
+  [defaultPromptGuidePrompts['external.web']]: '请联网检索关于 {topic} 的最新公开信息，整理信息来源、核心观点、关键数据和潜在风险。',
+  [defaultPromptGuidePrompts['external.industry']]: '请调研 {industry/topic} 行业，涵盖市场趋势、主要企业、关键数据、机会与风险。',
+  [defaultPromptGuidePrompts['external.competitor']]: '请调研 {competitor/field} 并进行对比，涵盖定位、核心功能、定价策略、优劣势和可借鉴之处。',
+  [defaultPromptGuidePrompts['external.policy_news']]: '请检索关于 {topic} 的最新政策或新闻，按时间线整理，并说明可能带来的影响。',
+  [defaultPromptGuidePrompts['external.overview']]: '请汇总并梳理关于 {topic} 的公开资料，按观点分类、注明来源并总结结论。',
+  [defaultPromptGuidePrompts['external.fact_check']]: '请联网核实这一说法：{claim to check}。给出依据、可信度和尚待确认的部分。',
+  [defaultPromptGuidePrompts['internal.search']]: '请在内部知识库中检索 {topic}，按背景、关键事实、可引用的观点和尚待确认的问题整理结果。',
+  [defaultPromptGuidePrompts['internal.history']]: '请查找与 {topic} 相关的历史文档，按资料来源、主要结论和可复用内容整理。',
+  [defaultPromptGuidePrompts['internal.policy']]: '请查找公司关于 {topic} 的制度规范，总结适用范围、核心要求、注意事项和执行建议。',
+  [defaultPromptGuidePrompts['internal.project']]: '请检索与 {project/customer/topic} 相关的项目资料，总结背景、进展、存在的问题和建议的下一步工作。',
+  [defaultPromptGuidePrompts['internal.customer']]: '请查找 {customer/customer segment} 的相关资料，总结客户背景、历史沟通情况、需求和风险。',
+  [defaultPromptGuidePrompts['internal.training']]: '请查找关于 {topic} 的培训材料，整理成学习大纲、核心概念和实操要点。',
+  [defaultPromptGuidePrompts['systems.sales']]: '请查询本周各门店、各品类的销售数据，汇总销售额、订单量和转化率，并指出异常波动。',
+  [defaultPromptGuidePrompts['systems.root_cause']]: '请基于近 30 天的数据，分析销量下滑的主要原因，分别评估流量、转化率、客单价、库存、促销和价格因素。',
+  [defaultPromptGuidePrompts['systems.inventory']]: '请查询当前库存和近 7 天的销售数据，识别有缺货、积压或需要补货风险的商品。',
+  [defaultPromptGuidePrompts['systems.customer']]: '请查询客户增长、复购和流失情况，找出需要重点关注的人群。',
+  [defaultPromptGuidePrompts['systems.daily']]: '请生成今日运营日报，涵盖销售、订单、客户、库存、异常情况以及明日工作建议。',
+  [defaultPromptGuidePrompts['systems.mcp']]: '请使用已配置的 MCP 工具完成以下任务：{task goal}。先说明计划使用哪些工具，再执行并总结结果。',
+}
+
+export function localizePromptGuidePrompt(source: string, locale: string): string {
+  if (locale !== 'zh') return source
+  return zhPromptsBySource[source] || source
+}

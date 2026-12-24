@@ -4,7 +4,7 @@ export const passwordMessages = {
   'password.new': { zh: '新密码', en: 'New password' },
   'password.confirm': { zh: '确认新密码', en: 'Confirm new password' },
   'password.hint': { zh: '请输入旧密码验证身份。修改后需要重新登录，其他设备的相关会话也会退出。', en: 'Verify your current password. After changing it, sign in again; related sessions on other devices will also end.' },
-  'password.recovery': { zh: '未设置或忘记旧密码？请联系管理员核验身份并重置密码。', en: 'Never set a password or forgot it? Contact your administrator to verify your identity and reset it.' },
+  'password.recovery': { zh: '忘记旧密码？退出登录后可在登录页点击“忘记密码”，通过密保问题自助重置。', en: 'Forgot your current password? On the sign-in page, use Forgot password and answer your security questions.' },
   'password.length': { zh: '新密码需为 10–128 个字符。', en: 'Use 10–128 characters for the new password.' },
   'password.mismatch': { zh: '两次输入的新密码不一致。', en: 'The new passwords do not match.' },
   'password.unchanged': { zh: '新密码不能与旧密码相同。', en: 'Choose a password different from your current password.' },

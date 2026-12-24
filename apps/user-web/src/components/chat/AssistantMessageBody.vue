@@ -56,17 +56,16 @@ const artifactPaths = computed(() => {
 </script>
 
 <template>
-  <div class="mb-4">
-    <ExecutionViewV3
-      :store="store"
-      :live="live"
-      :answer-visible="Boolean(answer.text)"
-      :provisional-id="answer.provisionalId"
-      :connection-lost-at="connectionLostAt"
-      :quota-notice="quotaNotice"
-      @resolve-permission="(requestId, decision) => emit('resolve-permission', requestId, decision)"
-    />
-  </div>
+  <ExecutionViewV3
+    class="mb-3"
+    :store="store"
+    :live="live"
+    :answer-visible="Boolean(answer.text)"
+    :provisional-id="answer.provisionalId"
+    :connection-lost-at="connectionLostAt"
+    :quota-notice="quotaNotice"
+    @resolve-permission="(requestId, decision) => emit('resolve-permission', requestId, decision)"
+  />
   <AssistantMarkdown
     v-if="answer.text"
     class="assistant-content"

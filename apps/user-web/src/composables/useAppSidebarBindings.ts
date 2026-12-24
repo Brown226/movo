@@ -120,6 +120,8 @@ export interface AppSidebarSources {
   openPersonalization: NonNullable<Account['onPersonalization']>
   openSettingsPanel: NonNullable<Account['onSettings']>
   logout: NonNullable<Account['onLogout']>
+  webSidebarCollapsed?: Ref<boolean>
+  collapseWebSidebar?: () => void
 }
 
 export function useAppSidebarBindings(sources: AppSidebarSources) {
@@ -181,8 +183,11 @@ export function useAppSidebarBindings(sources: AppSidebarSources) {
     avatarText: displayAvatarText(),
     displayName: displayName(),
     accountTierLabel: accountTierLabel.value,
+    collapsible: !capabilities.isDesktop && !mobile,
+    rail: Boolean(!capabilities.isDesktop && !mobile && sources.webSidebarCollapsed?.value),
     portalActive: currentView.value === 'portal',
     onAction: onMobileAwareAction,
+    onCollapse: () => sources.collapseWebSidebar?.(),
     onAccount: toggleUserMenu,
     onLogin: () => {
       if (mobile) closeMobileDrawer?.()
@@ -276,6 +281,7 @@ export function useAppSidebarBindings(sources: AppSidebarSources) {
     pendingSkillShareCount: pendingSkillShareCount.value,
     personalKnowledgeUnreadCount: personalKnowledgeUnreadCount.value,
     onSkills: openSkillsPage,
+    rail: Boolean(!capabilities.isDesktop && !mobile && sources.webSidebarCollapsed?.value),
     onPlugins: () => navigateTo('plugins'),
     onTools: openToolsPage,
     onKnowledge: openKnowledgePage,
@@ -285,6 +291,7 @@ export function useAppSidebarBindings(sources: AppSidebarSources) {
     open: userMenuOpen.value,
     loggedIn: isLoggedIn.value,
     desktop: capabilities.isDesktop,
+    rail: Boolean(!capabilities.isDesktop && !mobile && sources.webSidebarCollapsed?.value),
     avatarUrl: displayAvatar(),
     avatarText: displayAvatarText(),
     displayName: displayName(),

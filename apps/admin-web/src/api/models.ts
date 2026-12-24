@@ -175,6 +175,26 @@ export async function testModelInstance(id: string) {
   return data;
 }
 
+export interface ModelDshE2eResult {
+  success: boolean;
+  status: string;
+  message: string;
+  stage: string;
+  errorCode: string;
+  replyPreview: string;
+  latencyMs: number;
+  modelName: string;
+}
+
+export async function testModelDshE2e(id: string, prompt?: string): Promise<ModelDshE2eResult> {
+  const { data } = await apiClient.post<ModelDshE2eResult>(
+    `/api/models/instances/${id}/test-dsh`,
+    { prompt: prompt || '' },
+    { timeout: 130000 },
+  );
+  return data;
+}
+
 export async function testModelVision(id: string): Promise<boolean> {
   const { data } = await apiClient.post<{ supported: boolean }>(`/api/models/instances/${id}/test-vision`);
   return data.supported === true;
