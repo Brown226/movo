@@ -317,6 +317,46 @@ def _build_match_snippet(text: str, query: str, radius: int = 72) -> str:
     return f"{prefix}{source[start:end].strip()}{suffix}"
 
 
+async def _attach_message_search_snippets(
+    db,
+    items: List[Dict[str, Any]],
+    *,
+    query_text: str,
+    regex: "re.Pattern[str]",
+    user_id: str,
+    main_id: str,
+) -> None:
+    """Attach up to 3 snippets to message-matched search results on this page.
+
+    Match counts come from the aggregation over every matching message; this
+    helper only reads the newest matches of the paged sessions, so snippets
+    stay cheap while older sessions are still discoverable.
+    """
+    for item in items:
+        if int(item.get("matched_message_count") or 0) <= 0:
+            continue
+        snippets = list(item.get("snippets") or [])
+        if len(snippets) < 3:
+            raw_session_id = (item.get("session") or {}).get("_id")
+            if raw_session_id is not None:
+                cursor = db.chat_messages.find(
+                    add_main_scope({
+                        "session_id": raw_session_id,
+                        "user_id": str(user_id),
+                        "message_type": {"$ne": "context_summary"},
+                        "content": {"$regex": regex},
+                    }, main_id),
+                    {"content": 1},
+                ).sort("created_at", -1).limit(20)
+                async for msg in cursor:
+                    snippet = _build_match_snippet(str(msg.get("content") or ""), query_text)
+                    if snippet and snippet not in snippets:
+                        snippets.append(snippet)
+                    if len(snippets) >= 3:
+                        break
+        item["snippets"] = snippets[:3]
+
+
 async def _next_seq(db, session_id: ObjectId, user_id: str, main_id: str = "default") -> int:
     last = await db.chat_messages.find_one(
         add_main_scope({"session_id": session_id, "user_id": str(user_id)}, main_id),
@@ -839,21 +879,23 @@ async def search_sessions(
             "score": score,
         }
 
-    message_limit = max((offset + limit) * 12, 120)
-    async for msg in db.chat_messages.find(
-        add_main_scope({
+    # Group ALL matching messages by session so a session with old matches is
+    # never dropped by a fixed "newest N messages" scan limit. Snippets for the
+    # current page are backfilled below from the newest matches of each session.
+    message_pipeline = [
+        {"$match": add_main_scope({
             "user_id": str(user_id),
             "message_type": {"$ne": "context_summary"},
             "content": {"$regex": regex},
-        }, main_id),
-        {
-            "session_id": 1,
-            "content": 1,
-            "created_at": 1,
-        },
-    ).sort("created_at", -1).limit(message_limit):
-        raw_session_id = msg.get("session_id")
+        }, main_id)},
+        {"$group": {"_id": "$session_id", "count": {"$sum": 1}}},
+    ]
+    async for grouped in db.chat_messages.aggregate(message_pipeline):
+        raw_session_id = grouped.get("_id")
         if not raw_session_id:
+            continue
+        matched_count = int(grouped.get("count") or 0)
+        if matched_count <= 0:
             continue
         sid = str(raw_session_id)
         entry = candidates.get(sid)
@@ -872,15 +914,10 @@ async def search_sessions(
                 "score": 0,
             }
             candidates[sid] = entry
-        entry["matched_message_count"] = int(entry.get("matched_message_count") or 0) + 1
-        snippets = list(entry.get("snippets") or [])
-        snippet = _build_match_snippet(str(msg.get("content") or ""), query_text)
-        if snippet and snippet not in snippets and len(snippets) < 3:
-            snippets.append(snippet)
-        entry["snippets"] = snippets
+        entry["matched_message_count"] = matched_count
         if entry.get("match_type") not in {"title", "preview"}:
             entry["match_type"] = "message"
-        entry["score"] = int(entry.get("score") or 0) + (60 if entry["matched_message_count"] == 1 else 10)
+        entry["score"] = int(entry.get("score") or 0) + 60 + 10 * max(matched_count - 1, 0)
 
     ordered = sorted(
         candidates.values(),
@@ -894,6 +931,9 @@ async def search_sessions(
     has_more = len(paged) > limit
     if has_more:
         paged = paged[:limit]
+    await _attach_message_search_snippets(
+        db, paged, query_text=query_text, regex=regex, user_id=str(user_id), main_id=main_id,
+    )
 
     await _attach_pending_approval_counts(
         db,

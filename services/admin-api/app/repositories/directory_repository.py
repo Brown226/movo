@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 
 from pymongo.errors import OperationFailure
 
+from app.core.config import resolved_root_department_name
 from app.core.db import get_db
 
 DEPARTMENT_COLLECTION = "org_units"
@@ -97,7 +98,7 @@ async def ensure_root_department(main_id: str) -> None:
         {
             "$setOnInsert": {
                 "main_id": main_id,
-                "name": "企业总部",
+                "name": resolved_root_department_name(),
                 "code": "root",
                 "parent_id": None,
                 "path_ids": [],

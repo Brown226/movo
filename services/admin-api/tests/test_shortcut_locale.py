@@ -25,7 +25,7 @@ class ShortcutLocaleTests(unittest.TestCase):
         original = {"name": "企业默认方案", "entries": entries, "groups": [{"key": "content", "label": "内容生成"}]}
         english = translate_plan(original, english=True)
         self.assertTrue(all(not any("\u3400" <= char <= "\u9fff" for char in entry["label"]) for entry in english["entries"][:-1]))
-        self.assertEqual(english["entries"][0]["label"], "WeChat / Xiaohongshu")
+        self.assertEqual(english["entries"][0]["label"], "Notice Draft")
         self.assertEqual(english["entries"][0]["prompt"], original["entries"][0]["prompt"])
         self.assertEqual(english["entries"][-1]["label"], "我的快捷项")
         self.assertEqual(translate_plan(english, english=False)["entries"][0]["label"], entries[0]["label"])

@@ -12,6 +12,17 @@ import { SharedOperation } from './shared-operation.mjs'
 
 const HOST_ENTRY = resolve(dirname(fileURLToPath(import.meta.url)), 'host.mjs')
 const READY_EVENT = 'askai-dsh-runtime-ready'
+const DEFAULT_RUNTIME_IDLE_MS = 4 * 60 * 60_000
+
+export function runtimeIdleMs(env = process.env) {
+  const raw = env.MOVO_RUNTIME_IDLE_MS
+  if (raw === undefined || raw.trim() === '') return DEFAULT_RUNTIME_IDLE_MS
+  const parsed = Number(raw)
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    throw new TypeError('MOVO_RUNTIME_IDLE_MS must be a nonnegative number of milliseconds')
+  }
+  return parsed
+}
 
 export function pluginChildEnvironment(token, home) {
   const names = [
@@ -92,7 +103,7 @@ function requestJson(port, token, method, path, body, signal) {
 export class IsolatedPluginRuntimePool {
   #creation = new SharedOperation()
   #reaper = new RuntimeIdleReaper({
-    idleMs: 900_000,
+    idleMs: runtimeIdleMs(),
     canRetire: async entry => (await requestJson(entry.port, entry.token, 'GET',
       `/v1/runtimes/${entry.runtime.runtimeId}/idle`, undefined, AbortSignal.timeout(2500))).idle === true,
     onIdle: entry => this.dispose(entry.runtime.runtimeId),
@@ -101,6 +112,7 @@ export class IsolatedPluginRuntimePool {
   #byIsolation = new Map()
 
   constructor(storageRoot) { this.storageRoot = storageRoot }
+  get idleMs() { return this.#reaper.idleMs }
 
   async create(body) {
     return this.#creation.run(body.isolationKey, () => withDesktopArtifacts(this.storageRoot, body, () => this.#create(body)))

@@ -9,11 +9,12 @@ from __future__ import annotations
 from app.dsh_runtime.desktop_rotation import DesktopSuccessor, rotate_desktop
 from app.knowledge_references.models import KnowledgeReference
 
+import logging
 import os
 from typing import Any, Literal
 
 from bson import ObjectId
-from fastapi import APIRouter, File, Form, Header, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -55,6 +56,7 @@ from app.governance.topic_admission import TopicAdmissionDenied
 
 
 router = APIRouter(tags=["dsh-chat"])
+logger = logging.getLogger(__name__)
 
 
 async def _require_code_capability(tenant_id: str, user_id: str, accept_language: str | None = None) -> None:
@@ -124,6 +126,12 @@ class ChatRequest(BaseModel):
 
 class CancelRequest(BaseModel):
     session_id: str
+
+
+class ChatPrewarmRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    model_id: str | None = Field(default=None, alias="modelId", max_length=128)
 
 
 class DesktopRuntimeProfileRequest(BaseModel):
@@ -228,6 +236,49 @@ def _accepted_user_message_id(candidate: str | None) -> str | None:
     if not isinstance(candidate, str) or not MESSAGE_ID_RE.fullmatch(candidate):
         return None
     return candidate
+
+
+@router.post("/chat/prewarm", status_code=202)
+async def chat_prewarm(
+    request: ChatPrewarmRequest,
+    background_tasks: BackgroundTasks,
+    authorization: str | None = Header(default=None),
+):
+    """Best-effort warm-up of the shared DSH Runtime for the selected model.
+
+    Returns immediately; the background task compiles the conversation
+    profile and creates the tenant/profile-scoped Runtime so the first user
+    message does not pay the cold-start cost.
+    """
+    tenant_id, user_id, _ = await _identity(authorization)
+    background_tasks.add_task(
+        _prewarm_chat_runtime,
+        tenant_id,
+        user_id,
+        request.model_id,
+    )
+    return {"accepted": True}
+
+
+async def _prewarm_chat_runtime(
+    tenant_id: str,
+    user_id: str,
+    model_id: str | None,
+) -> None:
+    try:
+        await dsh_runtime_application.require_chat().prewarm_runtime(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            model_instance_id=model_id,
+        )
+    except Exception:
+        logger.warning(
+            "chat runtime prewarm failed tenant_id=%s user_id=%s model_id=%s",
+            tenant_id,
+            user_id,
+            model_id,
+            exc_info=True,
+        )
 
 
 @router.post("/chat/completions")

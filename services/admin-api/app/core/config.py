@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     graph_neo4j_uri: str = ""
     graph_neo4j_user: str = "neo4j"
     graph_neo4j_password: str = ""
+    brand_name: str = ""
+    root_department_name: str = ""
 
     model_config = SettingsConfigDict(
         env_prefix="ASKAI_ADMIN_",
@@ -92,6 +94,19 @@ def _read_env_file_value(key: str) -> str:
 
 settings = Settings()
 settings.backend_service_token = resolve_backend_service_token(settings.backend_service_token)
+
+DEFAULT_BRAND_NAME = "华数智能平台"
+DEFAULT_ROOT_DEPARTMENT_NAME = "企业总部"
+
+
+def resolved_brand_name() -> str:
+    value = settings.brand_name or os.getenv("BRAND_NAME", "") or _read_env_file_value("BRAND_NAME")
+    return str(value or "").strip() or DEFAULT_BRAND_NAME
+
+
+def resolved_root_department_name() -> str:
+    value = settings.root_department_name or os.getenv("ROOT_DEPARTMENT_NAME", "") or _read_env_file_value("ROOT_DEPARTMENT_NAME")
+    return str(value or "").strip() or DEFAULT_ROOT_DEPARTMENT_NAME
 if not settings.mongodb_uri:
     settings.mongodb_uri = settings.effective_mongodb_uri
 if not settings.mongodb_db:

@@ -21,6 +21,21 @@ COMMUNITY_FEATURES: dict[str, bool] = {
     "enterpriseIamConnectors": False,
 }
 
+DEFAULT_BRAND_NAME = "华数智能平台"
+DEFAULT_ROOT_DEPARTMENT_NAME = "企业总部"
+
+
+def configured_brand_name() -> str:
+    from app.core.config import get_settings
+
+    return str(getattr(get_settings(), "BRAND_NAME", "") or "").strip() or DEFAULT_BRAND_NAME
+
+
+def configured_root_department_name() -> str:
+    from app.core.config import get_settings
+
+    return str(getattr(get_settings(), "ROOT_DEPARTMENT_NAME", "") or "").strip() or DEFAULT_ROOT_DEPARTMENT_NAME
+
 
 @dataclass(frozen=True)
 class ProductExtension:
@@ -56,6 +71,8 @@ class ProductExtension:
             "edition": self.edition,
             "extensionId": self.extension_id,
             "features": merged,
+            "brandName": configured_brand_name(),
+            "rootDepartmentName": configured_root_department_name(),
         }
 
 

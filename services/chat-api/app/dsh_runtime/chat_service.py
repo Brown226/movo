@@ -148,6 +148,36 @@ class DshChatService:
             task_for_message=self._tasks.get,
         )
 
+    async def prewarm_runtime(
+        self,
+        *,
+        tenant_id: str,
+        user_id: str,
+        model_instance_id: str | None = None,
+    ) -> str:
+        """Create the shared conversation Runtime ahead of the first turn.
+
+        The immutable profile is compiled and published with the same
+        ``conversation=True`` scope as a fresh Chat turn; no Conversation,
+        Session or message is created. Subsequent turns discover this Runtime
+        and only create/resume their own DSH Session.
+        """
+        profile = await self._profiles.compile_model_profile(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            model_instance_id=model_instance_id,
+            conversation=True,
+        )
+        try:
+            await self._profiles.get(profile.profile_version)
+        except ValueError:
+            await self._profiles.publish_snapshot(profile, actor_id=user_id, activate=False)
+        runtime = await self._coordinator.ensure_runtime(
+            tenant_id=tenant_id,
+            profile_version=profile.profile_version,
+        )
+        return runtime.runtime_id
+
     async def prepare_turn(
         self,
         *,

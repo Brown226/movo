@@ -1,4 +1,4 @@
-"""Authenticated, tenant-scoped read-only snapshots of desktop Code history."""
+"""Authenticated, tenant-scoped read-only snapshots of session history."""
 
 from __future__ import annotations
 
@@ -11,7 +11,6 @@ from pydantic import BaseModel, Field
 from app.api.principal import ApiPrincipal, require_end_user_principal
 from app.core.db import get_db
 from app.core.tenant import add_main_scope
-from app.dsh_runtime.bindings.repository import KernelBindingRepository
 from app.services.session_identity_projection import resolve_author_projections
 from app.services.session_sharing.links import portal_link
 from app.services.session_sharing.service import SessionShareError, create_token, hash_token
@@ -23,6 +22,7 @@ COLLECTION = "session_history_snapshots"
 
 class SnapshotRequest(BaseModel):
     expires_in_days: int = Field(default=30, ge=1, le=365, alias="expiresInDays")
+    expires_in_hours: int | None = Field(default=None, ge=1, le=24 * 365, alias="expiresInHours")
 
 
 def _now() -> datetime.datetime:
@@ -42,9 +42,6 @@ async def create_snapshot_share(
     session = await db.chat_sessions.find_one(add_main_scope({"_id": ObjectId(session_id), "user_id": principal.user_id}, principal.main_id))
     if session is None:
         raise HTTPException(status_code=404, detail="session_not_found")
-    binding = await KernelBindingRepository(db).current(session_id, tenant_id=principal.main_id, user_id=principal.user_id)
-    if not binding or str(binding.get("execution_location")) != "desktop" or str(binding.get("preset_id")) != "code":
-        raise HTTPException(status_code=409, detail="snapshot_requires_desktop_code")
     token = create_token()
     link = portal_link(request, token, snapshot=True)
     rows = await db.chat_messages.find(add_main_scope({"session_id": ObjectId(session_id)}, principal.main_id), {
@@ -64,6 +61,12 @@ async def create_snapshot_share(
     if sum(len(item["content"].encode("utf-8")) for item in messages) > 8_000_000:
         raise HTTPException(status_code=413, detail="snapshot_too_large")
     now = _now()
+    ttl = (
+        datetime.timedelta(hours=payload.expires_in_hours)
+        if payload.expires_in_hours
+        else datetime.timedelta(days=payload.expires_in_days)
+    )
+    expires_at = now + ttl
     result = await db[COLLECTION].insert_one({
         "main_id": principal.main_id,
         "owner_user_id": principal.user_id,
@@ -72,10 +75,42 @@ async def create_snapshot_share(
         "title": str(session.get("title") or ""),
         "messages": messages,
         "created_at": now,
-        "expires_at": now + datetime.timedelta(days=payload.expires_in_days),
+        "expires_at": expires_at,
         "revoked_at": None,
     })
-    return {"code": 0, "data": {"id": str(result.inserted_id), "url": link, "expires_at": (now + datetime.timedelta(days=payload.expires_in_days)).isoformat()}}
+    return {"code": 0, "data": {"id": str(result.inserted_id), "url": link, "expires_at": expires_at.isoformat()}}
+
+
+@router.get("/sessions/{session_id}/snapshot-shares")
+async def list_snapshot_shares(
+    session_id: str,
+    principal: ApiPrincipal = Depends(require_end_user_principal),
+) -> dict:
+    if not ObjectId.is_valid(session_id):
+        raise HTTPException(status_code=404, detail="session_not_found")
+    db = get_db()
+    session = await db.chat_sessions.find_one(add_main_scope({"_id": ObjectId(session_id), "user_id": principal.user_id}, principal.main_id))
+    if session is None:
+        raise HTTPException(status_code=404, detail="session_not_found")
+    now = _now()
+    cursor = db[COLLECTION].find(
+        add_main_scope({
+            "session_id": session_id,
+            "owner_user_id": principal.user_id,
+            "revoked_at": None,
+            "expires_at": {"$gt": now},
+        }, principal.main_id),
+        {"title": 1, "created_at": 1, "expires_at": 1},
+    ).sort("created_at", -1).limit(20)
+    items = []
+    async for doc in cursor:
+        items.append({
+            "id": str(doc.get("_id")),
+            "title": str(doc.get("title") or ""),
+            "created_at": doc.get("created_at"),
+            "expires_at": doc.get("expires_at"),
+        })
+    return {"code": 0, "data": {"items": items}}
 
 
 @router.get("/session-snapshots/{token}")
