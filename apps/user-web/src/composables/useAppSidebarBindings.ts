@@ -189,6 +189,7 @@ export function useAppSidebarBindings(sources: AppSidebarSources) {
     onAction: onMobileAwareAction,
     onCollapse: () => sources.collapseWebSidebar?.(),
     onAccount: toggleUserMenu,
+    onPersonalization: openPersonalization,
     onLogin: () => {
       if (mobile) closeMobileDrawer?.()
       openLogin()
@@ -286,6 +287,9 @@ export function useAppSidebarBindings(sources: AppSidebarSources) {
     onTools: openToolsPage,
     onKnowledge: openKnowledgePage,
     onTeamSpaces: () => navigateTo('team-spaces'),
+    portalVisible: filteredItems.some(item => item.icon === 'portal'),
+    portalActive: currentView.value === 'portal',
+    onPortal: () => handleSidebarAction('portal'),
   },
   account: {
     open: userMenuOpen.value,

@@ -89,7 +89,7 @@ const emit = defineEmits<{ toggle: [] }>()
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  min-height: 28px;
+  min-height: 30px;
   margin: 2px 0;
 }
 
@@ -102,29 +102,30 @@ const emit = defineEmits<{ toggle: [] }>()
   display: flex;
   min-width: 0;
   flex: 1;
-  min-height: 28px;
+  min-height: 30px;
   align-items: center;
-  gap: 5px;
-  padding: 3px 6px;
+  gap: 6px;
+  padding: 0 8px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   background: transparent;
   color: var(--app-text-muted, #64748b);
   font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   text-align: left;
   cursor: pointer;
+  box-shadow: none;
   transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .sidebar-section-button:hover {
-  color: var(--app-text, #1e293b);
-  background: rgba(15, 23, 42, 0.04);
+  background: var(--sidebar-hover, rgba(15, 23, 42, 0.055));
+  color: var(--app-text, #0f172a);
 }
 
 .sidebar-section-button:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--app-primary, #3b82f6);
   outline-offset: -2px;
 }
 
@@ -132,7 +133,7 @@ const emit = defineEmits<{ toggle: [] }>()
   width: 12px;
   height: 12px;
   flex: none;
-  color: #94a3b8;
+  color: var(--app-text-faint, #94a3b8);
   transition: transform 0.16s ease, color 0.16s ease;
 }
 
@@ -141,14 +142,14 @@ const emit = defineEmits<{ toggle: [] }>()
 }
 
 .sidebar-section-button:hover .section-chevron {
-  color: #475569;
+  color: currentColor;
 }
 
 .section-icon {
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   flex: none;
-  opacity: 0.7;
+  opacity: 1;
 }
 
 .section-label {
@@ -173,7 +174,7 @@ const emit = defineEmits<{ toggle: [] }>()
 
 .section-count {
   flex: none;
-  min-width: 16px;
+  min-width: 18px;
   padding: 0 5px;
   border-radius: 999px;
   background: rgba(148, 163, 184, 0.16);
@@ -192,16 +193,16 @@ const emit = defineEmits<{ toggle: [] }>()
 }
 
 :global(html.theme-dark .sidebar-section-button) {
-  color: #94a3b8;
+  color: var(--app-text-muted, #94a3b8);
 }
 
 :global(html.theme-dark .sidebar-section-button:hover) {
-  color: #e2e8f0;
-  background: rgba(37, 48, 68, 0.65);
+  color: var(--app-text, #e7eaf0);
+  background: var(--sidebar-hover, rgba(255, 255, 255, 0.07));
 }
 
 :global(html.theme-dark .sidebar-section-button:hover .section-chevron) {
-  color: #cbd5e1;
+  color: currentColor;
 }
 
 :global(html.theme-dark .sidebar-section-button .section-unread) {

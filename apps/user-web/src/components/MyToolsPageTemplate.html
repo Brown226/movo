@@ -1,7 +1,7 @@
-  <div class="tools-page resource-page">
+  <div class="tools-page resource-page" :class="{ 'is-embedded': embedded }">
     <template v-if="!editorVisible">
       <header class="resource-header">
-        <div>
+        <div v-if="!embedded">
           <h1 class="resource-title">{{ t('resource.tools.title') }}</h1>
           <p class="resource-subtitle">{{ t('resource.tools.subtitle') }}</p>
         </div>

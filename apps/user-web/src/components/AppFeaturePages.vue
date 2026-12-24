@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { computed, defineAsyncComponent } from 'vue'
 import { viewEntryVisible } from '../composables/useEntryVisibility'
-import { defineAsyncComponent } from 'vue'
+import { t } from '../composables/i18n'
 import productUiExtension from '@movo-product-extension'
 import type { SessionSummary } from '../api/sessions'
 import type { AppView } from '../composables/useAppNavigation'
@@ -15,7 +16,7 @@ const CompositeSkillEditor = defineAsyncComponent(() => import('./CompositeSkill
 const ScheduledTaskPage = defineAsyncComponent(() => import('./scheduled-tasks/ScheduledTaskPage.vue'))
 const PortalCenterPage = defineAsyncComponent(() => import('./portal/PortalCenterPage.vue'))
 
-defineProps<{
+const props = defineProps<{
   currentView: AppView
   userId: string | null
   mainId: string
@@ -44,25 +45,71 @@ const emit = defineEmits<{
   scheduledBack: []
   openSession: [id: string]
   usageBack: []
+  capabilityTab: [view: 'skills' | 'plugins' | 'tools']
 }>()
+const isCapabilityView = computed(() => props.currentView === 'skills' || props.currentView === 'plugins' || props.currentView === 'tools')
 </script>
 
 <template>
   <template v-if="viewEntryVisible(currentView)">
-  <div v-if="currentView === 'skills'" class="flex-1 min-w-0 min-h-0 overflow-hidden">
-    <SkillsPage
-      :userId="userId"
-      :mainId="mainId"
-      :pendingShareCount="pendingSkillShareActionCount"
-      :pendingFeedbackCount="pendingSkillFeedbackCount"
-      @configure="emit('configure', $event)"
-      @login="emit('login')"
-      @share-count-change="emit('shareCountChange')"
-    />
-  </div>
-  <div v-else-if="currentView === 'plugins'" class="flex-1 min-w-0 min-h-0 overflow-hidden"><PluginsPage :user-id="userId" :main-id="mainId" @open-session="emit('openSession', $event)" /></div>
-  <div v-else-if="currentView === 'tools'" class="flex-1 min-w-0 min-h-0 overflow-hidden">
-    <ToolsPage :userId="userId" :mainId="mainId" />
+  <div v-if="isCapabilityView" class="capability-hub">
+    <div class="capability-hub-top">
+      <div class="capability-hub-tabs" role="tablist" :aria-label="t('app.sidebar.capabilities_tabs_aria')">
+        <button
+          type="button"
+          role="tab"
+          class="capability-hub-tab"
+          :class="{ 'is-active': currentView === 'skills' }"
+          :aria-selected="currentView === 'skills'"
+          @click="emit('capabilityTab', 'skills')"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.7 4.8L18.5 9.5l-4.8 1.7L12 16l-1.7-4.8L5.5 9.5l4.8-1.7L12 3z"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z"/></svg>
+          <span>{{ t('resource.skills.title') }}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="capability-hub-tab"
+          :class="{ 'is-active': currentView === 'plugins' }"
+          :aria-selected="currentView === 'plugins'"
+          @click="emit('capabilityTab', 'plugins')"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v4M15 3v4M5 7h14v6a7 7 0 0 1-14 0V7zM12 17v4"/></svg>
+          <span>{{ t('resource.plugins.title') }}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="capability-hub-tab"
+          :class="{ 'is-active': currentView === 'tools' }"
+          :aria-selected="currentView === 'tools'"
+          @click="emit('capabilityTab', 'tools')"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.8 2.8-2.4-2.4 2.2-3.4z"/></svg>
+          <span>{{ t('resource.tools.title') }}</span>
+        </button>
+      </div>
+    </div>
+    <div class="capability-hub-body">
+      <div v-if="currentView === 'skills'" class="capability-hub-pane">
+        <SkillsPage
+          embedded
+          :userId="userId"
+          :mainId="mainId"
+          :pendingShareCount="pendingSkillShareActionCount"
+          :pendingFeedbackCount="pendingSkillFeedbackCount"
+          @configure="emit('configure', $event)"
+          @login="emit('login')"
+          @share-count-change="emit('shareCountChange')"
+        />
+      </div>
+      <div v-else-if="currentView === 'plugins'" class="capability-hub-pane">
+        <PluginsPage embedded :user-id="userId" :main-id="mainId" @open-session="emit('openSession', $event)" />
+      </div>
+      <div v-else class="capability-hub-pane">
+        <ToolsPage embedded :userId="userId" :mainId="mainId" />
+      </div>
+    </div>
   </div>
   <div v-else-if="currentView === 'knowledge'" class="flex-1 min-w-0 min-h-0 overflow-hidden">
     <KnowledgePage
@@ -120,3 +167,142 @@ const emit = defineEmits<{
   </div>
   </template>
 </template>
+
+<style scoped>
+.capability-hub {
+  position: relative;
+  box-sizing: border-box;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 28px 18px;
+  overflow: hidden;
+  background: var(--app-bg, #f6f7f9);
+  color: var(--app-text, #0f172a);
+}
+
+.capability-hub-top {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 1px solid var(--app-border, rgba(15, 23, 42, 0.08));
+}
+
+.capability-hub-tabs {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  min-width: 0;
+}
+
+.capability-hub-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 2px 11px;
+  border: 0;
+  background: transparent;
+  color: var(--app-text-muted, #64748b);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.capability-hub-tab svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.capability-hub-tab:hover {
+  color: var(--app-text, #0f172a);
+}
+
+.capability-hub-tab.is-active {
+  color: var(--app-text, #0f172a);
+  font-weight: 700;
+}
+
+.capability-hub-tab.is-active svg {
+  color: var(--app-primary, #2563eb);
+}
+
+.capability-hub-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--app-primary, #2563eb);
+}
+
+.capability-hub-body {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.capability-hub-pane {
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.capability-hub :deep(.resource-page.is-embedded) {
+  height: 100% !important;
+  padding: 0 !important;
+  gap: 16px !important;
+  background: transparent !important;
+}
+
+.capability-hub :deep(.resource-page.is-embedded > .resource-header) {
+  position: absolute;
+  top: 20px;
+  right: 28px;
+  z-index: 2;
+  min-height: 44px;
+  margin: 0 !important;
+  padding: 0 !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+}
+
+@media (max-width: 900px) {
+  .capability-hub {
+    padding: 14px 14px 12px;
+    gap: 10px;
+  }
+  .capability-hub-top {
+    border-bottom: 0;
+    min-height: 0;
+  }
+  .capability-hub-tabs {
+    gap: 18px;
+    overflow-x: auto;
+  }
+  .capability-hub-tab {
+    font-size: 15px;
+    padding-bottom: 8px;
+  }
+  .capability-hub :deep(.resource-page.is-embedded > .resource-header) {
+    position: static;
+    min-height: 0;
+  }
+}
+</style>

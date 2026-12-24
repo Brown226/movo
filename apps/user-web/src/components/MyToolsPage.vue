@@ -178,6 +178,7 @@ const SchemaEditor = defineComponent({
 const props = defineProps<{
   userId: string | null
   mainId: string
+  embedded?: boolean
 }>()
 
 const message = useMessage()

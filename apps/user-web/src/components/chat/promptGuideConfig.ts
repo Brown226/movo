@@ -167,8 +167,8 @@ export const promptGuideCategories: PromptGuideCategory[] = [
       { get label() { return t('legacy.search_past_documents') }, icon: promptGuideIcons.files, available: true, prompt: defaultPromptGuidePrompts['internal.history'] },
       { get label() { return t('legacy.search_policies') }, icon: promptGuideIcons.briefcase, available: true, prompt: defaultPromptGuidePrompts['internal.policy'] },
       { get label() { return t('legacy.search_project_files') }, icon: promptGuideIcons.albums, available: true, prompt: defaultPromptGuidePrompts['internal.project'] },
-      { get label() { return t('legacy.search_customer_files') }, icon: promptGuideIcons.people, available: true, prompt: defaultPromptGuidePrompts['internal.customer'] },
-      { get label() { return t('legacy.search_training_materials') }, icon: promptGuideIcons.document, available: true, prompt: defaultPromptGuidePrompts['internal.training'] },
+      { get label() { return t('legacy.search_customer_files') }, icon: promptGuideIcons.document, available: true, prompt: defaultPromptGuidePrompts['internal.customer'] },
+      { get label() { return t('legacy.search_training_materials') }, icon: promptGuideIcons.library, available: true, prompt: defaultPromptGuidePrompts['internal.training'] },
     ],
   },
   {
@@ -181,10 +181,10 @@ export const promptGuideCategories: PromptGuideCategory[] = [
     get configTitle() { return t('legacy.set_up_a_connected_system_first') },
     get configDescription() { return t('legacy.set_up_an_http_tool_or_mcp_service_first') },
     items: [
-      { get label() { return t('legacy.sales_query') }, icon: promptGuideIcons.cart, available: true, prompt: defaultPromptGuidePrompts['systems.sales'] },
+      { get label() { return t('legacy.sales_query') }, icon: promptGuideIcons.stats, available: true, prompt: defaultPromptGuidePrompts['systems.sales'] },
       { get label() { return t('legacy.root_cause_analysis') }, icon: promptGuideIcons.analytics, available: true, prompt: defaultPromptGuidePrompts['systems.root_cause'] },
       { get label() { return t('legacy.inventory_query') }, icon: promptGuideIcons.files, available: true, prompt: defaultPromptGuidePrompts['systems.inventory'] },
-      { get label() { return t('legacy.customer_query') }, icon: promptGuideIcons.people, available: true, prompt: defaultPromptGuidePrompts['systems.customer'] },
+      { get label() { return t('legacy.customer_query') }, icon: promptGuideIcons.briefcase, available: true, prompt: defaultPromptGuidePrompts['systems.customer'] },
       { get label() { return t('legacy.daily_operations_report') }, icon: promptGuideIcons.document, available: true, prompt: defaultPromptGuidePrompts['systems.daily'] },
       { get label() { return t('legacy.call_mcp') }, icon: promptGuideIcons.build, available: true, prompt: defaultPromptGuidePrompts['systems.mcp'] },
     ],

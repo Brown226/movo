@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { KnowledgeReference } from '../api/knowledgeReferences'
 import productUiExtension from '@movo-product-extension'
-import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import EmbeddedBrowserSplitWorkspace from './embedded-browser/EmbeddedBrowserSplitWorkspace.vue'
 import CodeHistoryReadOnlyNotice from './code/CodeHistoryReadOnlyNotice.vue'
 import CodeHistoryRestoringNotice from './code/CodeHistoryRestoringNotice.vue'
@@ -34,6 +34,8 @@ import { useDshToolApprovals } from '../composables/useDshToolApprovals'
 import { useUserQuestions } from '../composables/useUserQuestions'
 import { t, useLocale } from '../composables/i18n'
 import { useChatModels } from '../composables/useChatModels'
+import { getDefaultModelId } from '../composables/usePersonalPreferences'
+import { useChatRuntimePrewarm } from '../composables/useChatRuntimePrewarm'
 import type { ExecutionStoreV3 } from '../features/execution-v3/stores/executionStore'
 import { ensureMessageExecutionV3 } from '../features/execution-v3/stores/messageExecution'
 import type { CodePermissionMode, DshCodeSession, DshExecutionEvent, DshPendingApproval, DshTaskChangeSet, DshWorkspace } from '../platform/types'
@@ -231,16 +233,27 @@ const {
   getToken: () => props.authToken || '',
   getMainId: () => props.mainId || 'default',
   getLocale: () => locale.value,
-  getPreferredModelId: () => props.modelInstanceId || '',
+  getPreferredModelId: () => props.modelInstanceId || getDefaultModelId(props.mainId, props.userId),
 })
 useProjectPrewarm(
   () => props.codeWorkspace?.workspace_id || props.codeSession?.source_workspace_id || props.codeHistoryProject?.workspace_id,
   () => selectedModelId.value,
 )
+useChatRuntimePrewarm(
+  () => props.active,
+  () => selectedModelId.value,
+  () => props.authToken || '',
+)
 
 watch(() => props.modelInstanceId, (modelId) => {
   if (modelId) restoreChatModel(modelId)
 })
+function syncDefaultModelFromPreference(): void {
+  if (props.modelInstanceId) return
+  selectChatModel(getDefaultModelId(props.mainId, props.userId))
+}
+onMounted(() => window.addEventListener('movo-default-model-updated', syncDefaultModelFromPreference))
+onBeforeUnmount(() => window.removeEventListener('movo-default-model-updated', syncDefaultModelFromPreference))
 const isPreviewExpanded = ref(false)
 function resetBrowserWorkspace(): void {
   const kind = desktopActiveTab.value?.kind
@@ -459,7 +472,7 @@ useChatWindowLifecycle({
 
             <div 
               v-else
-              class="flex flex-col space-y-5 px-4 py-6 md:px-8 max-w-[760px] mx-auto w-full"
+              class="chat-messages-list flex flex-col space-y-5 px-4 py-6 md:px-8 max-w-[760px] mx-auto w-full"
               :class="stickyState === 'LOCKED' ? 'pb-[85vh]' : 'pb-6'"
               @wheel.passive="markUserScrollIntent"
               @touchstart.passive="markUserScrollIntent"

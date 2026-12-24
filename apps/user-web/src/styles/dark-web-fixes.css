@@ -119,3 +119,62 @@ html.theme-dark .fixed.inset-0 .rounded-2xl.bg-white button[class*="hover:bg-sla
   background-color: rgba(255, 255, 255, 0.08) !important;
   color: #f1f5f9 !important;
 }
+
+/* Session share dialog: nested panels in dark mode */
+html.theme-dark .share-content .scope-note {
+  border-color: #3c5372 !important;
+  background: #1b2a40 !important;
+  color: #9cc0ff !important;
+}
+html.theme-dark .share-content .section-label { color: #edf4ff !important; }
+html.theme-dark .share-content .snapshot-row {
+  border-color: #3c5372 !important;
+  background: #1b2a40 !important;
+}
+html.theme-dark .share-content .snapshot-list-label,
+html.theme-dark .share-content .snapshot-meta { color: #aebed3 !important; }
+html.theme-dark .share-content .member-role.is-owner { color: #7eb0ff !important; }
+
+/* Document editor dialog (Tailwind light surfaces) */
+html.theme-dark .doc-editor-panel {
+  background-color: #182131 !important;
+  color: #e2e8f0 !important;
+}
+html.theme-dark .doc-editor-header { border-color: #2c3b52 !important; }
+html.theme-dark .doc-editor-title { color: #f1f5f9 !important; }
+html.theme-dark .doc-editor-filename,
+html.theme-dark .doc-editor-close,
+html.theme-dark .doc-editor-label { color: #94a3b8 !important; }
+html.theme-dark .doc-editor-close:hover { color: #e2e8f0 !important; }
+html.theme-dark .doc-editor-outline-btn {
+  border-color: #334155 !important;
+  color: #cbd5e1 !important;
+}
+html.theme-dark .doc-editor-outline-btn:hover {
+  color: #f8fafc !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+html.theme-dark .doc-editor-status.is-success {
+  background-color: rgba(22, 163, 74, 0.16) !important;
+  color: #86efac !important;
+}
+html.theme-dark .doc-editor-status.is-warning {
+  background-color: rgba(217, 119, 6, 0.18) !important;
+  color: #fcd34d !important;
+}
+html.theme-dark .doc-editor-status.is-error {
+  background-color: rgba(239, 68, 68, 0.16) !important;
+  color: #fca5a5 !important;
+}
+html.theme-dark .doc-editor-textarea {
+  background-color: #111a2b !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+  color-scheme: dark;
+}
+html.theme-dark .doc-editor-preview {
+  background-color: #111a2b !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+html.theme-dark .doc-editor-preview .prose { color: #e2e8f0 !important; }

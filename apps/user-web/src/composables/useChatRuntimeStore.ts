@@ -196,6 +196,9 @@ type RuntimeCallbacks = {
   onSessionMissing?: (sessionId: string) => void
   onSessionResolved?: (sessionId: string, paneKey?: string) => void
   onSessionUpdated?: (sessionId: string) => void | Promise<void>
+  /** A local turn reached its backend terminal event; the session summary may
+   *  still carry the pre-terminal active_run until the next list refresh. */
+  onSessionLocalFinished?: (sessionId: string, messageId?: string) => void
   onQuotaRefresh?: () => void | Promise<void>
   onLoginRequired?: () => void
   onSessionBusy?: () => void
@@ -967,6 +970,13 @@ async function sendMessage(key: string, input: SendInput, callbacks: RuntimeCall
     pane.abortController = null
     pane.activeAssistantMessageId = null
     if (pane.authResumeController?.signal.aborted) pane.authResumeController = null
+    const resolvedSessionId = assistantMsg._backendSid || pane.sessionId
+    // The terminal event is emitted only after the server cleared active_run.
+    // Clear the cached summary row before dropping pane.running so the
+    // "server task still running" notice does not flash after every local turn.
+    if (resolvedSessionId && backendTerminalReceived) {
+      callbacks.onSessionLocalFinished?.(resolvedSessionId, assistantMsg.message_id)
+    }
     setPaneRunning(pane, false)
 
     const artifacts = assistantMsg._execV3?.state.artifacts || []
@@ -985,7 +995,6 @@ async function sendMessage(key: string, input: SendInput, callbacks: RuntimeCall
     assistantMsg.execution_events = assistantMsg._execV3?.state.rawEvents || undefined
     assistantMsg.evidence_bundles = assistantMsg._execV3?.state.evidenceBundles || undefined
 
-    const resolvedSessionId = assistantMsg._backendSid || pane.sessionId
     if (resolvedSessionId) await reconcileFinishedMessage(pane, resolvedSessionId)
     await refreshAfterRun(callbacks, resolvedSessionId)
   }

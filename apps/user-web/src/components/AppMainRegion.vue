@@ -43,6 +43,7 @@ const emit = defineEmits<{
   (event: 'scheduled-back'): void
   (event: 'open-session', id: string): void
   (event: 'usage-back'): void
+  (event: 'capability-tab', view: 'skills' | 'plugins' | 'tools'): void
   (event: 'open-mobile-drawer'): void
   (event: 'new-chat'): void
 }>()
@@ -98,6 +99,7 @@ const emit = defineEmits<{
         @scheduled-back="emit('scheduled-back')"
         @open-session="emit('open-session', $event)"
         @usage-back="emit('usage-back')"
+        @capability-tab="emit('capability-tab', $event)"
       />
       <div v-else class="flex-1 relative overflow-hidden min-h-0">
         <slot name="chat" />

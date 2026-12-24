@@ -1,0 +1,59 @@
+/*
+ * Personal reading preferences: chat font size, message density.
+ * Applied via data attributes on <html> so they work across chat panes
+ * without threading props through every message component.
+ */
+
+html {
+  --movo-chat-font-size: 16px;
+  --movo-user-font-size: 15px;
+  --movo-chat-line-height: 2;
+}
+
+html[data-chat-font-size="small"] {
+  --movo-chat-font-size: 14px;
+  --movo-user-font-size: 13.5px;
+  --movo-chat-line-height: 1.85;
+}
+
+html[data-chat-font-size="large"] {
+  --movo-chat-font-size: 18px;
+  --movo-user-font-size: 17px;
+  --movo-chat-line-height: 1.95;
+}
+
+html .assistant-markdown {
+  font-size: var(--movo-chat-font-size, 16px);
+}
+
+html[data-chat-font-size="small"] .assistant-markdown {
+  line-height: 1.85;
+}
+
+html[data-chat-font-size="large"] .assistant-markdown {
+  line-height: 1.95;
+}
+
+html .app-main .user-bubble {
+  font-size: var(--movo-user-font-size, 15px) !important;
+}
+
+html[data-message-density="compact"] .chat-messages-list {
+  padding-top: 12px;
+  padding-bottom: 16px;
+}
+
+html[data-message-density="compact"] .chat-messages-list > div + div {
+  margin-top: 10px !important;
+}
+
+html[data-message-density="compact"] .chat-messages-list .assistant-markdown p {
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+}
+
+html[data-message-density="compact"] .chat-messages-list .assistant-markdown ul,
+html[data-message-density="compact"] .chat-messages-list .assistant-markdown ol {
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+}

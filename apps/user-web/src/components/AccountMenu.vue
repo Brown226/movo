@@ -151,16 +151,6 @@ function formatTokenCount(value: number, locale: Locale) {
              </svg>
              {{ t('ui.edit_profile') }}
            </button>
-          <button class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-gray-50" @click="emit('personalization')">
-            <svg class="h-4 w-4 shrink-0 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="12" cy="12" r="8"/>
-              <circle cx="12" cy="12" r="3"/>
-              
-              
-              
-            </svg>
-            {{ t('app.account.personalization') }}
-          </button>
           <button
             v-if="desktop"
             class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-gray-50"

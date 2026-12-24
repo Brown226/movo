@@ -261,7 +261,7 @@ function isSessionOwner(session: SessionSummary): boolean {
 </script>
 
 <template>
-  <div class="sidebar-history-scroll flex-1 overflow-y-auto px-2.5 pb-3 pt-1 custom-scrollbar history-scrollbar">
+  <div class="sidebar-history-scroll flex-1 overflow-y-auto px-4 pb-3 pt-2 custom-scrollbar history-scrollbar">
     <!-- 1. Pinned Conversations -->
     <section v-if="pinnedSessions.length" class="sidebar-block">
       <SidebarSectionButton
@@ -373,9 +373,16 @@ function isSessionOwner(session: SessionSummary): boolean {
 
         <div
           v-if="sessionsLoading"
-          class="px-3 py-4 text-xs text-slate-400 animate-pulse text-center"
+          class="sidebar-history-skeletons"
+          role="status"
+          :aria-label="t('app.sidebar.loading_history')"
         >
-          {{ t('app.sidebar.loading_history') }}
+          <div v-for="n in 3" :key="n" class="sidebar-skeleton-row" aria-hidden="true">
+            <span
+              class="sidebar-skeleton-line"
+              :style="{ width: n === 1 ? '72%' : n === 2 ? '54%' : '64%' }"
+            ></span>
+          </div>
         </div>
 
         <template v-else>
@@ -752,10 +759,10 @@ function isSessionOwner(session: SessionSummary): boolean {
 }
 
 .sidebar-time-label {
-  padding: 4px 10px 3px;
+  padding: 4px 10px 2px;
   color: var(--app-text-muted, #64748b);
-  font-size: 11.5px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1.4;
 }
 
@@ -804,27 +811,68 @@ function isSessionOwner(session: SessionSummary): boolean {
   border-left: 1px solid rgba(203, 213, 225, 0.75);
 }
 
+.sidebar-history-skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 0;
+}
+
+.sidebar-skeleton-row {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 10px;
+}
+
+.sidebar-skeleton-line {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.14) 20%,
+    rgba(148, 163, 184, 0.3) 40%,
+    rgba(148, 163, 184, 0.14) 60%
+  );
+  background-size: 300% 100%;
+  animation: sidebar-skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes sidebar-skeleton-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-skeleton-line {
+    animation: none;
+  }
+}
+
 .section-header-action-btn {
   display: grid;
-  width: 25px;
-  height: 25px;
+  width: 28px;
+  height: 28px;
+  flex: none;
   place-items: center;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
-  color: #64748b;
+  color: var(--app-text-muted, #64748b);
+  box-shadow: none;
   cursor: pointer;
   transition: background-color 0.14s ease, color 0.14s ease;
 }
 
 .section-header-action-btn svg {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
 }
 
 .section-header-action-btn:hover {
-  background: rgba(226, 232, 240, 0.7);
-  color: #2563eb;
+  background: var(--sidebar-hover, rgba(15, 23, 42, 0.055));
+  color: var(--app-text, #0f172a);
 }
 
 .section-header-action-btn:focus-visible {
@@ -971,8 +1019,8 @@ function isSessionOwner(session: SessionSummary): boolean {
 }
 
 .sidebar-empty-hint {
-  padding: 10px 10px 6px;
-  color: #94a3b8;
+  padding: 16px 8px;
+  color: var(--app-text-muted, #64748b);
   font-size: 12px;
   text-align: center;
 }
@@ -1079,17 +1127,22 @@ function isSessionOwner(session: SessionSummary): boolean {
   border-top-color: rgba(51, 65, 85, 0.65);
 }
 
-:global(html.theme-dark .sidebar-tree-children) {
-  border-left-color: rgba(51, 65, 85, 0.85);
-}
-
 :global(html.theme-dark .section-header-action-btn) {
-  color: #94a3b8;
+  color: var(--app-text-muted, #94a3b8);
+  box-shadow: none;
 }
 
 :global(html.theme-dark .section-header-action-btn:hover) {
-  background: rgba(37, 48, 68, 0.8);
-  color: #93c5fd;
+  background: var(--sidebar-hover, rgba(255, 255, 255, 0.07));
+  color: var(--app-text, #e7eaf0);
+}
+
+:global(html.theme-dark .sidebar-time-label) {
+  color: var(--app-text-muted, #94a3b8);
+}
+
+:global(html.theme-dark .sidebar-tree-children) {
+  border-left-color: rgba(51, 65, 85, 0.85);
 }
 
 :global(html.theme-dark .new-group-inline-card) {

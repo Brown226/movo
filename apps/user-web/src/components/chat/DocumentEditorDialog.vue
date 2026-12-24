@@ -21,15 +21,15 @@ const emit = defineEmits<{
 
 <template>
   <div v-if="open" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-    <div class="w-full max-w-5xl rounded-3xl bg-white shadow-xl">
-      <div class="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+    <div class="w-full max-w-5xl rounded-3xl bg-white shadow-xl doc-editor-panel">
+      <div class="flex items-center justify-between border-b border-gray-100 px-6 py-4 doc-editor-header">
         <div>
-          <div class="text-lg font-semibold text-gray-900">{{ document?.title || t('chat.doc_preview') }}</div>
-          <div class="text-xs text-gray-400">{{ document?.filename }}</div>
+          <div class="text-lg font-semibold text-gray-900 doc-editor-title">{{ document?.title || t('chat.doc_preview') }}</div>
+          <div class="text-xs text-gray-400 doc-editor-filename">{{ document?.filename }}</div>
         </div>
         <div class="flex items-center gap-3">
           <button
-            class="rounded-full border border-gray-200 px-4 py-1.5 text-xs text-gray-600 hover:text-gray-800"
+            class="rounded-full border border-gray-200 px-4 py-1.5 text-xs text-gray-600 hover:text-gray-800 doc-editor-outline-btn"
             @click="emit('download')"
           >
             {{ t('ui.download') }}
@@ -41,29 +41,29 @@ const emit = defineEmits<{
           >
             {{ loading ? t('chat.regenerating') : t('chat.regenerate') }}
           </button>
-          <button class="text-gray-400 hover:text-gray-600 text-lg" @click="emit('close')">×</button>
+          <button class="text-gray-400 hover:text-gray-600 text-lg doc-editor-close" @click="emit('close')">×</button>
         </div>
       </div>
       <div
         v-if="status"
         role="status"
-        class="mx-6 mt-4 rounded-lg px-4 py-2 text-sm"
-        :class="status === 'success' ? 'bg-green-50 text-green-800' : status === 'warning' ? 'bg-amber-50 text-amber-800' : 'bg-red-50 text-red-800'"
+        class="mx-6 mt-4 rounded-lg px-4 py-2 text-sm doc-editor-status"
+        :class="status === 'success' ? 'is-success bg-green-50 text-green-800' : status === 'warning' ? 'is-warning bg-amber-50 text-amber-800' : 'is-error bg-red-50 text-red-800'"
       >
         {{ t(`chat.regenerate_${status}`) }}
       </div>
       <div class="grid grid-cols-2 gap-4 px-6 py-4">
         <div class="flex flex-col">
-          <div class="text-xs text-gray-500 mb-2">{{ t('chat.markdown_edit') }}</div>
+          <div class="text-xs text-gray-500 mb-2 doc-editor-label">{{ t('chat.markdown_edit') }}</div>
           <textarea
             :value="content"
             @input="emit('update:content', ($event.target as HTMLTextAreaElement).value); emit('clear-status')"
-            class="h-[60vh] w-full rounded-2xl border border-gray-200 p-3 text-sm leading-6 focus:outline-none focus:ring-2 focus:ring-blue-200"
+            class="h-[60vh] w-full rounded-2xl border border-gray-200 p-3 text-sm leading-6 focus:outline-none focus:ring-2 focus:ring-blue-200 doc-editor-textarea"
           ></textarea>
         </div>
         <div class="flex flex-col">
-          <div class="text-xs text-gray-500 mb-2">{{ t('chat.preview_panel') }}</div>
-          <div class="h-[60vh] overflow-y-auto rounded-2xl border border-gray-200 p-4 prose prose-slate max-w-none">
+          <div class="text-xs text-gray-500 mb-2 doc-editor-label">{{ t('chat.preview_panel') }}</div>
+          <div class="h-[60vh] overflow-y-auto rounded-2xl border border-gray-200 p-4 prose prose-slate max-w-none doc-editor-preview">
             <AssistantMarkdownTree :content="content" />
           </div>
         </div>

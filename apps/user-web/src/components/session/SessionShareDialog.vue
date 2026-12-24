@@ -19,6 +19,40 @@
           <n-button text type="error" size="tiny" class="revoke-link" :loading="revoking" @click="revoke">{{ t('session.share.revoke') }}</n-button>
         </template>
       </div>
+      <div v-if="mode === 'owner'">
+        <div class="section-label">{{ t('session.snapshot.section_label') }}</div>
+        <p class="scope-note">{{ t('session.snapshot.section_hint') }}</p>
+        <div class="link-settings">
+          <n-select v-model:value="snapshotExpiry" :options="snapshotExpiryOptions" size="small" />
+          <n-button secondary size="small" :loading="snapshotCreating" @click="createSnapshotLink">{{ t('session.snapshot.create') }}</n-button>
+        </div>
+        <template v-if="createdSnapshot">
+          <div class="snapshot-link-row">
+            <n-input :value="createdSnapshot.url" readonly size="small" />
+            <n-button text type="primary" size="small" @click="copySnapshotLink">{{ t('session.share.copy') }}</n-button>
+            <n-button text type="error" size="small" :loading="revokingSnapshotId === createdSnapshot.id" @click="revokeSnapshot(createdSnapshot.id)">{{ t('session.snapshot.revoke') }}</n-button>
+          </div>
+          <p class="hint">{{ t('session.snapshot.expires_at', { date: formatAppShortDateTime(createdSnapshot.expires_at) }) }}</p>
+        </template>
+        <p v-else class="hint">{{ t('session.snapshot.link_once_hint') }}</p>
+        <div v-if="otherSnapshots.length" class="snapshot-list">
+          <div class="snapshot-list-label">{{ t('session.snapshot.existing') }}</div>
+          <div v-for="item in otherSnapshots" :key="item.id" class="snapshot-row">
+            <div class="snapshot-meta">
+              <span>{{ t('session.snapshot.expires_at', { date: formatAppShortDateTime(item.expires_at) }) }}</span>
+              <span>{{ t('session.snapshot.created_at', { date: formatAppShortDateTime(item.created_at) }) }}</span>
+            </div>
+            <n-button text type="error" size="tiny" :loading="revokingSnapshotId === item.id" @click="revokeSnapshot(item.id)">{{ t('session.snapshot.revoke') }}</n-button>
+          </div>
+        </div>
+      </div>
+      <div v-if="mode === 'owner'">
+        <div class="section-label">{{ t('session.share.export_label') }}</div>
+        <div class="export-actions">
+          <n-button secondary size="small" :loading="exporting === 'md'" :disabled="Boolean(exporting)" @click="exportConversation('md')">{{ t('session.share.export_markdown') }}</n-button>
+          <n-button secondary size="small" :loading="exporting === 'docx'" :disabled="Boolean(exporting)" @click="exportConversation('docx')">{{ t('session.share.export_word') }}</n-button>
+        </div>
+      </div>
       <div>
         <div class="section-label">{{ t('session.share.members') }}</div>
         <div class="member-list">
@@ -50,9 +84,12 @@ import { computed, ref, watch } from 'vue'
 import { NButton, NInput, NModal, NSelect, NSpace, useMessage } from 'naive-ui'
 import type { SessionShareCreated, SessionShareError, SessionShareMember } from '../../api/sessionSharing'
 import { createSessionShare, leaveSession, listSessionParticipants, removeParticipant, revokeSessionShare } from '../../api/sessionSharing'
+import { exportSessionConversation, type SessionExportFormat } from '../../api/sessionExports'
+import { createSessionSnapshot, listSessionSnapshots, revokeSessionSnapshot, type SessionSnapshotExpiry, type SessionSnapshotShare } from '../../api/sessionSnapshots'
 import { t } from '../../composables/i18n'
 import { formatAppShortDateTime } from '../../composables/appTimezone'
 import { copyTextToClipboard } from '../../utils/copyTextToClipboard'
+import { saveBlobDownload } from '../../utils/desktopResources'
 
 const props = defineProps<{ show: boolean; mode: 'owner' | 'participant'; sessionId: string | null; membersRevision?: number }>()
 // T24 wiring: the hosting header (ChatSessionHeader) re-fetches its session detail on
@@ -65,6 +102,7 @@ const shareLinkInput = ref<InstanceType<typeof NInput> | null>(null)
 
 const share = ref<SessionShareCreated | null>(null)
 const shareSessionId = ref<string | null>(null)
+const snapshotSessionId = ref<string | null>(null)
 const members = ref<SessionShareMember[]>([])
 const membersLoading = ref(false)
 const creating = ref(false)
@@ -72,6 +110,12 @@ const revoking = ref(false)
 const leaving = ref(false)
 const removingUserId = ref('')
 const expiresInDays = ref(30)
+const exporting = ref<'' | SessionExportFormat>('')
+const snapshotExpiry = ref<'1h' | '24h' | '7d' | '30d'>('24h')
+const snapshotCreating = ref(false)
+const createdSnapshot = ref<{ id: string; url: string; expires_at: string } | null>(null)
+const snapshots = ref<SessionSnapshotShare[]>([])
+const revokingSnapshotId = ref('')
 
 const shareUrl = computed(() => {
   if (!share.value || typeof window === 'undefined') return ''
@@ -83,6 +127,13 @@ const shareUrl = computed(() => {
 const expiryOptions = computed(() => [
   { label: t('session.share.expiry_7'), value: 7 }, { label: t('session.share.expiry_30'), value: 30 }, { label: t('session.share.expiry_90'), value: 90 },
 ])
+const snapshotExpiryOptions = computed(() => [
+  { label: t('session.snapshot.expiry_1h'), value: '1h' },
+  { label: t('session.snapshot.expiry_24h'), value: '24h' },
+  { label: t('session.snapshot.expiry_7d'), value: '7d' },
+  { label: t('session.snapshot.expiry_30d'), value: '30d' },
+])
+const otherSnapshots = computed(() => snapshots.value.filter((item) => item.id !== createdSnapshot.value?.id))
 const expiryText = computed(() => t('session.share.expires_at', { date: formatAppShortDateTime(share.value?.expires_at) }))
 const otherMembers = computed(() => members.value.filter((member) => member.role !== 'owner'))
 const isEmpty = computed(() => {
@@ -91,13 +142,22 @@ const isEmpty = computed(() => {
 })
 
 watch(() => [props.show, props.sessionId, props.mode, props.membersRevision], () => {
-  if (!props.show) return
+  if (!props.show) {
+    createdSnapshot.value = null
+    return
+  }
   if (shareSessionId.value !== props.sessionId) {
     share.value = null
     shareSessionId.value = null
   }
+  if (snapshotSessionId.value !== props.sessionId) {
+    createdSnapshot.value = null
+    snapshotSessionId.value = props.sessionId
+  }
+  snapshots.value = []
   members.value = []
   void loadMembers()
+  if (props.mode === 'owner') void loadSnapshots()
 })
 
 function roleLabel(role: SessionShareMember['role']): string {
@@ -195,6 +255,79 @@ async function revoke() {
   }
 }
 
+async function exportConversation(format: SessionExportFormat) {
+  if (!props.sessionId || exporting.value) return
+  exporting.value = format
+  try {
+    const { blob, filename } = await exportSessionConversation(props.sessionId, format)
+    await saveBlobDownload(blob, filename)
+    message.success(t('session.share.export_success'))
+  } catch {
+    message.error(t('session.share.export_failed'))
+  } finally {
+    exporting.value = ''
+  }
+}
+
+async function loadSnapshots() {
+  const sessionId = props.sessionId
+  if (!sessionId) return
+  try {
+    const items = await listSessionSnapshots(sessionId)
+    if (sessionId !== props.sessionId) return
+    snapshots.value = items
+  } catch {
+    // The section stays usable for creating a new link even if listing fails.
+  }
+}
+
+function snapshotExpiryPayload(): SessionSnapshotExpiry {
+  if (snapshotExpiry.value === '1h') return { expiresInHours: 1 }
+  if (snapshotExpiry.value === '24h') return { expiresInHours: 24 }
+  if (snapshotExpiry.value === '7d') return { expiresInDays: 7 }
+  return { expiresInDays: 30 }
+}
+
+async function createSnapshotLink() {
+  if (!props.sessionId) return
+  snapshotCreating.value = true
+  try {
+    const result = await createSessionSnapshot(props.sessionId, snapshotExpiryPayload())
+    createdSnapshot.value = result
+    snapshotSessionId.value = props.sessionId
+    void loadSnapshots()
+  } catch {
+    message.error(t('session.snapshot.createFailed'))
+  } finally {
+    snapshotCreating.value = false
+  }
+}
+
+async function copySnapshotLink() {
+  if (!createdSnapshot.value?.url) return
+  try {
+    await copyTextToClipboard(createdSnapshot.value.url)
+    message.success(t('session.share.copied'))
+  } catch {
+    message.error(t('session.share.copy_failed'))
+  }
+}
+
+async function revokeSnapshot(id: string) {
+  if (!id || revokingSnapshotId.value) return
+  revokingSnapshotId.value = id
+  try {
+    await revokeSessionSnapshot(id)
+    snapshots.value = snapshots.value.filter((item) => item.id !== id)
+    if (createdSnapshot.value?.id === id) createdSnapshot.value = null
+    message.success(t('session.share.revoked'))
+  } catch {
+    message.error(t('session.snapshot.revokeFailed'))
+  } finally {
+    revokingSnapshotId.value = ''
+  }
+}
+
 async function leave() {
   if (!props.sessionId) return
   leaving.value = true
@@ -238,6 +371,13 @@ async function removeMember(member: SessionShareMember) {
 .link-settings { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .link-settings :deep(.n-select) { width: 150px; }
 .revoke-link { margin-top: 8px; }
+.export-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.snapshot-link-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.snapshot-link-row :deep(.n-input) { flex: 1; min-width: 0; }
+.snapshot-list { display: grid; gap: 6px; margin-top: 10px; }
+.snapshot-list-label { color: #7a8699; font-size: 12px; }
+.snapshot-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid #e9edf5; border-radius: 8px; background: #f8faff; }
+.snapshot-meta { display: grid; gap: 2px; color: #667085; font-size: 12px; }
 .member-list { display: grid; gap: 8px; }
 .member-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid #e9edf5; border-radius: 10px; background: #f8faff; }
 .member-info { min-width: 0; display: grid; gap: 2px; }

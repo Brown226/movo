@@ -27,6 +27,8 @@ export type ProductUiExtension = {
 export type ProductCapabilities = {
   edition: string
   extensionId: string
+  brandName?: string
+  rootDepartmentName?: string
   features: {
     passwordLogin: boolean
     smsLogin: boolean

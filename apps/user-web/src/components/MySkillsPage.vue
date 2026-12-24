@@ -1,7 +1,7 @@
 <template>
-  <div class="page-stack skills-page resource-page" @dragover.prevent @drop.prevent="handlePageDrop">
+  <div class="page-stack skills-page resource-page" :class="{ 'is-embedded': embedded }" @dragover.prevent @drop.prevent="handlePageDrop">
     <header class="resource-header">
-      <div>
+      <div v-if="!embedded">
         <h1 class="resource-title">{{ t('resource.skills.title') }}</h1>
         <p class="resource-subtitle">{{ t('resource.skills.subtitle') }}</p>
       </div>
@@ -256,6 +256,7 @@ const props = defineProps<{
   mainId: string
   pendingShareCount: number
   pendingFeedbackCount: number
+  embedded?: boolean
 }>();
 
 const emit = defineEmits<{

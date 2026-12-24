@@ -276,7 +276,8 @@ export function useDocumentEditors<T extends DocumentMessage>(options: {
         title: doc.title || 'PPT',
       })
     } else {
-      // No blueprint available — nothing to render.
+      // No blueprint available — tell the user instead of failing silently.
+      editorMessage.warning(t('chat.presentation_blueprint_missing'))
       return
     }
 

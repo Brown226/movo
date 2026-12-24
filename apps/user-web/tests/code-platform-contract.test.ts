@@ -152,7 +152,7 @@ assert.match(desktopChrome, /<TerminalOutline/)
 assert.match(desktopChrome, /--desktop-navigation-width/)
 assert.match(desktopChrome, /compact-navigation:not\(\.desktop-window-chrome--windows\)/)
 assert.match(desktopChrome, /--windows\.desktop-window-chrome--compact-navigation \.desktop-window-chrome__brand \{/)
-assert.match(desktopChrome, /windowsTitleBar && \(navigationWidth \|\| 260\) <= 64 \? 'MOVO' : ''/)
+assert.match(desktopChrome, /windowsTitleBar && \(navigationWidth \|\| 260\) <= 64 \? '华数智能平台' : ''/)
 assert.match(desktopChrome, /:global\(html\.theme-dark \.desktop-window-chrome__content\)/)
 assert.match(desktopPrimaryNavigation, /type DesktopPrimarySection = 'home' \| UserEntry/)
 assert.deepEqual(Array.from(desktopPrimaryNavigation.matchAll(/{ id: '([^']+)', label:/g), match => match[1]),

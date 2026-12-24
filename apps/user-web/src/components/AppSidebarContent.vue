@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import productUiExtension from '@movo-product-extension'
 import AppSidebarLayout from './AppSidebarLayout.vue'
 import SessionHistorySidebar from './SessionHistorySidebar.vue'
@@ -22,11 +23,14 @@ export interface AppSidebarBindings {
   account: AccountProps
 }
 
-defineProps<{ bindings: AppSidebarBindings }>()
+const props = defineProps<{ bindings: AppSidebarBindings }>()
+const portalInFeatures = computed(() => Boolean(
+  props.bindings.showFeatures && !props.bindings.layout.mobile && !props.bindings.layout.rail,
+))
 </script>
 
 <template>
-  <AppSidebarLayout v-show="bindings.visible" v-bind="bindings.layout">
+  <AppSidebarLayout v-show="bindings.visible" v-bind="bindings.layout" :portal-in-features="portalInFeatures">
     <template #quick-actions>
       <component
         :is="productUiExtension.sidebarActions"

@@ -29,6 +29,7 @@ import { diagramMessages } from './diagramMessages'
 import { passwordMessages } from './passwordMessages'
 import { ssoMessages } from './ssoMessages'
 import { desktopAutomationMessages } from './desktop-automation'
+import { settingsDialogMessages } from './settingsDialogMessages'
 
 export type Locale = 'zh' | 'en'
 export type MessageValue = string | Record<Locale, string>
@@ -53,6 +54,7 @@ export const messages = {
   ...workspaceContextMessages,
   ...skillDependencyMessages,
   ...desktopAutomationMessages,
+  ...settingsDialogMessages,
   'chat.question.title': { zh: '需要你的回答', en: 'Your input is needed' },
   'chat.question.subtitle': { zh: '回答后，助手会继续处理当前问题', en: 'The assistant will continue after you answer' },
   'chat.question.other': { zh: '填写其他答案', en: 'Enter another answer' },
@@ -82,6 +84,17 @@ export const messages = {
   'session.snapshot.create': { zh: '生成只读链接', en: 'Create read-only link' },
   'session.snapshot.createFailed': { zh: '生成链接失败，请检查用户端公开地址配置。', en: 'Could not create the link. Check the public user portal URL.' },
   'session.snapshot.revokeFailed': { zh: '撤销链接失败', en: 'Could not revoke the link' },
+  'session.snapshot.section_label': { zh: '只读快照链接', en: 'Read-only snapshot link' },
+  'session.snapshot.section_hint': { zh: '生成只读快照，同企业已登录成员可通过链接查看当前已完成的对话内容。', en: 'Create a read-only snapshot that signed-in members of your organization can view through the link.' },
+  'session.snapshot.link_once_hint': { zh: '链接生成后仅展示一次，请及时复制或撤销。', en: 'A new link is shown only once; copy or revoke it before closing.' },
+  'session.snapshot.existing': { zh: '其他有效链接', en: 'Other active links' },
+  'session.snapshot.expires_at': { zh: '有效期至 {date}', en: 'Expires {date}' },
+  'session.snapshot.created_at': { zh: '创建于 {date}', en: 'Created {date}' },
+  'session.snapshot.expiry_1h': { zh: '1 小时', en: '1 hour' },
+  'session.snapshot.expiry_24h': { zh: '24 小时', en: '24 hours' },
+  'session.snapshot.expiry_7d': { zh: '7 天', en: '7 days' },
+  'session.snapshot.expiry_30d': { zh: '30 天', en: '30 days' },
+  'session.snapshot.revoke': { zh: '撤销', en: 'Revoke' },
   'invite.title': { zh: '注册账号', en: 'Create an account' },
   'invite.description': { zh: '填写邀请码，创建账号。', en: 'Enter an invitation code to create your account.' },
   'invite.code': { zh: '邀请码', en: 'Invitation code' },
@@ -400,6 +413,8 @@ export const messages = {
   'app.sidebar.project_history_only': { zh: '仅历史', en: 'History only' },
   'app.sidebar.project_folder_unavailable': { zh: '本机没有该项目目录，仅可查看历史', en: 'Project folder unavailable on this device; history only' },
   'app.sidebar.marketplace': { zh: '技能', en: 'Skills' },
+  'app.sidebar.capabilities': { zh: '技能 · 插件 · 工具', en: 'Skills · Plugins · Tools' },
+  'app.sidebar.capabilities_tabs_aria': { zh: '技能、插件与工具', en: 'Skills, plugins and tools' },
   'app.sidebar.portal': { zh: '应用中心', en: 'App Center' },
   'portal.title': { zh: '应用中心', en: 'App Center' },
   'portal.subtitle': { zh: '按部门与岗位角色为你开放的应用', en: 'Apps available to your department and roles' },
@@ -741,6 +756,7 @@ export const messages = {
   'chat.regenerate_error': { zh: '重新生成失败，请重试。', en: 'Regeneration failed. Please retry.' },
   'chat.regenerate_failed': { zh: '重新生成失败，请重试。', en: 'Regeneration failed. Please retry.' },
   'chat.regenerate_source_warning': { zh: 'Word 已生成，但 Markdown 编辑稿保存失败。', en: 'Word was generated, but the Markdown edit source could not be saved.' },
+  'chat.presentation_blueprint_missing': { zh: '该 PPT 缺少可编辑蓝图，暂时无法重新导出，请重新生成演示文稿后再试。', en: 'This presentation has no editable blueprint, so it cannot be exported again. Regenerate the presentation and try again.' },
   'chat.markdown_edit': { zh: 'Markdown 编辑', en: 'Markdown Edit' },
   'evidence.source_version_changed': { zh: '来源文档已更新，请重新提问以获取当前版本的证据。', en: 'The source document has changed. Ask again to retrieve evidence from the current version.' },
   'chat.docx_edit_source_failed': { zh: '无法读取 Word 文档的可编辑内容，请重试。', en: 'Could not load editable Word content. Please retry.' },
@@ -1501,6 +1517,11 @@ export const messages = {
   'session.share.error_inactive': { zh: '分享链接已过期或已撤销', en: 'The share link has expired or been revoked' },
   'session.share.error_token_required': { zh: '分享链接无效', en: 'The share link is invalid' },
   'session.share.error_generic': { zh: '操作失败，请稍后重试', en: 'Request failed. Please try again later.' },
+  'session.share.export_label': { zh: '导出会话', en: 'Export conversation' },
+  'session.share.export_markdown': { zh: '导出 Markdown', en: 'Export Markdown' },
+  'session.share.export_word': { zh: '导出 Word', en: 'Export Word' },
+  'session.share.export_success': { zh: '已开始下载', en: 'Download started' },
+  'session.share.export_failed': { zh: '导出失败，请稍后重试', en: 'Export failed. Please try again later.' },
   'session.sharedWithMe.title': { zh: '分享给我', en: 'Shared with me' },
   'session.sharedWithMe.unread': { zh: '有新消息', en: 'New messages' },
   'session.sharedWithMe.badge': { zh: '共享', en: 'Shared' },

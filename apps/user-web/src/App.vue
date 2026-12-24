@@ -93,9 +93,12 @@ document.documentElement.classList.toggle('platform-desktop', capabilities.isDes
 const isWindowsDesktop = capabilities.isDesktop && document.documentElement.classList.contains('platform-windows')
 const desktopSidebarCollapsed = ref(false)
 const webSidebarCollapsed = ref(localStorage.getItem('askai.webSidebarCollapsed') === '1')
+function setWebSidebarCollapsed(collapsed: boolean) {
+  webSidebarCollapsed.value = collapsed
+  try { localStorage.setItem('askai.webSidebarCollapsed', collapsed ? '1' : '0') } catch { /* ignore */ }
+}
 function toggleWebSidebar() {
-  webSidebarCollapsed.value = !webSidebarCollapsed.value
-  try { localStorage.setItem('askai.webSidebarCollapsed', webSidebarCollapsed.value ? '1' : '0') } catch { /* ignore */ }
+  setWebSidebarCollapsed(!webSidebarCollapsed.value)
 }
 const { isMobile, hideMobileLogout } = useMobileViewport()
 const mobileDrawerOpen = ref(false)
@@ -217,6 +220,19 @@ const chatRuntime = useChatRuntimeStore({
     } catch {
       // Keep UI responsive even if the sidebar refresh fails.
     }
+  },
+  onSessionLocalFinished: (sessionId, messageId) => {
+    const clearFinishedRun = (list: typeof sessions.value) => list.map((item) => {
+      if (item.id !== sessionId) return item
+      const active = item.active_run
+      if (!active || active.status !== 'running') return item
+      // A newer run may have started between our terminal event and this
+      // callback; only clear the exact message that just finished locally.
+      if (messageId && active.message_id && active.message_id !== messageId) return item
+      return { ...item, active_run: null }
+    })
+    sessions.value = clearFinishedRun(sessions.value)
+    sharedSessions.value = clearFinishedRun(sharedSessions.value)
   },
   onQuotaRefresh: () => loadBillingSummary(),
   onLoginRequired: () => openLogin(),
@@ -366,7 +382,7 @@ const {
 
 const {
   openTokenUsagePage, closeTokenUsagePage, openScheduledTasks, handleSidebarAction,
-  openSkillsPage, closeSkillsPage, openToolsPage, openKnowledgePage,
+  openSkillsPage, closeSkillsPage, openToolsPage, openKnowledgePage, openCapabilityTab,
   openDesktopPrimarySection, openSkillConfig,
   closeSkillConfig, handleCompositeSaved, handleSkillConfigSaved,
 } = useAppFeatureActions({
@@ -733,6 +749,7 @@ const sidebarBindings = useAppSidebarBindings({
       @scheduled-back="navigateTo('chat')"
       @open-session="selectSession"
       @usage-back="closeTokenUsagePage"
+      @capability-tab="openCapabilityTab"
       @open-mobile-drawer="mobileDrawerOpen = true"
       @new-chat="handleSidebarAction('plus')"
     >
@@ -836,10 +853,15 @@ const sidebarBindings = useAppSidebarBindings({
     :theme-options="themeOptions"
     :user-id="getUserId()"
     :main-id="getMainId()"
+    :token="authToken"
+    :profile="userProfile"
+    :sidebar-collapsed="webSidebarCollapsed"
     @close="closePersonalization"
     @select-language="selectLanguage"
     @select-timezone="selectTimezone"
     @select-theme="selectThemeMode"
+    @profile-updated="handleProfileUpdated"
+    @select-sidebar-collapsed="setWebSidebarCollapsed"
   />
   <DesktopSettingsDialog :open="capabilities.isDesktop && settingsPanelOpen" @close="closeSettingsPanel" />
   <SessionSnapshotViewer

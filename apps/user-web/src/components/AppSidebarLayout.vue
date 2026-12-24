@@ -1,6 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { t } from '../composables/i18n'
+import { loadProductBrand, useProductBrand } from '../composables/useProductBrand'
+
+const brandName = useProductBrand()
+onMounted(() => { void loadProductBrand() })
 
 const props = defineProps<{
   desktop: boolean
@@ -17,11 +21,13 @@ const props = defineProps<{
   collapsible?: boolean
   rail?: boolean
   portalActive?: boolean
+  portalInFeatures?: boolean
 }>()
 
 const emit = defineEmits<{
   (event: 'action', icon: string): void
   (event: 'account'): void
+  (event: 'personalization'): void
   (event: 'login'): void
   (event: 'logout'): void
   (event: 'close-mobile-drawer'): void
@@ -42,26 +48,26 @@ const portalItem = computed(() => props.items.find(item => item.icon === 'portal
     :class="[rail ? 'app-sidebar--rail w-[64px]' : desktop ? 'w-[260px]' : 'w-[224px]', { 'is-mobile-drawer-open': mobile && mobileDrawerOpen }]"
   >
     <!-- 品牌栏：展开态 -->
-    <div v-if="!rail && !desktop" class="sidebar-brand-row flex h-14 items-center justify-between gap-2 px-3.5" aria-label="华数智能平台">
+    <div v-if="!rail && !desktop" class="sidebar-brand-row flex h-14 items-center justify-between gap-2 px-4" :aria-label="brandName">
       <div class="flex min-w-0 items-center gap-2.5">
         <img src="/reactor-icon.png" alt="" class="sidebar-brand-icon h-8 w-8 shrink-0 rounded-lg bg-white object-contain p-0.5" />
-        <span class="sidebar-brand-name truncate text-sm font-semibold tracking-wide text-slate-800">华数智能平台</span>
+        <span class="sidebar-brand-name truncate text-[15px] font-semibold tracking-tight text-[var(--app-text)]">{{ brandName }}</span>
       </div>
       <button
         v-if="mobile"
         type="button"
-        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 active:bg-slate-200/70"
+        class="sidebar-icon-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors"
         :aria-label="t('ui.close')"
         @click="emit('close-mobile-drawer')"
       >
-        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M18 6 6 18M6 6l12 12" />
         </svg>
       </button>
       <button
         v-else-if="collapsible"
         type="button"
-        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-black/5 hover:text-slate-800"
+        class="sidebar-icon-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors"
         :aria-label="t('app.sidebar.collapse')"
         :title="t('app.sidebar.collapse')"
         @click="emit('collapse')"
@@ -90,57 +96,56 @@ const portalItem = computed(() => props.items.find(item => item.icon === 'portal
     </div>
 
     <!-- 展开态快捷操作 -->
-    <div v-if="!rail" class="sidebar-quick-actions flex flex-col gap-2 px-3 pb-3 pt-1.5">
-      <button
-        v-for="item in primaryActionItems"
-        :key="item.label"
-        type="button"
-        class="sidebar-new-chat-btn group flex h-10 w-full items-center gap-2.5 rounded-xl border px-3 text-left text-sm font-semibold transition-colors"
-        :title="item.label"
-        @click="emit('action', item.icon)"
-      >
-        <span class="sidebar-new-chat-icon flex h-5 w-5 items-center justify-center rounded-full">
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-        </span>
-        <span class="truncate">{{ item.label }}</span>
-      </button>
-
-      <!-- 定时任务与搜索图标同一行：左侧定时任务文字按钮，右侧搜索纯图标按钮 -->
-      <div v-if="secondaryActionItems.length || searchActionItem" class="flex items-center gap-1.5">
+    <div v-if="!rail" class="sidebar-quick-actions flex flex-col gap-1.5 px-4 pb-2 pt-2">
+      <div v-if="primaryActionItems.length || searchActionItem" class="flex items-center gap-2">
         <button
-          v-for="item in secondaryActionItems"
+          v-for="item in primaryActionItems"
           :key="item.label"
           type="button"
-          class="sidebar-nav-compact group flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors"
+          class="sidebar-new-chat-btn group flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border px-3.5 text-left text-sm font-semibold transition-all"
           :title="item.label"
           @click="emit('action', item.icon)"
         >
-          <svg v-if="item.icon === 'clock'" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2"/></svg>
+          <span class="sidebar-new-chat-icon flex h-5 w-5 shrink-0 items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </span>
           <span class="truncate">{{ item.label }}</span>
         </button>
         <button
           v-if="searchActionItem"
           type="button"
-          class="sidebar-nav-compact flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors"
+          class="sidebar-nav-compact sidebar-search-btn flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors"
           :class="{ 'is-active': searchOpen }"
           :aria-label="searchActionItem.label"
           :title="searchActionItem.label"
           @click="emit('action', searchActionItem.icon)"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         </button>
       </div>
 
       <button
-        v-if="portalItem"
+        v-for="item in secondaryActionItems"
+        :key="item.label"
         type="button"
-        class="sidebar-portal-btn group flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium transition-colors"
+        class="sidebar-nav-compact group flex h-9 w-full min-w-0 items-center gap-2 rounded-lg px-2.5 text-left text-[13px] font-medium transition-colors"
+        :title="item.label"
+        @click="emit('action', item.icon)"
+      >
+        <svg v-if="item.icon === 'clock'" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2"/></svg>
+        <span class="truncate">{{ item.label }}</span>
+      </button>
+
+      <button
+        v-if="portalItem && !portalInFeatures"
+        type="button"
+        class="sidebar-portal-btn group flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-[13px] font-medium transition-colors"
         :class="{ 'is-active': portalActive }"
         :title="portalItem.label"
         @click="emit('action', 'portal')"
       >
-        <span class="sidebar-portal-icon flex h-5 w-5 shrink-0 items-center justify-center">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
+        <span class="sidebar-portal-icon flex h-[18px] w-[18px] shrink-0 items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
         </span>
         <span class="truncate">{{ portalItem.label }}</span>
       </button>
@@ -182,7 +187,7 @@ const portalItem = computed(() => props.items.find(item => item.icon === 'portal
     </div>
 
     <div
-      :class="rail ? 'mt-auto flex shrink-0 justify-center border-t py-3' : desktop ? 'desktop-account-menu-host mt-auto' : 'mt-auto border-t p-3'"
+      :class="rail ? 'mt-auto flex shrink-0 flex-col items-center gap-2 border-t px-2 py-3' : desktop ? 'desktop-account-menu-host mt-auto' : 'sidebar-footer mt-auto border-t px-2 py-3'"
       class="border-[var(--app-border)]"
       data-user-menu
     >
@@ -199,17 +204,42 @@ const portalItem = computed(() => props.items.find(item => item.icon === 'portal
           <span v-else>{{ avatarText }}</span>
         </button>
         <button v-else type="button" class="rail-icon-btn flex h-9 w-9 items-center justify-center rounded-lg text-sm font-semibold" :title="t('app.sidebar.login_register')" @click="emit('login')">?</button>
+        <button
+          v-if="loggedIn"
+          type="button"
+          class="rail-icon-btn flex h-9 w-9 items-center justify-center rounded-lg"
+          :aria-label="t('app.account.settings')"
+          :title="t('app.account.settings')"
+          @click.stop="emit('personalization')"
+        >
+          <svg class="h-[18px] w-[18px]" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6V21h-4v-1a1.7 1.7 0 0 0-1-.6 1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1H3v-4h1a1.7 1.7 0 0 0 .6-1 1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6V3h4v1a1.7 1.7 0 0 0 1 .6 1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.18.37.39.7.6 1h1v4h-1a1.7 1.7 0 0 0-.6 1Z" />
+          </svg>
+        </button>
       </template>
 
       <template v-else>
-        <div v-if="!desktop && mobile && loggedIn" class="flex items-center gap-2.5 p-2 rounded-xl">
-          <div class="w-8 h-8 rounded-lg overflow-hidden bg-[#2563eb] flex items-center justify-center text-white text-xs font-bold shrink-0">
+        <div v-if="!desktop && mobile && loggedIn" class="sidebar-user-card flex items-center gap-2.5 rounded-xl p-2">
+          <div class="h-8 w-8 shrink-0 overflow-hidden rounded-[10px] bg-[#2563eb] flex items-center justify-center text-white text-[11px] font-bold">
             <img v-if="avatarUrl" :src="avatarUrl" alt="" class="w-full h-full object-cover" @error="emit('avatar-error', $event)" />
             <span v-else>{{ avatarText }}</span>
           </div>
           <div class="flex-1 min-w-0">
-            <div class="text-xs font-semibold text-gray-900 truncate">{{ displayName }}</div>
+            <div class="text-[13px] font-semibold leading-5 text-[var(--app-text)] truncate">{{ displayName }}</div>
           </div>
+          <button
+            type="button"
+            class="sidebar-settings-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors"
+            :aria-label="t('app.account.settings')"
+            :title="t('app.account.settings')"
+            @click.stop="emit('personalization')"
+          >
+            <svg class="h-[18px] w-[18px]" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6V21h-4v-1a1.7 1.7 0 0 0-1-.6 1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1H3v-4h1a1.7 1.7 0 0 0 .6-1 1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6V3h4v1a1.7 1.7 0 0 0 1 .6 1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.18.37.39.7.6 1h1v4h-1a1.7 1.7 0 0 0-.6 1Z" />
+            </svg>
+          </button>
           <button
             v-if="!hideMobileLogout"
             type="button"
@@ -221,21 +251,36 @@ const portalItem = computed(() => props.items.find(item => item.icon === 'portal
         </div>
         <div
           v-else-if="!desktop && loggedIn"
-          class="flex items-center gap-3 p-2 rounded-xl cursor-pointer transition-colors hover:bg-black/5"
+          class="sidebar-user-card flex items-center gap-2 p-2 rounded-xl cursor-pointer transition-colors"
           @click.stop="emit('account')"
         >
-          <div class="w-8 h-8 shrink-0 rounded-lg overflow-hidden bg-[#2563eb] flex items-center justify-center text-white text-xs font-bold">
+          <div class="h-8 w-8 shrink-0 rounded-[10px] overflow-hidden bg-[#2563eb] flex items-center justify-center text-white text-[11px] font-bold">
             <img v-if="avatarUrl" :src="avatarUrl" alt="" class="w-full h-full object-cover" @error="emit('avatar-error', $event)" />
             <span v-else>{{ avatarText }}</span>
           </div>
           <div class="flex-1 min-w-0">
-            <div class="text-xs font-semibold text-slate-800 truncate">{{ displayName }}</div>
+            <div class="flex items-center gap-1">
+              <span class="text-[13px] font-semibold leading-5 text-[var(--app-text)] truncate">{{ displayName }}</span>
+              <svg class="w-3 h-3 shrink-0 text-[var(--app-text-faint)]" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </div>
+            <div v-if="accountTierLabel" class="mt-0.5 truncate text-[11px] leading-4 text-[var(--app-text-muted)]">{{ accountTierLabel }}</div>
           </div>
-          <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          <button
+            type="button"
+            class="sidebar-settings-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors"
+            :aria-label="t('app.account.settings')"
+            :title="t('app.account.settings')"
+            @click.stop="emit('personalization')"
+          >
+            <svg class="h-[18px] w-[18px]" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6V21h-4v-1a1.7 1.7 0 0 0-1-.6 1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1H3v-4h1a1.7 1.7 0 0 0 .6-1 1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6V3h4v1a1.7 1.7 0 0 0 1 .6 1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.18.37.39.7.6 1h1v4h-1a1.7 1.7 0 0 0-.6 1Z" />
+            </svg>
+          </button>
         </div>
-        <div v-else-if="!desktop && (!mobile || !hideMobileLogout)" class="flex items-center gap-3 p-2 rounded-xl cursor-pointer transition-colors hover:bg-black/5" @click="emit('login')">
-          <div class="w-8 h-8 rounded-lg bg-gray-200 flex items-center justify-center text-gray-400 font-bold border border-gray-300 border-dashed">?</div>
-          <div class="text-sm font-semibold text-gray-700">{{ t('app.sidebar.login_register') }}</div>
+        <div v-else-if="!desktop && (!mobile || !hideMobileLogout)" class="sidebar-user-card flex items-center gap-3 rounded-xl p-2 cursor-pointer transition-colors" @click="emit('login')">
+          <div class="h-8 w-8 rounded-[10px] bg-[var(--app-surface-2)] flex items-center justify-center text-[var(--app-text-faint)] font-bold border border-dashed border-[var(--app-border-strong)]">?</div>
+          <div class="text-[13px] font-semibold text-[var(--app-text-secondary)]">{{ t('app.sidebar.login_register') }}</div>
         </div>
       </template>
       <slot v-if="!mobile" name="account-menu" />
@@ -244,42 +289,90 @@ const portalItem = computed(() => props.items.find(item => item.icon === 'portal
 </template>
 
 <style scoped>
+.app-sidebar {
+  --sidebar-hover: rgba(15, 23, 42, 0.055);
+  border-right-color: var(--app-border, rgba(15, 23, 42, 0.08));
+  color: var(--app-text, #0f172a);
+}
+:global(html.theme-dark) .app-sidebar {
+  --sidebar-hover: rgba(255, 255, 255, 0.07);
+}
+
+.sidebar-icon-btn {
+  color: var(--app-text-muted, #64748b);
+}
+.sidebar-icon-btn:hover {
+  background: var(--sidebar-hover);
+  color: var(--app-text, #0f172a);
+}
+
 .sidebar-new-chat-btn {
-  border-color: rgba(37, 99, 235, 0.22);
-  background: var(--app-surface, #ffffff);
-  color: var(--app-primary, #2563eb);
+  border-color: transparent;
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 .sidebar-new-chat-btn:hover {
-  border-color: rgba(37, 99, 235, 0.35);
-  background: var(--app-primary-soft, rgba(37, 99, 235, 0.06));
+  border-color: transparent;
+  background: #1d4ed8;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.sidebar-new-chat-btn:active {
+  background: #1e40af;
 }
 .sidebar-new-chat-icon {
-  background: rgba(37, 99, 235, 0.1);
-  color: var(--app-primary, #2563eb);
+  color: currentColor;
 }
 
 .sidebar-nav-compact {
   border: 0;
-  background: rgba(15, 23, 42, 0.04);
+  background: transparent;
   color: var(--app-text-secondary, #475569);
+  box-shadow: none;
 }
 .sidebar-nav-compact:hover {
-  background: rgba(15, 23, 42, 0.07);
+  background: var(--sidebar-hover);
   color: var(--app-text, #0f172a);
 }
 .sidebar-nav-compact.is-active {
-  background: var(--app-primary-soft, rgba(37, 99, 235, 0.09));
-  color: var(--app-primary, #1d4ed8);
+  background: var(--app-primary-soft, rgba(37, 99, 235, 0.08));
+  color: var(--app-primary, #2563eb);
+}
+
+.sidebar-search-btn {
+  border: 1px solid var(--app-border, rgba(15, 23, 42, 0.08));
+  background: var(--app-surface, #ffffff);
+  color: var(--app-text-secondary, #475569);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+.sidebar-search-btn:hover {
+  border-color: var(--app-border-strong, rgba(15, 23, 42, 0.14));
+  background: var(--app-surface, #ffffff);
+  color: var(--app-text, #0f172a);
+}
+.sidebar-search-btn.is-active {
+  border-color: var(--app-primary-border, rgba(37, 99, 235, 0.24));
+  background: var(--app-primary-soft, rgba(37, 99, 235, 0.08));
+  color: var(--app-primary, #2563eb);
+}
+
+.sidebar-icon-btn:focus-visible,
+.sidebar-new-chat-btn:focus-visible,
+.sidebar-nav-compact:focus-visible,
+.sidebar-portal-btn:focus-visible,
+.sidebar-settings-btn:focus-visible {
+  outline: 2px solid var(--app-primary, #2563eb);
+  outline-offset: 1px;
 }
 
 .rail-icon-btn {
   border: 0;
   background: transparent;
-  color: var(--app-text-secondary, #475569);
+  color: var(--app-text-muted, #64748b);
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 .rail-icon-btn:hover {
-  background: rgba(15, 23, 42, 0.06);
+  background: var(--sidebar-hover);
   color: var(--app-text, #0f172a);
 }
 .rail-icon-btn.is-primary {
@@ -294,22 +387,38 @@ const portalItem = computed(() => props.items.find(item => item.icon === 'portal
 .sidebar-portal-btn {
   border: 0;
   background: transparent;
-  color: var(--app-text-secondary, #334155);
+  color: var(--app-text-secondary, #475569);
+  box-shadow: none;
 }
 .sidebar-portal-btn:hover {
-  background: rgba(15, 23, 42, 0.05);
+  background: var(--sidebar-hover);
   color: var(--app-text, #0f172a);
 }
 .sidebar-portal-btn.is-active {
-  background: var(--app-primary-soft, rgba(37, 99, 235, 0.09));
-  color: var(--app-primary, #1d4ed8);
+  background: var(--app-primary-soft, rgba(37, 99, 235, 0.08));
+  color: var(--app-primary, #2563eb);
 }
 .sidebar-portal-icon {
-  color: var(--app-text-muted, #475569);
-}
-.sidebar-portal-btn:hover .sidebar-portal-icon,
-.sidebar-portal-btn.is-active .sidebar-portal-icon {
   color: currentColor;
+  opacity: 1;
+}
+
+.sidebar-user-card {
+  transition: background-color 0.15s ease;
+}
+.sidebar-user-card:hover {
+  background: var(--sidebar-hover);
+}
+.sidebar-settings-btn {
+  color: var(--app-text-muted, #64748b);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.sidebar-settings-btn:hover {
+  background: var(--sidebar-hover);
+  color: var(--app-text, #0f172a);
+}
+.sidebar-footer {
+  background: transparent;
 }
 
 .app-sidebar--rail .plugin-shortcuts {

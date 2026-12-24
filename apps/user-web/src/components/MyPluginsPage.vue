@@ -1,7 +1,7 @@
 <template>
-  <div class="page-stack plugin-workspace resource-page">
+  <div class="page-stack plugin-workspace resource-page" :class="{ 'is-embedded': embedded }">
     <header class="resource-header">
-      <div>
+      <div v-if="!embedded">
         <h1 class="resource-title">{{ t('resource.plugins.title') }}</h1>
         <p class="resource-subtitle">{{ t('resource.plugins.subtitle') }}</p>
       </div>
@@ -46,7 +46,7 @@ import PluginInstallDialog from './plugins/PluginInstallDialog.vue'
 import PluginUiDrawer from './plugins/PluginUiDrawer.vue'
 import { pluginShortcutsChanged, readPluginShortcuts, setPluginShortcut } from './plugins/pluginShortcuts'
 
-const props = defineProps<{ mainId: string; userId: string | null }>()
+const props = defineProps<{ mainId: string; userId: string | null; embedded?: boolean }>()
 const emit = defineEmits<{ openSession: [sessionId: string] }>()
 
 const message = useMessage()

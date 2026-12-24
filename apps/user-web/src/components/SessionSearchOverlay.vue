@@ -5,7 +5,7 @@ import type { SessionSummary, SessionSearchResult } from '../api/sessions'
 
 type SearchItem = SessionSummary | SessionSearchResult
 
-defineProps<{
+const props = defineProps<{
   open: boolean
   query: string
   trimmedQuery: string
@@ -26,6 +26,28 @@ defineProps<{
   sessionIsRunning: (id: string) => boolean
   sessionIsUnread: (id: string) => boolean
 }>()
+
+function snippetsOf(session: SearchItem): string[] {
+  const snippets = (session as SessionSearchResult).snippets
+  return Array.isArray(snippets) ? snippets.filter(Boolean).slice(0, 3) : []
+}
+
+function highlightParts(text: string): Array<{ text: string; match: boolean }> {
+  const query = props.trimmedQuery.trim().toLowerCase()
+  if (!query) return [{ text, match: false }]
+  const lower = text.toLowerCase()
+  const parts: Array<{ text: string; match: boolean }> = []
+  let cursor = 0
+  let index = lower.indexOf(query, cursor)
+  while (index >= 0) {
+    if (index > cursor) parts.push({ text: text.slice(cursor, index), match: false })
+    parts.push({ text: text.slice(index, index + query.length), match: true })
+    cursor = index + query.length
+    index = lower.indexOf(query, cursor)
+  }
+  if (cursor < text.length) parts.push({ text: text.slice(cursor), match: false })
+  return parts.length ? parts : [{ text, match: false }]
+}
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'update:query', value: string): void
@@ -114,14 +136,26 @@ const emit = defineEmits<{
                       @keydown.enter.prevent="emit('commit-title', session)"
                       @keydown.esc.prevent="emit('cancel-title')"
                     />
-                    <span
-                      v-else
-                      class="min-w-0 flex-1 truncate text-base"
-                      :title="displaySessionTitle(session)"
-                      @dblclick.stop="emit('edit-session', session)"
-                    >
-                      {{ compactSessionTitle(session, 44) }}
-                    </span>
+                    <div v-else class="min-w-0 flex-1">
+                      <span
+                        class="block truncate text-base"
+                        :title="displaySessionTitle(session)"
+                        @dblclick.stop="emit('edit-session', session)"
+                      >
+                        {{ compactSessionTitle(session, 44) }}
+                      </span>
+                      <p
+                        v-for="(snippet, snippetIndex) in snippetsOf(session)"
+                        :key="snippetIndex"
+                        class="mt-1 truncate text-xs text-gray-500"
+                        :title="snippet"
+                      >
+                        <template v-for="(part, partIndex) in highlightParts(snippet)" :key="partIndex">
+                          <mark v-if="part.match" class="rounded bg-amber-100 px-0.5 text-amber-900">{{ part.text }}</mark>
+                          <span v-else>{{ part.text }}</span>
+                        </template>
+                      </p>
+                    </div>
                     <span
                       v-if="sessionNeedsHumanAssistance(session.id)"
                       class="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700"

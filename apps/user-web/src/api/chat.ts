@@ -50,3 +50,11 @@ export async function uploadChatDocument(userId: string, file: File, authToken?:
   })
   return res.data?.data || {}
 }
+
+/** Fire-and-forget warm-up of the shared DSH Runtime for the selected model. */
+export async function prewarmChatRuntime(modelId: string, authToken?: string | null): Promise<void> {
+  await client.post('/chat/prewarm', { modelId }, {
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+    timeout: 5000,
+  })
+}

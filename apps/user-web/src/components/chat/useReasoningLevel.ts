@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { ChatModelOption } from '../../api/models'
 import { cached, remember, restore, type Scope } from './reasoningMemory'
 
@@ -28,6 +28,17 @@ export function useReasoningLevel(props: {
       if (version === revision && value !== undefined) selected.value = value
     })
   }, { immediate: true })
+  function onDefaultUpdated(event: Event): void {
+    const detail = (event as CustomEvent<{ modelId?: string; level?: string }>).detail
+    if (!detail || props.sessionId || detail.modelId !== props.selectedModelId) return
+    const value = detail.level || ''
+    if (value && !policy.value?.levels.includes(value)) return
+    selected.value = cached([props.mainId, props.userId, null, props.selectedModelId])
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('movo-default-reasoning-updated', onDefaultUpdated)
+    onBeforeUnmount(() => window.removeEventListener('movo-default-reasoning-updated', onDefaultUpdated))
+  }
   function markSent() {
     if (props.sessionId || !policy.value) return
     const [main, user, , model] = scope.value

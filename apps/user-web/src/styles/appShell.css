@@ -32,11 +32,11 @@ html.platform-desktop.platform-windows .desktop-modal-below-chrome {
 
 .personalization-layout {
   display: grid;
-  grid-template-columns: 168px minmax(0, 1fr);
-  min-height: 420px;
+  grid-template-columns: 176px minmax(0, 1fr);
+  height: min(620px, calc(100vh - 170px));
+  min-height: 360px;
   overflow: hidden;
-  border: 1px solid #e8edf5;
-  border-radius: 16px;
+  border-top: 1px solid #e8edf5;
   background: #fbfcfe;
 }
 
@@ -44,9 +44,10 @@ html.platform-desktop.platform-windows .desktop-modal-below-chrome {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 14px 10px;
-  border-right: 1px solid #e8edf5;
-  background: #f6f8fc;
+  padding: 12px 10px;
+  overflow-y: auto;
+  border-right: 1px solid var(--app-border, #e8edf5);
+  background: var(--app-surface-2, #f6f8fc);
 }
 
 .personalization-nav-item {
@@ -87,26 +88,37 @@ html.platform-desktop.platform-windows .desktop-modal-below-chrome {
 
 .personalization-content {
   min-width: 0;
-  padding: 20px;
+  padding: 20px 22px;
   overflow-y: auto;
-  background: #fff;
+  background: var(--app-surface, #fff);
 }
 
 @media (max-width: 640px) {
   .personalization-layout {
     grid-template-columns: 1fr;
-    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: min(620px, calc(100vh - 200px));
+    min-height: 320px;
   }
 
   .personalization-nav {
     flex-direction: row;
+    gap: 2px;
+    padding: 8px;
+    overflow-x: auto;
     border-right: 0;
     border-bottom: 1px solid #e8edf5;
   }
 
   .personalization-nav-item {
-    flex: 1;
-    justify-content: center;
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 0 10px;
+    white-space: nowrap;
+  }
+
+  .personalization-nav-icon {
+    display: none;
   }
 
   .personalization-content {

@@ -23,6 +23,7 @@ import { useContextUsage } from './useContextUsage'
 import ComposerAttachmentMenu from './ComposerAttachmentMenu.vue'
 import ComposerSelections from './ComposerSelections.vue'
 import { useComposerAutofocus } from '../../composables/useComposerAutofocus'
+import { sendKeyMode } from '../../composables/usePersonalPreferences'
 
 const props = defineProps<{
   sessionId?: string
@@ -252,11 +253,14 @@ function onComposerKeydown(event: KeyboardEvent) {
     }
   }
   if (event.key === 'Enter' && !event.shiftKey) {
-    event.preventDefault()
+    const hasModifier = event.ctrlKey || event.metaKey
     if (skillPickerOpen.value) {
+      event.preventDefault()
       selectActiveSkill()
       return
     }
+    if (sendKeyMode.value === 'ctrl-enter' && !hasModifier) return
+    event.preventDefault()
     sendMessage()
   }
 }

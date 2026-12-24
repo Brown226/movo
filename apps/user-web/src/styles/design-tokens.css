@@ -105,21 +105,7 @@ html:not(.theme-dark) .app-shell > aside.app-sidebar.bg-\[\#f8fafc\] {
   border-color: var(--app-border) !important;
 }
 
-html:not(.theme-dark) .sidebar-new-chat-btn:hover {
-  color: var(--app-primary-hover) !important;
-  border-color: var(--app-primary-border) !important;
-  background: var(--app-primary-soft) !important;
-}
-
-html:not(.theme-dark) .sidebar-new-chat-icon {
-  background: var(--app-primary-soft) !important;
-  color: var(--app-primary) !important;
-}
-
-html:not(.theme-dark) .sidebar-new-chat-btn:hover .sidebar-new-chat-icon {
-  background: var(--app-primary-soft-strong) !important;
-  color: var(--app-primary-hover) !important;
-}
+/* Sidebar CTA and ghost navigation are styled in AppSidebarLayout.vue. */
 
 /* ------------------------------------------------------------------
  * Composer
@@ -471,14 +457,6 @@ html.theme-dark .app-main .resource-page .empty-shell {
 }
 
 
-html.theme-dark .sidebar-nav-compact {
-  background: rgba(255, 255, 255, 0.05) !important;
-  color: var(--app-text-secondary) !important;
-}
-html.theme-dark .sidebar-nav-compact:hover {
-  background: rgba(255, 255, 255, 0.09) !important;
-  color: var(--app-text) !important;
-}
 
 .app-main .sidebar-session-row.is-active {
   background: var(--app-primary-soft) !important;

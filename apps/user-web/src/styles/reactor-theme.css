@@ -47,26 +47,7 @@ html:not(.theme-dark) .sidebar-brand-icon {
   box-shadow: 0 0 0 1px var(--hs-border);
 }
 
-/* New chat button */
-html:not(.theme-dark) .sidebar-new-chat-btn {
-  border: 1px solid var(--hs-border) !important;
-  background: var(--hs-card) !important;
-  color: var(--hs-text-primary) !important;
-  box-shadow: none !important;
-}
-html:not(.theme-dark) .sidebar-new-chat-btn:hover {
-  border-color: rgba(37, 99, 235, 0.25) !important;
-  background: rgba(37, 99, 235, 0.06) !important;
-  color: #1d4ed8 !important;
-}
-html:not(.theme-dark) .sidebar-new-chat-icon {
-  background: rgba(37, 99, 235, 0.08) !important;
-  color: #2563eb !important;
-}
-html:not(.theme-dark) .sidebar-new-chat-btn:hover .sidebar-new-chat-icon {
-  background: rgba(37, 99, 235, 0.12) !important;
-  color: #1d4ed8 !important;
-}
+/* New chat button is styled by AppSidebarLayout with shared design tokens. */
 html:not(.theme-dark) .sidebar-quick-icon-btn:hover,
 html:not(.theme-dark) .app-sidebar a:hover {
   background-color: var(--hs-hover) !important;
@@ -81,8 +62,8 @@ html:not(.theme-dark) .app-sidebar .text-gray-900 {
 }
 html:not(.theme-dark) .app-sidebar .desktop-account-menu-host,
 html:not(.theme-dark) .app-sidebar [data-user-menu] {
-  background: var(--hs-sidebar) !important;
-  border-color: var(--hs-border) !important;
+  background: var(--app-sidebar, var(--hs-sidebar)) !important;
+  border-color: var(--app-border) !important;
 }
 html:not(.theme-dark) .app-sidebar [class*="from-blue-500"][class*="to-indigo-600"] {
   background: linear-gradient(135deg, #1d4184 0%, #2563a8 70%, #22b8a6 100%) !important;

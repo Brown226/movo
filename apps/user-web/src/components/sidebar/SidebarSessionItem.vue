@@ -411,14 +411,14 @@ function onDragEnd() {
   display: flex;
   width: 100%;
   min-width: 0;
-  min-height: 35px;
+  min-height: 36px;
   align-items: center;
   gap: 6px;
   padding: 4px 8px 4px 10px;
   border: 1px solid transparent;
   border-radius: 9px;
   color: var(--app-text-secondary, #475569);
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.35;
   text-align: left;
   cursor: pointer;
@@ -427,9 +427,9 @@ function onDragEnd() {
 }
 
 .sidebar-session-row.is-nested {
-  min-height: 31px;
+  min-height: 32px;
   padding: 3.5px 8px 3.5px 9px;
-  font-size: 12.75px;
+  font-size: 13px;
 }
 
 .sidebar-session-row:hover,
@@ -445,7 +445,7 @@ function onDragEnd() {
 
 .sidebar-session-row.is-active {
   background: rgba(37, 99, 235, 0.08);
-  border-color: transparent;
+  border-color: rgba(37, 99, 235, 0.18);
   color: #2563eb;
   font-weight: 600;
   box-shadow: none;
@@ -586,11 +586,11 @@ function onDragEnd() {
 
 .session-quick-btn {
   display: grid;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   place-items: center;
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
   color: #64748b;
   cursor: pointer;
@@ -598,8 +598,8 @@ function onDragEnd() {
 }
 
 .session-quick-btn svg {
-  width: 13.5px;
-  height: 13.5px;
+  width: 14px;
+  height: 14px;
 }
 
 .session-quick-btn.is-pinned-btn {

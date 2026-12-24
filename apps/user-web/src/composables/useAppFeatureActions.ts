@@ -77,6 +77,12 @@ export function useAppFeatureActions(options: FeatureActionOptions) {
     navigateTo('tools')
   }
 
+  function openCapabilityTab(tab: 'skills' | 'plugins' | 'tools') {
+    if (tab === 'skills') openSkillsPage()
+    else if (tab === 'plugins') navigateTo('plugins')
+    else openToolsPage()
+  }
+
   function openKnowledgePage() {
     navigateTo('knowledge')
     void refreshPersonalKnowledgeCount()
@@ -120,7 +126,7 @@ export function useAppFeatureActions(options: FeatureActionOptions) {
 
   return {
     openTokenUsagePage, closeTokenUsagePage, openScheduledTasks, handleSidebarAction, openSessionSearch,
-    openSkillsPage, closeSkillsPage, openToolsPage, openKnowledgePage,
+    openSkillsPage, closeSkillsPage, openToolsPage, openKnowledgePage, openCapabilityTab,
     openDesktopPrimarySection, openSkillConfig, openNewCompositeSkill,
     closeSkillConfig, handleCompositeSaved, handleSkillConfigSaved,
   }
