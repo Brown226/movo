@@ -25,7 +25,7 @@ export interface AppSidebarBindings {
 
 const props = defineProps<{ bindings: AppSidebarBindings }>()
 const portalInFeatures = computed(() => Boolean(
-  props.bindings.showFeatures && !props.bindings.layout.mobile && !props.bindings.layout.rail,
+  props.bindings.showFeatures && !props.bindings.layout.mobile,
 ))
 </script>
 

@@ -61,6 +61,17 @@ function openCapabilities() {
       <span v-if="props.pendingSkillShareCount > 0" class="rail-badge-dot"></span>
     </button>
     <button
+      v-if="portalVisible"
+      type="button"
+      class="rail-nav-btn relative flex h-10 w-10 items-center justify-center rounded-xl"
+      :class="{ 'is-active': props.portalActive }"
+      :aria-label="t('app.sidebar.portal')"
+      :title="t('app.sidebar.portal')"
+      @click="emit('portal')"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
+    </button>
+    <button
       v-if="knowledgeVisible"
       type="button"
       class="rail-nav-btn relative flex h-10 w-10 items-center justify-center rounded-xl"

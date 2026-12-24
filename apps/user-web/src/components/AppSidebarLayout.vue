@@ -128,7 +128,7 @@ const portalItem = computed(() => props.items.find(item => item.icon === 'portal
         v-for="item in secondaryActionItems"
         :key="item.label"
         type="button"
-        class="sidebar-nav-compact group flex h-9 w-full min-w-0 items-center gap-2 rounded-lg px-2.5 text-left text-[13px] font-medium transition-colors"
+        class="sidebar-nav-compact group flex h-9 w-full min-w-0 items-center gap-1.5 rounded-lg px-2 text-left text-[13px] font-medium transition-colors"
         :title="item.label"
         @click="emit('action', item.icon)"
       >
@@ -169,7 +169,7 @@ const portalItem = computed(() => props.items.find(item => item.icon === 'portal
         <svg v-else-if="item.icon === 'search'" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       </button>
       <button
-        v-if="portalItem"
+        v-if="portalItem && !portalInFeatures"
         type="button"
         class="rail-icon-btn flex h-10 w-10 items-center justify-center rounded-xl"
         :class="{ 'is-active': portalActive }"
@@ -376,8 +376,13 @@ const portalItem = computed(() => props.items.find(item => item.icon === 'portal
   color: var(--app-text, #0f172a);
 }
 .rail-icon-btn.is-primary {
-  background: var(--app-primary-soft, rgba(37, 99, 235, 0.1));
-  color: var(--app-primary, #2563eb);
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.24);
+}
+.rail-icon-btn.is-primary:hover {
+  background: #1d4ed8;
+  color: #ffffff;
 }
 .rail-icon-btn.is-active {
   background: var(--app-primary-soft, rgba(37, 99, 235, 0.12));
