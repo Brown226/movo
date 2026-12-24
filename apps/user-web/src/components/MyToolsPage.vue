@@ -9,6 +9,7 @@ import {
   NButton,
   NCard,
   NCheckbox,
+  NDropdown,
   NDynamicTags,
   NEmpty,
   NForm,
@@ -37,6 +38,7 @@ import {
   BuildOutline,
   CheckmarkDoneOutline,
   ChevronBackOutline,
+  EllipsisHorizontal,
   ChevronForwardOutline,
   PlayOutline,
   RefreshOutline,
@@ -311,19 +313,6 @@ const filteredRows = computed(() => {
         && (!filters.value.status || row.status === filters.value.status)
     })
     .sort((a, b) => timeValue(a.createdAt) - timeValue(b.createdAt))
-})
-
-const metricCards = computed(() => {
-  const total = rows.value.length
-  const enabled = rows.value.filter((row) => row.status === 'active').length
-  const mcp = rows.value.filter((row) => row.type === 'mcp').length
-  const passed = rows.value.filter((row) => row.lastTestStatus === 'passed').length
-  return [
-    { key: 'total', icon: '<svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.66 5.66l-5.3 5.3a2 2 0 1 0 2.83 2.83l5.3-5.3a4 4 0 0 0 5.66-5.66" /></svg>', label: t('legacy.total_tools'), value: total, note: t('legacy.all_of_my_tools_in_this_workspace') },
-    { key: 'enabled', icon: '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg>', label: t('legacy.enabled'), value: enabled, note: total ? t('legacy.enabled_c33c95e', { percent: Math.round((enabled / total) * 100) }) : t('legacy.no_tools_yet') },
-    { key: 'mcp', icon: '<svg viewBox="0 0 24 24"><path d="M12 3v6" /><path d="M6 15h12" /><circle cx="12" cy="12" r="3" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="18" r="3" /></svg>', label: t('legacy.mcp_service'), value: mcp, note: t('legacy.remote_mcp_services') },
-    { key: 'pass', icon: '<svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4" /><circle cx="12" cy="12" r="9" /></svg>', label: t('legacy.passed'), value: passed, note: t('legacy.recently_passed_tests') },
-  ]
 })
 
 function formatToolTime(value?: string | null, fallback = t('legacy.no_records')) {
@@ -894,6 +883,18 @@ async function confirmToggleStatus() {
 function askDelete(row: ExternalToolItem) {
   pendingDeleteRow.value = row
   deleteConfirmVisible.value = true
+}
+
+function toolMenu() {
+  return [
+    { label: t('ui.edit'), key: 'edit' },
+    { label: t('ui.delete'), key: 'delete', props: { style: 'color: #dc2626' } },
+  ]
+}
+
+function onToolMenu(key: string, row: ExternalToolItem) {
+  if (key === 'edit') openEdit(row)
+  else if (key === 'delete') askDelete(row)
 }
 
 async function confirmDelete() {

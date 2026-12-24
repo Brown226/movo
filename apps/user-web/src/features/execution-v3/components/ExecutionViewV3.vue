@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { ExecutionStoreV3 } from '../stores/executionStore'
 import { t, useLocale } from '../../../composables/i18n'
 import CommentaryItem from './CommentaryItem.vue'
+import ReasoningItem from './ReasoningItem.vue'
 import ProvisionalAssistantItem from './ProvisionalAssistantItem.vue'
 import ActivityItem from './ActivityItem.vue'
 import RepeatedToolCallGroup from './RepeatedToolCallGroup.vue'
@@ -61,7 +62,7 @@ const terminalDetail = computed(() => {
   return key ? t(key) : message
 })
 const activityCount = computed(() => rows.value.filter(
-  (item) => !['commentary', 'final_answer'].includes(item.kind),
+  (item) => !['commentary', 'final_answer', 'reasoning'].includes(item.kind),
 ).length)
 const elapsedText = computed(() => formatRunDuration(
   elapsedRunMs(props.store.state.runStartedAt, props.store.state.runEndedAt, props.connectionLostAt || clock.value),
@@ -115,6 +116,7 @@ function toggle() {
           :run-status="store.state.runStatus"
         />
         <CommentaryItem v-else-if="entry.item.kind === 'commentary'" v-show="!collapsed" :item="entry.item" />
+        <ReasoningItem v-else-if="entry.item.kind === 'reasoning'" v-show="!collapsed" :item="entry.item" :active="!props.connectionLostAt && !passiveRunningIds.has(entry.item.id)" />
         <ProvisionalAssistantItem v-else-if="entry.item.kind === 'final_answer'" :item="entry.item" />
         <ActivityItem
           v-else
@@ -128,9 +130,12 @@ function toggle() {
       <div v-if="showIdlePlaceholder && !collapsed" class="execution-v3-placeholder" role="status" :aria-label="t('execution.v3.processing')">
         <span class="execution-v3-thinking">{{ t('execution.v3.thinking') }}</span>
       </div>
-      <div v-if="terminalWithoutAnswer" class="execution-v3-terminal" role="status">
-        <span>{{ terminalText }}</span>
-        <small v-if="terminalDetail">{{ terminalDetail }}</small>
+      <div v-if="terminalWithoutAnswer && (terminalDetail || !timeline.length)" class="execution-v3-terminal" :class="{ 'is-cancelled': store.state.runStatus === 'cancelled' }" role="status">
+        <svg class="execution-v3-terminal-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
+          <path d="M12 8v4.5M12 15.8h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        <span class="execution-v3-terminal-text">{{ terminalDetail || terminalText }}</span>
       </div>
     </div>
   </section>
@@ -155,8 +160,11 @@ function toggle() {
   font-weight:600;
   animation:thinking-sheen 1.7s linear infinite;
 }
-.execution-v3-terminal { display:flex; flex-direction:column; gap:3px; color:#b45309; font-size:13px; padding-bottom:5px; }
-.execution-v3-terminal small { color:#7c5b27; font-size:12px; font-weight:400; }
+.execution-v3-terminal { display:flex; flex-direction:row; align-items:flex-start; gap:9px; border:1px solid rgba(239,68,68,0.22); border-radius:10px; background:#fef2f2; color:#b91c1c; font-size:13px; line-height:1.55; padding:10px 12px; }
+.execution-v3-terminal-icon { flex:0 0 auto; width:16px; height:16px; margin-top:2px; }
+.execution-v3-terminal-text { min-width:0; }
+.execution-v3-terminal.is-cancelled { background:var(--app-surface-2,#f3f5f8); border-color:var(--app-border,rgba(15,23,42,0.08)); color:var(--app-text-secondary,#475569); }
+html.theme-dark .execution-v3-terminal { background:rgba(239,68,68,0.1); border-color:rgba(239,68,68,0.28); color:#f87171; }
 @keyframes thinking-sheen { from { background-position:100% 0; } to { background-position:-140% 0; } }
 @media (prefers-reduced-motion: reduce) {
   .execution-v3-toggle svg { transition:none; }

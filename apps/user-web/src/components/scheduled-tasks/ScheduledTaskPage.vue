@@ -3,13 +3,13 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   NButton,
   NCard,
+  NDropdown,
   NIcon,
   NInput,
-  NPopconfirm,
   NSpace,
   NSpin,
   NSwitch,
-  NTag,
+  useDialog,
   useMessage,
 } from 'naive-ui'
 import { ArrowBackOutline } from '@vicons/ionicons5'
@@ -43,6 +43,7 @@ const emit = defineEmits<{
 }>()
 
 const message = useMessage()
+const dialog = useDialog()
 const jobs = ref<ScheduledJob[]>([])
 const loading = ref(false)
 const saving = ref(false)
@@ -148,6 +149,33 @@ function scheduleText(job: ScheduledJob) {
   return t('legacy.weekly_on_at', { days: job.weekdays.map((day) => t(labels[day])).join(separator), time })
 }
 
+function taskMenu(job: ScheduledJob) {
+  const items: Array<{ label: string; key: string; props?: Record<string, string> }> = [
+    { label: t('legacy.run_now'), key: 'run' },
+    { label: t('legacy.edit_task'), key: 'edit' },
+  ]
+  if (job.session_mode === 'fixed' && job.session_id) {
+    items.push({ label: t('resource.open_session'), key: 'session' })
+  }
+  items.push({ label: t('legacy.delete_task'), key: 'delete', props: { style: 'color: #dc2626' } })
+  return items
+}
+
+function onTaskMenu(key: string, job: ScheduledJob) {
+  if (key === 'run') void runNow(job)
+  else if (key === 'edit') edit(job)
+  else if (key === 'session' && job.session_id) emit('open-session', job.session_id)
+  else if (key === 'delete') {
+    dialog.warning({
+      title: t('legacy.delete_task'),
+      content: t('legacy.delete_this_scheduled_task'),
+      positiveText: t('legacy.delete_task'),
+      negativeText: t('ui.cancel'),
+      onPositiveClick: () => remove(job),
+    })
+  }
+}
+
 function statusText(job: ScheduledJob) {
   if (!job.enabled) return t('legacy.disabled')
   if (job.last_run_status === 'running') return t('legacy.running')
@@ -179,21 +207,26 @@ watch(
 </script>
 
 <template>
-  <div class="page-stack tasks-page">
-    <!-- Header styled like MyToolsPage and MySkillsPage -->
-    <header class="tasks-header">
-      <div class="tasks-header-left">
-        <n-button secondary @click="emit('back')">
-          <template #icon><n-icon><ArrowBackOutline /></n-icon></template>
-          {{ t('legacy.back_to_chat') }}
+  <div class="page-stack tasks-page resource-page">
+    <header class="resource-header">
+      <div>
+        <h1 class="resource-title">{{ t('resource.tasks.title') }}</h1>
+        <p class="resource-subtitle">{{ t('resource.tasks.subtitle') }}</p>
+      </div>
+      <div class="resource-header-actions">
+        <n-button type="primary" @click="createNew()">
+          <template #icon>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14" />
+              <path d="M12 5v14" />
+            </svg>
+          </template>
+          {{ t('legacy.create_scheduled_task') }}
         </n-button>
-        <h1>{{ t('legacy.scheduled_tasks') }}</h1>
       </div>
     </header>
 
-    <!-- Main list card without a statistics card -->
     <n-card class="list-card shell-card" :bordered="false" size="large">
-      <!-- Filter and action toolbar -->
       <div class="list-filter-row">
         <div class="filter-toolbar">
           <n-space align="center" :size="10" class="filter-left">
@@ -205,7 +238,7 @@ watch(
             />
           </n-space>
           <n-space :size="10" class="filter-right">
-            <n-button secondary @click="load()">
+            <n-button quaternary circle :title="t('legacy.refresh')" :aria-label="t('legacy.refresh')" @click="load()">
               <template #icon>
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -222,24 +255,6 @@ watch(
                   <path d="M16 16h5v5" />
                 </svg>
               </template>
-              {{ t('legacy.refresh') }}
-            </n-button>
-            <n-button type="primary" strong @click="createNew()">
-              <template #icon>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M5 12h14" />
-                  <path d="M12 5v14" />
-                </svg>
-              </template>
-              {{ t('legacy.create_scheduled_task') }}
             </n-button>
           </n-space>
         </div>
@@ -248,135 +263,76 @@ watch(
       <!-- List content -->
       <div class="list-body">
         <n-spin :show="loading">
-          <div v-if="filteredJobs.length" class="task-grid">
+          <div v-if="filteredJobs.length" class="resource-list">
             <article
               v-for="job in filteredJobs"
               :key="job.id"
-              class="task-card"
-              :class="{ 'task-card-disabled': !job.enabled }"
+              class="resource-row"
+              :class="{ 'is-disabled': !job.enabled }"
+              role="button"
+              tabindex="0"
+              @click="edit(job)"
+              @keydown.enter.prevent="edit(job)"
             >
-              <div class="card-head">
-                <div class="card-tags">
-                  <n-tag
-                    size="small"
-                    :bordered="false"
-                    :type="job.enabled ? 'success' : 'default'"
-                  >
-                    {{ job.enabled ? t('legacy.enabled') : t('legacy.disabled') }}
-                  </n-tag>
-                  <n-tag
-                    v-if="job.last_run_status === 'running'"
-                    size="small"
-                    :bordered="false"
-                    type="info"
-                  >
-                    <span class="inline-flex items-center gap-1">
-                      <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500"></span>
-                      {{ t('legacy.running_5942497') }}
-                    </span>
-                  </n-tag>
-                  <n-tag
-                    v-else-if="job.last_run_status === 'failed'"
-                    size="small"
-                    :bordered="false"
-                    type="error"
-                  >
-                    {{ t('legacy.last_run_failed_ec2121f') }}
-                  </n-tag>
-                </div>
-                <span class="card-time">{{ scheduleText(job) }}</span>
+              <div class="resource-row-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
               </div>
 
-              <div class="card-title">{{ job.name }}</div>
-              <div class="card-desc">{{ job.prompt }}</div>
+              <div class="resource-row-main">
+                <div class="resource-row-title">
+                  <span class="truncate">{{ job.name }}</span>
+                  <span v-if="job.last_run_status === 'running'" class="resource-row-kind is-running">
+                    {{ t('legacy.running') }}
+                  </span>
+                  <span v-else-if="job.last_run_status === 'failed'" class="resource-row-kind is-error">
+                    {{ t('legacy.last_run_failed') }}
+                  </span>
+                </div>
+                <div class="resource-row-desc" :title="job.prompt">{{ job.prompt }}</div>
+              </div>
 
-              <div class="card-meta">
-                <span class="meta-item">{{ job.timezone }}</span>
-                <span class="meta-divider">•</span>
-                <button
-                  v-if="job.session_mode === 'fixed' && job.session_id"
-                  type="button"
-                  class="session-link"
-                  @click="emit('open-session', job.session_id)"
+              <div class="resource-row-meta resource-row-meta--task">
+                <span class="resource-row-schedule">{{ scheduleText(job) }}</span>
+                <span class="resource-row-time">{{ statusText(job) }}</span>
+              </div>
+
+              <div class="resource-row-actions" @click.stop>
+                <n-switch
+                  size="small"
+                  :value="job.enabled"
+                  @update:value="(value) => toggle(job, value)"
+                />
+                <n-button
+                  size="small"
+                  quaternary
+                  circle
+                  class="resource-more-btn"
+                  :title="t('legacy.run_now')"
+                  :aria-label="t('legacy.run_now')"
+                  @click="runNow(job)"
                 >
-                  {{ sessionTitleById.get(job.session_id) || t('legacy.target_chat') }}
-                </button>
-                <span v-else class="meta-item">{{ t('legacy.new_chat_each_run') }}</span>
-                <span class="meta-divider">•</span>
-                <span class="meta-item">{{ statusText(job) }}</span>
-              </div>
-
-              <div class="card-footrow">
-                <div class="card-actions">
-                  <div class="card-switch" @click.stop>
-                    <span class="card-switch-label">{{ job.enabled ? t('legacy.enabled') : t('legacy.disabled') }}</span>
-                    <n-switch
-                      size="small"
-                      :value="job.enabled"
-                      @update:value="(value) => toggle(job, value)"
-                    />
-                  </div>
-                  <n-button
-                    class="icon-only-btn"
-                    size="small"
-                    quaternary
-                    circle
-                    :title="t('legacy.run_now')"
-                    @click="runNow(job)"
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <polygon points="5 3 19 12 5 21 5 3" />
-                    </svg>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" width="15" height="15" aria-hidden="true">
+                    <polygon points="7 4 20 12 7 20 7 4" />
+                  </svg>
+                </n-button>
+                <n-dropdown trigger="click" placement="bottom-end" :options="taskMenu(job)" @select="(key: string) => onTaskMenu(key, job)">
+                  <n-button size="small" quaternary circle class="resource-more-btn" :title="t('resource.more')" :aria-label="t('resource.more')">
+                    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" width="16" height="16"><circle cx="3.5" cy="8" r="1.25" /><circle cx="8" cy="8" r="1.25" /><circle cx="12.5" cy="8" r="1.25" /></svg>
                   </n-button>
-                  <n-button
-                    class="icon-only-btn"
-                    size="small"
-                    quaternary
-                    circle
-                    :title="t('legacy.edit_task')"
-                    @click="edit(job)"
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M12 20h9" />
-                      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
-                    </svg>
-                  </n-button>
-                  <n-popconfirm @positive-click="remove(job)">
-                    <template #trigger>
-                      <n-button
-                        class="icon-only-btn delete-btn"
-                        size="small"
-                        quaternary
-                        circle
-                        :title="t('legacy.delete_task')"
-                      >
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M3 6h18" />
-                          <path d="M8 6V4h8v2" />
-                          <path d="M6 6l1 14h10l1-14" />
-                          <path d="M10 11v6" />
-                          <path d="M14 11v6" />
-                        </svg>
-                      </n-button>
-                    </template>
-                    {{ t('legacy.delete_this_scheduled_task') }}
-                  </n-popconfirm>
-                </div>
+                </n-dropdown>
               </div>
             </article>
           </div>
 
           <div v-else class="empty-shell">
-            <div class="empty-visual">
-              <span>CRON</span>
-              <span>TIME</span>
-              <span>TASK</span>
+            <div class="empty-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
             </div>
             <div class="empty-title">{{ t('legacy.no_scheduled_tasks_yet') }}</div>
             <div class="empty-desc">{{ t('legacy.create_a_scheduled_task_so_ai_can_start_a') }}</div>
-            <n-space justify="center">
-              <n-button type="primary" @click="createNew()">{{ t('legacy.create_your_first_task') }}</n-button>
-            </n-space>
           </div>
         </n-spin>
       </div>
@@ -405,33 +361,6 @@ watch(
   gap: 16px;
   background: #f6f8fc;
   padding: 12px;
-}
-
-.tasks-header {
-  width: 100%;
-  padding: 14px 18px;
-  border: 1px solid #e6ebf5;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 4px 12px rgba(29, 54, 110, 0.04);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.tasks-header h1 {
-  margin: 0;
-  color: #101c3d;
-  font-size: 20px;
-  line-height: 1.2;
-  font-weight: 800;
-}
-
-.tasks-header-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
 }
 
 .shell-card {
@@ -484,208 +413,5 @@ watch(
   flex: 1;
   min-height: 0;
   overflow: auto;
-}
-
-.task-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 12px;
-}
-
-.task-card {
-  min-height: 200px;
-  padding: 16px;
-  border: 1px solid rgba(28, 45, 82, 0.08);
-  border-radius: 8px;
-  background: #fff;
-  box-shadow:
-    0 8px 18px rgba(15, 31, 69, 0.06),
-    0 1px 2px rgba(15, 31, 69, 0.04);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  text-align: left;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
-}
-
-.task-card:hover {
-  border-color: rgba(54, 106, 255, 0.36);
-  box-shadow:
-    0 14px 34px rgba(33, 58, 126, 0.14),
-    0 4px 10px rgba(33, 58, 126, 0.08);
-  transform: translateY(-2px);
-}
-
-.card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.card-tags {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.card-time {
-  color: #7a8797;
-  font-size: 12px;
-}
-
-.card-title {
-  color: #17233d;
-  font-size: 16px;
-  font-weight: 800;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.card-desc {
-  color: #5f6f85;
-  font-size: 13px;
-  line-height: 1.55;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
-}
-
-.card-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: #708099;
-  flex-wrap: wrap;
-  margin-top: 2px;
-}
-
-.meta-item {
-  color: #65748c;
-}
-
-.meta-divider {
-  color: #cbd5e1;
-}
-
-.session-link {
-  color: #2d63ff;
-  font-weight: 500;
-  cursor: pointer;
-  background: none;
-  border: none;
-  padding: 0;
-  font-size: 12px;
-}
-
-.session-link:hover {
-  text-decoration: underline;
-}
-
-.card-footrow {
-  margin-top: auto;
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 6px;
-}
-
-.card-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-}
-
-.card-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #f6f9ff;
-  border: 1px solid #e3ebfb;
-}
-
-.card-switch-label {
-  color: #4a5d7c;
-  font-size: 12px;
-  line-height: 1;
-}
-
-.icon-only-btn :deep(svg) {
-  width: 15px;
-  height: 15px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.delete-btn:hover {
-  color: #d03050;
-}
-
-.task-card-disabled {
-  background: linear-gradient(180deg, #fbfcfe, #f6f8fc);
-  border-color: rgba(28, 45, 82, 0.06);
-}
-
-.task-card-disabled .card-title,
-.task-card-disabled .card-desc,
-.task-card-disabled .card-time {
-  opacity: 0.72;
-}
-
-.empty-shell {
-  min-height: 320px;
-  border: 1px dashed #d8e2f2;
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  text-align: center;
-  background: linear-gradient(180deg, #fbfdff, #fff);
-  margin: 20px 0;
-}
-
-.empty-visual {
-  display: flex;
-  gap: 8px;
-}
-
-.empty-visual span {
-  width: 54px;
-  height: 28px;
-  border-radius: 6px;
-  background: #eef4ff;
-  color: #3b82f6;
-  font-size: 11px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  letter-spacing: 0.5px;
-}
-
-.empty-title {
-  color: #1e293b;
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.empty-desc {
-  color: #64748b;
-  font-size: 13px;
-  max-width: 400px;
 }
 </style>

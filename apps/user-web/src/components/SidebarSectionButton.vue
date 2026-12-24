@@ -109,18 +109,18 @@ const emit = defineEmits<{ toggle: [] }>()
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #64748b;
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  color: var(--app-text-muted, #64748b);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
   text-align: left;
   cursor: pointer;
   transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .sidebar-section-button:hover {
-  color: #1e293b;
-  background: rgba(226, 232, 240, 0.45);
+  color: var(--app-text, #1e293b);
+  background: rgba(15, 23, 42, 0.04);
 }
 
 .sidebar-section-button:focus-visible {
@@ -145,10 +145,10 @@ const emit = defineEmits<{ toggle: [] }>()
 }
 
 .section-icon {
-  width: 13.5px;
-  height: 13.5px;
+  width: 13px;
+  height: 13px;
   flex: none;
-  opacity: 0.85;
+  opacity: 0.7;
 }
 
 .section-label {

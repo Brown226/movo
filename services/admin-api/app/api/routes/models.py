@@ -31,7 +31,7 @@ from app.repositories.model_repository import (
     update_instance,
     add_vision_capability,
 )
-from app.services.model_connectivity import backend_model_test_events, backend_vision_probe, next_event
+from app.services.model_connectivity import backend_dsh_e2e_model_test, backend_model_test_events, backend_vision_probe, next_event
 from app.services.image_model_configuration import (
     infer_image_runtime_kind,
     normalize_capabilities,
@@ -452,6 +452,40 @@ async def test_model_instance(
         "success": True,
         "status": "healthy",
         "message": result_text or localize_detail("模型连接测试成功。", 200, request.headers.get("accept-language")),
+    }
+
+
+@router.post("/instances/{instance_id}/test-dsh")
+async def test_model_instance_dsh_e2e(
+    instance_id: str,
+    payload: ModelTestPayload | None = None,
+    current_user: dict = Depends(get_current_admin_user),
+) -> dict[str, object]:
+    main_id = str(current_user.get("main_id", "default"))
+    try:
+        instance = await find_instance_by_id(instance_id, main_id)
+    except InvalidId as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="模型配置ID无效") from exc
+    if instance is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="模型配置不存在")
+    prompt = (payload.prompt if payload else "") or ""
+    result = await asyncio.to_thread(backend_dsh_e2e_model_test, instance_id, main_id, prompt)
+    ok = bool(result.get("ok"))
+    await update_instance_health(
+        instance_id,
+        main_id,
+        "healthy" if ok else "failed",
+        "" if ok else str(result.get("message") or result.get("error_code") or "e2e failed")[:500],
+    )
+    return {
+        "success": ok,
+        "status": "healthy" if ok else "failed",
+        "message": str(result.get("message") or ""),
+        "stage": str(result.get("stage") or ""),
+        "errorCode": str(result.get("error_code") or ""),
+        "replyPreview": str(result.get("reply_preview") or ""),
+        "latencyMs": int(result.get("latency_ms") or 0),
+        "modelName": str(result.get("model_name") or ""),
     }
 
 

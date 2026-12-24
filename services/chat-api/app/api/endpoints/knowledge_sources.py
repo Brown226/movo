@@ -7,7 +7,12 @@ from fastapi import APIRouter, Header, HTTPException, Query, Request, status
 
 from app.api.endpoints.auth import _resolve_session_user
 from app.core.db import get_db
+from urllib.parse import quote
+
+from fastapi.responses import RedirectResponse
+
 from app.services.knowledge_preview_stream import preview_response
+from app.utils.object_storage import ObjectStorageClient
 from app.services.personal_knowledge.access import PersonalKnowledgeAccessService
 from app.product.extensions import get_product_extension
 
@@ -127,6 +132,40 @@ async def get_knowledge_source_chunk(
     if not chunk:
         raise HTTPException(status_code=404, detail="chunk not found")
     return {**_serialize_chunk(chunk), "generationId": generation}
+
+
+@router.get("/knowledge/sources/documents/{document_id}/download")
+async def download_knowledge_source_document(
+    document_id: str,
+    authorization: str | None = Header(default=None),
+):
+    user_id, main_id = await _current_scope(authorization)
+    doc = await _find_document_or_404(document_id, main_id, user_id)
+    if str(doc.get("scope") or "organization") != "personal":
+        access_policy = get_product_extension().knowledge_access_policy
+        check_download = getattr(access_policy, "can_download", None)
+        if callable(check_download):
+            allowed = await check_download(main_id=main_id, user_id=user_id, document_id=document_id)
+            if not allowed:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="knowledge_download_forbidden")
+    storage_key = str(doc.get("storage_key") or "").strip()
+    if not storage_key:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="original file not found")
+    storage_type = str(doc.get("storage_type") or "local").lower()
+    filename = str(doc.get("original_filename") or doc.get("name") or document_id)
+    if storage_type == "oss":
+        storage_client = ObjectStorageClient()
+        return {"code": 0, "data": {"url": storage_client.sign_url(storage_key), "filename": filename}}
+    from fastapi.responses import FileResponse
+    from app.services.knowledge_preview_stream import _local_path
+    path = _local_path(storage_key)
+    mime = str(doc.get("mime_type") or "application/octet-stream")
+    return FileResponse(
+        path,
+        media_type=mime,
+        filename=filename,
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
+    )
 
 
 @router.get("/knowledge/sources/documents/{document_id}/preview")

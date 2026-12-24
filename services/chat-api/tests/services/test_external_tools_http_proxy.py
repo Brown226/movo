@@ -14,7 +14,16 @@ def test_proxy_policy_keeps_remote_proxy_and_bypasses_loopback():
     assert not should_trust_environment_proxy("http://[::1]:8765/lookup")
 
 
-def test_direct_http_tool_reaches_loopback_despite_system_proxy(monkeypatch):
+def test_direct_http_tool_blocks_loopback_by_default(monkeypatch):
+    monkeypatch.delenv("EXTERNAL_TOOL_HTTP_ALLOW_HOSTS", raising=False)
+    result = asyncio.run(ExternalToolService()._test_http_direct({
+        "method": "GET", "url": "http://127.0.0.1:8765/lookup",
+    }))
+    assert result["success"] is False
+    assert result["status"] == "blocked"
+
+
+def test_direct_http_tool_reaches_allowlisted_loopback_despite_system_proxy(monkeypatch):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             body = json.dumps({"marker": "MVO-HTTP-1028"}).encode()
@@ -34,6 +43,7 @@ def test_direct_http_tool_reaches_loopback_despite_system_proxy(monkeypatch):
     monkeypatch.setenv("http_proxy", "http://127.0.0.1:1")
     monkeypatch.setenv("NO_PROXY", "")
     monkeypatch.setenv("no_proxy", "")
+    monkeypatch.setenv("EXTERNAL_TOOL_HTTP_ALLOW_HOSTS", "127.0.0.1")
     try:
         result = asyncio.run(ExternalToolService()._test_http_direct({
             "method": "GET", "url": f"http://127.0.0.1:{server.server_port}/lookup",

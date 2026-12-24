@@ -92,6 +92,11 @@ const {
 document.documentElement.classList.toggle('platform-desktop', capabilities.isDesktop)
 const isWindowsDesktop = capabilities.isDesktop && document.documentElement.classList.contains('platform-windows')
 const desktopSidebarCollapsed = ref(false)
+const webSidebarCollapsed = ref(localStorage.getItem('askai.webSidebarCollapsed') === '1')
+function toggleWebSidebar() {
+  webSidebarCollapsed.value = !webSidebarCollapsed.value
+  try { localStorage.setItem('askai.webSidebarCollapsed', webSidebarCollapsed.value ? '1' : '0') } catch { /* ignore */ }
+}
 const { isMobile, hideMobileLogout } = useMobileViewport()
 const mobileDrawerOpen = ref(false)
 function closeMobileDrawer() {
@@ -582,6 +587,8 @@ const sidebarBindings = useAppSidebarBindings({
   openProfileEditor, openTokenUsagePage, handleSwitchTenant,
   openAdminConsole, openCreateOrganization, openBilling,
   openPersonalization, openSettingsPanel, logout,
+  webSidebarCollapsed,
+  collapseWebSidebar: toggleWebSidebar,
 })
 
 </script>
@@ -780,6 +787,7 @@ const sidebarBindings = useAppSidebarBindings({
             :desktop-code-review-changes="desktopCodeReviewChanges"
             :desktop-code-file-path="desktopCodeFilePath"
             :agent-policy="userProfile?.agentPolicy"
+            :user-name="displayName()"
             :actions="chatPaneActions"
           />
       </template>

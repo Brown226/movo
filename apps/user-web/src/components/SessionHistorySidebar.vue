@@ -103,6 +103,27 @@ const unpinnedOrdinaryTotal = computed(() =>
 const sharedVisibleItems = computed(() =>
   props.sharedSessions.filter(item => !props.isSessionPinned(item.id)),
 )
+const ungroupedTimeSections = computed(() => {
+  const now = typeof activityNow.value === 'number' ? activityNow.value : Date.now()
+  const startOfToday = new Date(now)
+  startOfToday.setHours(0, 0, 0, 0)
+  const todayMs = startOfToday.getTime()
+  const yesterdayMs = todayMs - 86400000
+  const weekMs = todayMs - 6 * 86400000
+  const buckets = [
+    { key: 'today', label: t('app.sidebar.time_today'), items: [] as SessionSummary[] },
+    { key: 'yesterday', label: t('app.sidebar.time_yesterday'), items: [] as SessionSummary[] },
+    { key: 'week', label: t('app.sidebar.time_week'), items: [] as SessionSummary[] },
+    { key: 'earlier', label: t('app.sidebar.time_earlier'), items: [] as SessionSummary[] },
+  ]
+  for (const session of resolvedUngroupedItems.value) {
+    const raw = session.last_message_at || session.updated_at || session.created_at
+    const ts = raw ? new Date(raw).getTime() : 0
+    const index = Number.isNaN(ts) ? 3 : ts >= todayMs ? 0 : ts >= yesterdayMs ? 1 : ts >= weekMs ? 2 : 3
+    buckets[index].items.push(session)
+  }
+  return buckets.filter(bucket => bucket.items.length > 0)
+})
 const sharedUnreadCount = computed(() =>
   props.sharedSessions.filter(session => Boolean(session.shared_unread || props.sessionIsUnread(session.id))).length,
 )
@@ -288,7 +309,7 @@ function isSessionOwner(session: SessionSummary): boolean {
     <section class="sidebar-block" :class="{ 'has-top-divider': pinnedSessions.length > 0 }">
       <SidebarSectionButton
         icon="chat"
-        :label="t('app.conversations')"
+        :label="t(resolvedGroups.length ? 'app.conversations' : 'app.sidebar.history')"
         :expanded="normalHistoryExpanded"
         :count="unpinnedOrdinaryTotal"
         @toggle="normalHistoryExpanded = !normalHistoryExpanded"
@@ -443,7 +464,52 @@ function isSessionOwner(session: SessionSummary): boolean {
             <span>{{ t('app.sidebar.ungroupedChats') }}</span>
           </div>
 
+          <!-- Time-bucketed list when no custom groups exist -->
+          <div v-if="!resolvedGroups.length && resolvedUngroupedItems.length" class="space-y-2">
+            <div v-for="section in ungroupedTimeSections" :key="section.key" class="sidebar-time-section">
+              <div class="sidebar-time-label">{{ section.label }}</div>
+              <div class="sidebar-item-stack sidebar-time-items">
+                <SidebarSessionItem
+                  v-for="session in section.items"
+                  :key="session.id"
+                  :session="session"
+                  :active="session.id === currentSessionId && currentView === 'chat'"
+                  :pinned="isSessionPinned(session.id)"
+                  :now="activityNow"
+                  :display-title="displaySessionTitle(session)"
+                  :compact-title="compactSessionTitle(session)"
+                  :editing="editingSessionId === session.id"
+                  :editing-title="editingSessionTitle"
+                  :renaming="renamingSessionId === session.id"
+                  :deleting="deletingSessionId === session.id"
+                  :unavailable-history="isUnavailableProjectHistory(session.id)"
+                  :needs-assistance="sessionNeedsHumanAssistance(session.id)"
+                  :scheduled-running="sessionScheduledIsRunning(session.id)"
+                  :running="sessionIsRunning(session.id)"
+                  :unread="sessionIsUnread(session.id)"
+                  :can-rename="true"
+                  :can-delete="true"
+                  :allow-grouping="Boolean(assignSessionToGroup)"
+                  :current-group-id="null"
+                  :groups="resolvedGroups"
+                  @select="selectSession"
+                  @toggle-pin="toggleSessionPin"
+                  @start-rename="startEditSessionTitle"
+                  @update-editing-title="editingSessionTitle = $event"
+                  @commit-rename="commitSessionTitleEdit"
+                  @cancel-rename="cancelSessionTitleEdit"
+                  @delete-session="handleDeleteSession"
+                  @assign-group="handleAssignGroup"
+                  @create-group-with-session="handleCreateGroupWithSession"
+                  @drag-start="onSessionDragStart"
+                  @drag-end="onSessionDragEnd"
+                />
+              </div>
+            </div>
+          </div>
+
           <div
+            v-if="resolvedGroups.length"
             class="sidebar-item-stack"
             @dragover="handleUngroupDragOver"
             @dragleave="handleUngroupDragLeave"
@@ -683,6 +749,18 @@ function isSessionOwner(session: SessionSummary): boolean {
 <style scoped>
 .sidebar-block {
   margin-top: 4px;
+}
+
+.sidebar-time-label {
+  padding: 4px 10px 3px;
+  color: var(--app-text-muted, #64748b);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.sidebar-time-items :deep(.session-time-meta) {
+  display: none;
 }
 
 .sidebar-block.has-top-divider {

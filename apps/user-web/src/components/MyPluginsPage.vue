@@ -1,6 +1,19 @@
 <template>
-  <div class="page-stack plugin-workspace">
-    <PluginOverview :plugins="rows" />
+  <div class="page-stack plugin-workspace resource-page">
+    <header class="resource-header">
+      <div>
+        <h1 class="resource-title">{{ t('resource.plugins.title') }}</h1>
+        <p class="resource-subtitle">{{ t('resource.plugins.subtitle') }}</p>
+      </div>
+      <div class="resource-header-actions">
+        <n-button type="primary" :disabled="!executionAllowed" @click="installOpen = true">
+          <template #icon>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5v14" /></svg>
+          </template>
+          {{ t('plugins.add') }}
+        </n-button>
+      </div>
+    </header>
     <PluginCatalog
       :plugins="rows"
       :loading="loading"
@@ -24,11 +37,10 @@
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue'
-import { useMessage } from 'naive-ui'
+import { NButton, useMessage } from 'naive-ui'
 import { t } from '../composables/i18n'
 import { localizePluginUiUrl } from '../platform'
 import { getPluginExecutionAccess, installDshPlugin, launchDshPluginUi, listDshPlugins, removeDshPlugin, resolveDshPluginUiSession, setDshPluginEnabled, uploadDshPlugin, verifyDshPlugin, type DshPlugin } from '../api/dshPlugins'
-import PluginOverview from './plugins/PluginOverview.vue'
 import PluginCatalog from './plugins/PluginCatalog.vue'
 import PluginInstallDialog from './plugins/PluginInstallDialog.vue'
 import PluginUiDrawer from './plugins/PluginUiDrawer.vue'

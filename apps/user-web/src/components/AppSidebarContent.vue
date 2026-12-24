@@ -45,8 +45,8 @@ defineProps<{ bindings: AppSidebarBindings }>()
       </SessionHistorySidebar>
     </template>
     <template #features>
-      <PluginShortcutNavigation v-if="!bindings.layout.desktop && !bindings.layout.mobile" v-bind="bindings.pluginShortcuts" />
       <WebFeatureNavigation v-if="bindings.showFeatures && !bindings.layout.mobile" v-bind="bindings.features" />
+      <PluginShortcutNavigation v-if="!bindings.layout.desktop && !bindings.layout.mobile" v-bind="bindings.pluginShortcuts" />
     </template>
     <template #account-menu>
       <AccountMenu v-bind="bindings.account" />

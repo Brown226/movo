@@ -39,6 +39,7 @@ from app.services.employee_tenant_identity import employee_tenant_fields
 from app.services.invite_links import request_portal_origin, resolve_portal_base
 from app.services.invite_policy import single_invite_role_ids, validate_invite_placement
 from app.services.invite_acceptances import record_invite_acceptance
+from app.services.invite_security_questions import SecurityQuestionItem, build_security_question_updates
 
 router = APIRouter()
 
@@ -302,6 +303,7 @@ class InviteAcceptPayload(BaseModel):
     email: str = Field(default="", max_length=128)
     loginName: str = Field(default="", max_length=64)
     password: str = Field(min_length=10, max_length=128)
+    securityQuestions: list[SecurityQuestionItem] | None = Field(default=None, min_length=2, max_length=2)
 
 
 @router.get("/departments/tree")
@@ -1018,6 +1020,7 @@ async def accept_invite_link(token: str, payload: InviteAcceptPayload, request: 
 
         if not payload.name.strip():
             raise HTTPException(status_code=400, detail="请填写姓名")
+        security_updates = build_security_question_updates(payload.securityQuestions)
         password_hash, password_salt = hash_password(payload.password)
         if user is None:
             await assert_member_capacity(main_id)
@@ -1048,6 +1051,7 @@ async def accept_invite_link(token: str, payload: InviteAcceptPayload, request: 
                 "login_name": next_login,
                 "password_hash": password_hash,
                 "password_salt": password_salt,
+                **security_updates,
                 "created_at": now,
                 "updated_at": now,
             }
@@ -1068,6 +1072,7 @@ async def accept_invite_link(token: str, payload: InviteAcceptPayload, request: 
                         "login_name": next_login,
                         "password_hash": password_hash,
                         "password_salt": password_salt,
+                        **security_updates,
                         "status": "active",
                         "updated_at": _now(),
                     }

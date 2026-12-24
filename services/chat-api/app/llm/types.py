@@ -14,6 +14,7 @@ class Message(BaseModel):
     name: Optional[str] = None
     tool_calls: Optional[List[Dict[str, Any]]] = None
     tool_call_id: Optional[str] = None
+    reasoning_content: Optional[str] = None
 
     @property
     def type(self) -> str:
@@ -44,3 +45,7 @@ class LLMResponse(BaseModel):
     @property
     def tool_calls(self) -> Optional[List[Dict[str, Any]]]:
         return self.message.tool_calls
+
+    @property
+    def reasoning_content(self) -> str:
+        return self.message.reasoning_content or ""

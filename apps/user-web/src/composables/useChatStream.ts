@@ -267,21 +267,4 @@ export async function fetchChatMessageEvents(
   }
 }
 
-export async function resolvePermission(
-  sessionId: string,
-  requestId: string,
-  decision: 'allow' | 'deny' | 'always_allow',
-  extras: { reason?: string; updated_args?: Record<string, any> } = {},
-): Promise<void> {
-  await fetch('/askai-api/api/chat/permission', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      session_id: sessionId,
-      request_id: requestId,
-      decision,
-      reason: extras.reason || '',
-      updated_args: extras.updated_args || {},
-    }),
-  }).catch(() => { })
-}
+

@@ -215,6 +215,21 @@ def _to_public_option(instance: dict[str, Any], provider: dict[str, Any]) -> dic
     }
 
 
+def _normalize_provider_base_url(base_url: str) -> str:
+    """chat-api resolves base_url itself; host.docker.internal only resolves inside Docker containers."""
+    if not base_url or os.path.exists("/.dockerenv"):
+        return base_url
+    if "host.docker.internal" not in base_url:
+        return base_url
+    from urllib.parse import urlsplit, urlunsplit
+    try:
+        parts = urlsplit(base_url)
+        netloc = parts.netloc.replace("host.docker.internal", "127.0.0.1")
+        return urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment))
+    except ValueError:
+        return base_url
+
+
 def _to_runtime_config(
     instance: dict[str, Any],
     provider: dict[str, Any],
@@ -230,6 +245,7 @@ def _to_runtime_config(
     settings = instance.get("settings")
     if not isinstance(settings, dict):
         settings = provider.get("settings") if isinstance(provider.get("settings"), dict) else {}
+    base_url = _normalize_provider_base_url(str(connection.get("base_url") or provider.get("default_base_url") or "").strip())
     config = {
         "id": str(instance.get("_id") or ""),
         "main_id": str(instance.get("main_id") or ""),
@@ -238,7 +254,7 @@ def _to_runtime_config(
         "provider_name": str(provider.get("name") or ""),
         "provider_code": str(provider.get("code") or ""),
         "model_name": str(instance.get("model_name") or "").strip(),
-        "base_url": str(connection.get("base_url") or provider.get("default_base_url") or "").strip(),
+        "base_url": base_url,
         "api_version": str(connection.get("api_version") or "").strip(),
         "api_key": api_key,
         "status": str(instance.get("status") or ""),

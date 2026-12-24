@@ -87,28 +87,51 @@ export class AskaiModelGatewayAdapter extends LlmAdapter {
       const message = payload?.error?.message ?? `MOVO Model Gateway returned ${response.status}`
       throw new LlmError(message, String(code).toUpperCase(), { status: response.status })
     }
-    let text = ''
-    let textStarted = false
+    let totalText = ''
+    let totalReasoning = ''
+    let current = null // null | { kind: 'text'|'reasoning', index: number, text: string }
     let nextBlockIndex = 0
+    let hasToolCall = false
     let usage
     let finishReason = { kind: 'stop' }
+
+    const closeCurrent = function* () {
+      if (!current) return
+      const block = current.kind === 'reasoning'
+        ? { type: 'reasoning', text: current.text }
+        : { type: 'text', text: current.text }
+      yield { type: 'block-end', index: current.index, block }
+      current = null
+      nextBlockIndex += 1
+    }
+
     for await (const event of readNdjson(response)) {
-      if (event?.type === 'text-delta') {
+      if (event?.type === 'reasoning-delta') {
         const delta = String(event.text ?? '')
         if (!delta) continue
-        if (!textStarted) {
-          textStarted = true
-          yield { type: 'block-start', index: nextBlockIndex, blockType: 'text' }
+        totalReasoning += delta
+        if (!current || current.kind !== 'reasoning') {
+          for (const chunk of closeCurrent()) yield chunk
+          current = { kind: 'reasoning', index: nextBlockIndex, text: '' }
+          yield { type: 'block-start', index: current.index, blockType: 'reasoning' }
         }
-        text += delta
-        yield { type: 'text-delta', index: nextBlockIndex, text: delta }
+        current.text += delta
+        yield { type: 'reasoning-delta', index: current.index, text: delta }
+      } else if (event?.type === 'text-delta') {
+        const delta = String(event.text ?? '')
+        if (!delta) continue
+        totalText += delta
+        if (!current || current.kind !== 'text') {
+          for (const chunk of closeCurrent()) yield chunk
+          current = { kind: 'text', index: nextBlockIndex, text: '' }
+          yield { type: 'block-start', index: current.index, blockType: 'text' }
+        }
+        current.text += delta
+        yield { type: 'text-delta', index: current.index, text: delta }
       } else if (event?.type === 'tool-call') {
         const compatible = compatibleModelToolCall(event)
-        if (textStarted) {
-          yield { type: 'block-end', index: nextBlockIndex, block: { type: 'text', text } }
-          nextBlockIndex += 1
-          textStarted = false
-        }
+        for (const chunk of closeCurrent()) yield chunk
+        hasToolCall = true
         const id = String(compatible.id ?? '')
         const name = String(compatible.name ?? '')
         const args = String(compatible.arguments ?? '{}')
@@ -126,10 +149,10 @@ export class AskaiModelGatewayAdapter extends LlmAdapter {
         throw new LlmError(message, String(code).toUpperCase(), { retryable: Boolean(event.error?.retryable) })
       }
     }
-    if (!text && nextBlockIndex === 0) {
+    if (!totalText && !totalReasoning && nextBlockIndex === 0 && !hasToolCall) {
       throw new LlmError('MOVO Model Gateway returned no text or tool calls', 'EMPTY_MODEL_RESPONSE', { retryable: true })
     }
-    if (textStarted) yield { type: 'block-end', index: nextBlockIndex, block: { type: 'text', text } }
+    for (const chunk of closeCurrent()) yield chunk
     if (usage !== undefined) yield { type: 'usage', usage }
     yield { type: 'finish', reason: finishReason }
   }

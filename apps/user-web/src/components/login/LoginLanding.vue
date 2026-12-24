@@ -2,6 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { loginWithPassword, selectTenantAndLogin, type TenantCandidate, type UserProfile } from '../../api/auth'
 import { t } from '../../composables/i18n'
+import ForgotPasswordDialog from './ForgotPasswordDialog.vue'
+import SelfRegistrationDialog from './SelfRegistrationDialog.vue'
 
 const props = defineProps<{
   suggestedUsername?: string
@@ -21,6 +23,12 @@ const rememberMe = ref(false)
 const errorMessage = ref('')
 const isSubmitting = ref(false)
 const showForgotModal = ref(false)
+const showRegisterModal = ref(false)
+const initialInviteCode = typeof window === 'undefined'
+  ? ''
+  : new URLSearchParams(window.location.search).get('invite_code') || ''
+const successMessage = ref('')
+let successTimer: ReturnType<typeof setTimeout> | null = null
 const challengeToken = ref('')
 const tenantCandidates = ref<TenantCandidate[]>([])
 const selectedMainId = ref('')
@@ -50,6 +58,40 @@ function showError(message: string) {
   toastTimer = setTimeout(() => {
     if (errorMessage.value === message) errorMessage.value = ''
   }, 3500)
+}
+
+function showSuccess(message: string) {
+  successMessage.value = message
+  if (successTimer) clearTimeout(successTimer)
+  successTimer = setTimeout(() => {
+    if (successMessage.value === message) successMessage.value = ''
+  }, 5000)
+}
+
+function handleResetSuccess(loginName: string) {
+  showForgotModal.value = false
+  username.value = loginName
+  password.value = ''
+  rememberMe.value = false
+  challengeToken.value = ''
+  errorMessage.value = ''
+  try { localStorage.removeItem(REMEMBER_KEY) } catch { /* ignore */ }
+  showSuccess('密码重置成功，请使用新密码登录')
+}
+
+function handleRegisterLoginSuccess(payload: { token: string; username: string; profile?: UserProfile }) {
+  showRegisterModal.value = false
+  password.value = ''
+  emit('login-success', payload)
+}
+
+function handleRegistered(payload: { loginName: string; message: string }) {
+  showRegisterModal.value = false
+  username.value = payload.loginName
+  password.value = ''
+  challengeToken.value = ''
+  errorMessage.value = ''
+  showSuccess(payload.message)
 }
 
 function persistRemembered() {
@@ -169,6 +211,21 @@ async function submit() {
           </Transition>
         </Teleport>
 
+        <Teleport to="body">
+          <Transition name="login-toast-fade">
+            <div
+              v-if="successMessage"
+              class="login-toast fixed left-1/2 top-8 z-[120] flex max-w-[92vw] -translate-x-1/2 items-center gap-2.5 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white shadow-2xl backdrop-blur-md"
+              role="status"
+            >
+              <svg class="h-5 w-5 shrink-0 text-white" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+              </svg>
+              <span>{{ successMessage }}</span>
+            </div>
+          </Transition>
+        </Teleport>
+
         <form class="mt-8 space-y-5" @submit.prevent="submit">
           <template v-if="!pendingSelection">
             <div>
@@ -274,7 +331,7 @@ async function submit() {
           <div class="pt-2 text-center">
             <p class="text-sm text-gray-500">
               还没有账号？
-              <button type="button" class="login-link-btn font-medium text-[#0066cc] transition-colors hover:text-[#0052a3]" @click="emit('open-registration')">
+              <button type="button" class="login-link-btn font-medium text-[#0066cc] transition-colors hover:text-[#0052a3]" @click="showRegisterModal = true">
                 联系管理员开通 / 邀请注册
               </button>
             </p>
@@ -283,36 +340,22 @@ async function submit() {
       </div>
     </div>
 
-    <!-- 忘记密码弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="showForgotModal"
-        class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-        @click.self="showForgotModal = false"
-      >
-        <div class="w-full max-w-md rounded-2xl bg-white p-8 shadow-2xl">
-          <div class="mb-6 text-center">
-            <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#0066cc]/10">
-              <svg class="h-8 w-8 text-[#0066cc]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-              </svg>
-            </div>
-            <h2 class="text-2xl font-bold text-gray-900">忘记密码</h2>
-            <p class="mt-1 text-sm text-gray-500">密码重置说明</p>
-          </div>
-          <p class="leading-relaxed text-gray-600">
-            可进行密码重置，如需请联系 <span class="font-semibold text-[#0066cc]">数字化管理科-田科达</span>。
-          </p>
-          <button
-            type="button"
-            class="mt-6 w-full rounded-xl bg-[#0066cc] px-4 py-3 font-medium text-white shadow-md transition-all hover:bg-[#0052a3] active:scale-[0.98]"
-            @click="showForgotModal = false"
-          >
-            知道了
-          </button>
-        </div>
-      </div>
-    </Teleport>
+    <!-- 忘记密码（密保找回）弹窗 -->
+    <ForgotPasswordDialog
+      :open="showForgotModal"
+      :initial-username="username"
+      @close="showForgotModal = false"
+      @reset-success="handleResetSuccess"
+    />
+
+    <!-- 账号注册 / 邀请码注册弹窗 -->
+    <SelfRegistrationDialog
+      :open="showRegisterModal"
+      :initial-invite-code="initialInviteCode"
+      @close="showRegisterModal = false"
+      @login-success="handleRegisterLoginSuccess"
+      @registered="handleRegistered"
+    />
   </div>
 </template>
 

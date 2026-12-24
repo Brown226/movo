@@ -57,6 +57,9 @@ export function createExecutionStoreV3(history?: unknown[]) {
     const payload = { ...(existing?.payload || {}), ...(event.payload || {}) }
     if (event.type === 'item.delta') {
       payload.text = String(existing?.payload?.text || '') + String(event.payload?.text || '')
+    } else if (event.item_kind === 'reasoning' && event.type === 'item.completed') {
+      const fullText = String(event.payload?.text ?? '')
+      payload.text = fullText || String(existing?.payload?.text || '')
     }
     const nextStatus = statusFor(event.type)
     const terminalExisting = existing && ['completed', 'failed', 'cancelled', 'abandoned'].includes(existing.status)

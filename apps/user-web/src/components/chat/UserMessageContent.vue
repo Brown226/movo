@@ -76,7 +76,7 @@ function normalizeUserContent(content: string): string {
     :avatar-url="avatarUrl"
   />
   <div v-else-if="authorLabel" class="mb-1 px-1 text-xs font-medium text-slate-500">{{ authorLabel }}</div>
-  <div class="rounded-2xl rounded-br-sm bg-blue-50 p-4 shadow-sm">
+  <div class="user-bubble bg-[#f1f5f9] px-3.5 py-2.5 text-[15px] leading-6 text-slate-800">
     <div v-if="message.trigger_source === 'scheduled'" class="mb-2 inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-700">
       <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
       {{ t('scheduled.autoSent') }}

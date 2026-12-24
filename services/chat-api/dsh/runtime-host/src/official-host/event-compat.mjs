@@ -20,6 +20,16 @@ export function compatibleSessionEvents(event, commands = new Set()) {
       expanded.push({ type: 'assistant/chunk', data: { ...envelope, chunk: item.chunk } })
       continue
     }
+    if (item?.type === 'reasoning-chunks' && Array.isArray(item.texts)) {
+      for (const text of item.texts) {
+        if (!text) continue
+        expanded.push({
+          type: 'assistant/chunk',
+          data: { ...envelope, chunk: { type: 'reasoning-delta', index: Number(item.index || 0), text } },
+        })
+      }
+      continue
+    }
     if (item?.type !== 'text-chunks' || !Array.isArray(item.texts)) continue
     for (const text of item.texts) {
       expanded.push({

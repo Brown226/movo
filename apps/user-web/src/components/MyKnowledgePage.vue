@@ -1,10 +1,19 @@
 <template>
-  <div class="page-stack knowledge-page">
+  <div class="page-stack knowledge-page resource-page">
     <div class="body">
       <KnowledgeDirectoryTree :model-value="directoryId" :shared-active="view==='shared'" :shared-unread-count="sharedUnreadCount" :items="directories" :root-count="rootCount" @update:model-value="selectDirectory" @select-shared="selectShared" @create="createDirectory" @rename="renameDirectory" @move="showMoveDirectory" @remove="removeDirectory" />
       <main class="content" @dragover.prevent="dragActive=true" @dragleave.self="dragActive=false" @drop.prevent="pageDrop">
+          <header class="resource-header">
+            <div>
+              <h1 class="resource-title">{{ t('resource.knowledge.title') }}</h1>
+              <p class="resource-subtitle">{{ t('resource.knowledge.subtitle') }}</p>
+            </div>
+            <div v-if="view==='mine'" class="resource-header-actions">
+              <n-button type="primary" @click="uploadOpen=true"><template #icon><n-icon><CloudUploadOutline /></n-icon></template>{{ t('knowledge.upload') }}</n-button>
+            </div>
+          </header>
           <div class="breadcrumb">{{ currentBreadcrumb }}</div>
-          <div class="toolbar"><n-input v-model:value="keyword" clearable :placeholder="t('knowledge.search_placeholder')" @keyup.enter="searchResources" @clear="searchResources"/><n-button secondary @click="loadAll"><template #icon><n-icon><RefreshOutline /></n-icon></template>{{ t('knowledge.refresh') }}</n-button><n-button v-if="view==='mine'" type="primary" @click="uploadOpen=true"><template #icon><n-icon><CloudUploadOutline /></n-icon></template>{{ t('knowledge.upload') }}</n-button></div>
+          <div class="toolbar"><n-input v-model:value="keyword" clearable :placeholder="t('knowledge.search_placeholder')" @keyup.enter="searchResources" @clear="searchResources"/><n-button secondary quaternary circle :title="t('knowledge.refresh')" :aria-label="t('knowledge.refresh')" @click="loadAll"><template #icon><n-icon><RefreshOutline /></n-icon></template></n-button></div>
           <div v-if="dragActive&&view==='mine'" class="drop-mask">{{ t('knowledge.drop_here') }}</div>
           <div class="list-scroll">
             <n-spin :show="loading">
@@ -41,7 +50,11 @@
                   </div>
                 </article>
               </div>
-              <div v-else-if="!loading" class="empty-state"><n-empty :description="t(view==='mine'?'knowledge.empty_mine':'knowledge.empty_shared')" /></div>
+              <div v-else-if="!loading" class="empty-state">
+                <div class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6l2 2h8v11H4V7z" /><path d="M4 7V5h6l2 2" /></svg></div>
+                <div class="empty-title">{{ t(view==='mine'?'knowledge.empty_mine':'knowledge.empty_shared') }}</div>
+                <div v-if="view==='mine'" class="empty-desc">{{ t('resource.knowledge.subtitle') }}</div>
+              </div>
             </n-spin>
           </div>
           <div v-if="total>0" class="pagination"><span>{{ t('knowledge.total',{count:total}) }}</span><n-pagination v-model:page="page" v-model:page-size="pageSize" :item-count="total" :page-sizes="[12,24,48]" show-size-picker @update:page="()=>loadResources()" @update:page-size="changePageSize" /></div>
@@ -56,7 +69,7 @@
 <script setup lang="ts">
 import { computed, h, onMounted, ref, watch } from 'vue'
 import productUiExtension from '@movo-product-extension'
-import { NButton, NEmpty, NIcon, NInput, NPagination, NSpin, NTag, useDialog, useMessage } from 'naive-ui'
+import { NButton, NIcon, NInput, NPagination, NSpin, NTag, useDialog, useMessage } from 'naive-ui'
 import CloudUploadOutline from '@vicons/ionicons5/es/CloudUploadOutline'
 import MoveOutline from '@vicons/ionicons5/es/MoveOutline'
 import RefreshOutline from '@vicons/ionicons5/es/RefreshOutline'

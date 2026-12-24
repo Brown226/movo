@@ -41,8 +41,7 @@ function actionLabel() {
     <button
       type="button"
       class="composer-action__button"
-      :class="[running || !disabled ? 'bg-blue-600 shadow-md shadow-blue-200' : 'bg-gray-200',
-        disabled ? 'cursor-not-allowed' : 'hover:bg-blue-700']"
+      :class="disabled ? 'cursor-not-allowed' : ''"
       :disabled="disabled"
       :title="actionLabel()"
       :aria-label="actionLabel()"
@@ -89,7 +88,8 @@ function actionLabel() {
   justify-content: center;
   border-radius: 8px;
   color: white;
-  transition: background-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+  background: var(--app-primary);
+  transition: background-color 150ms ease, transform 120ms ease;
 }
 .composer-action__ring + .composer-action__button { transition: none; }
 .composer-action__button:active:not(:disabled) { transform: scale(0.95); }

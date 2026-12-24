@@ -97,6 +97,14 @@ class DefaultOpenAIClient(BaseLLMClient):
             )
         return result
 
+    @staticmethod
+    def _extract_reasoning(obj: Any) -> str:
+        value = getattr(obj, "reasoning_content", None) or getattr(obj, "reasoning", None)
+        if not isinstance(value, str):
+            extra = getattr(obj, "model_extra", None) or {}
+            value = extra.get("reasoning_content") or extra.get("reasoning")
+        return value if isinstance(value, str) else ""
+
     def _convert_messages(self, messages: List[Message]) -> List[Dict[str, Any]]:
         result = []
         for msg in messages:
@@ -162,7 +170,8 @@ class DefaultOpenAIClient(BaseLLMClient):
         msg = Message(
             role=Role(choice.message.role) if choice.message.role else Role.ASSISTANT,
             content=choice.message.content or "",
-            tool_calls=tool_calls
+            tool_calls=tool_calls,
+            reasoning_content=self._extract_reasoning(choice.message) or None,
         )
         usage = None
         if response.usage:
@@ -218,6 +227,10 @@ class DefaultOpenAIClient(BaseLLMClient):
                 delta = chunk.choices[0].delta
                 if delta.role:
                     role = Role(delta.role)
+                reasoning = self._extract_reasoning(delta)
+                if reasoning:
+                    msg = Message(role=role, content="", reasoning_content=reasoning)
+                    yield LLMResponse(message=msg, raw_response=chunk.model_dump())
                 if delta.content:
                     msg = Message(role=role, content=delta.content)
                     yield LLMResponse(message=msg, raw_response=chunk.model_dump())

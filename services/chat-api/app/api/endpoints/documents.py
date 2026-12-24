@@ -10,7 +10,10 @@ from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.services.documents import document_service
-from app.api.principal import require_end_user_principal
+from app.api.principal import ApiPrincipal, require_end_user_principal
+from app.core.db import get_db
+from app.enterprise_capabilities.artifacts.references import safe_owner_prefix
+from app.services.document_access import assert_object_path_access
 from app.services.local_file_signing import verify_local_file_signature
 from app.services.local_file_secret import resolve_local_file_signing_secret
 
@@ -42,13 +45,16 @@ class ApiResponse(BaseModel):
     response_model=ApiResponse,
     dependencies=[Depends(require_end_user_principal)],
 )
-async def render_document(payload: DocumentRenderRequest) -> ApiResponse:
+async def render_document(
+    payload: DocumentRenderRequest,
+    principal: ApiPrincipal = Depends(require_end_user_principal),
+) -> ApiResponse:
     fmt = payload.format.lower()
     if fmt not in {"pdf", "docx", "md", "markdown"}:
         raise HTTPException(status_code=400, detail="Unsupported document format")
     result = await document_service.render(
         payload.content,
-        user_id=str(payload.user_id),
+        user_id=str(principal.user_id),
         format=fmt,
         filename=payload.filename,
         title=payload.title,
@@ -61,11 +67,14 @@ async def render_document(payload: DocumentRenderRequest) -> ApiResponse:
     response_model=ApiResponse,
     dependencies=[Depends(require_end_user_principal)],
 )
-async def sign_document(payload: DocumentSignRequest) -> ApiResponse:
+async def sign_document(
+    payload: DocumentSignRequest,
+    principal: ApiPrincipal = Depends(require_end_user_principal),
+) -> ApiResponse:
     from app.utils.object_storage import ObjectStorageClient
 
+    object_path = await assert_object_path_access(get_db(), principal=principal, object_path=payload.object_path)
     uploader = ObjectStorageClient()
-    object_path = unquote(payload.object_path)
     signed = uploader.sign_url(object_path, payload.expires)
     return ApiResponse(code=0, message="success", data={"url": signed})
 
@@ -76,12 +85,15 @@ class DocumentFetchRequest(BaseModel):
 
 
 @router.post("/documents/edit-source", dependencies=[Depends(require_end_user_principal)])
-async def document_edit_source(payload: DocumentFetchRequest):
+async def document_edit_source(
+    payload: DocumentFetchRequest,
+    principal: ApiPrincipal = Depends(require_end_user_principal),
+):
     from app.services.document_edit_source import docx_markdown_source
 
     try:
         markdown = await docx_markdown_source(
-            object_path=unquote(payload.object_path), user_id=payload.user_id,
+            object_path=unquote(payload.object_path), user_id=str(principal.user_id), principal=principal,
         )
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
@@ -98,9 +110,11 @@ class PresentationPptxRenderRequest(BaseModel):
 
 
 class SaveBlueprintRequest(BaseModel):
-    user_id: str = Field(..., description="User ID from login")
+    user_id: str = ""
     blueprint_object_path: str = Field(..., description="Original blueprint path to overwrite")
     blueprint: dict = Field(..., description="Updated blueprint JSON")
+    base_sha256: Optional[str] = None
+    save_as_new: bool = False
 
 
 @router.post(
@@ -108,19 +122,68 @@ class SaveBlueprintRequest(BaseModel):
     response_model=ApiResponse,
     dependencies=[Depends(require_end_user_principal)],
 )
-async def save_blueprint(payload: SaveBlueprintRequest) -> ApiResponse:
-    """Save an edited blueprint back to the configured storage backend."""
-    import json
+async def save_blueprint(
+    payload: SaveBlueprintRequest,
+    principal: ApiPrincipal = Depends(require_end_user_principal),
+) -> ApiResponse:
+    """Save an edited blueprint with ownership checks, conflict detection, and version backup."""
+    import hashlib
+    import logging
+    import uuid
     from app.utils.object_storage import ObjectStorageClient
 
+    db = get_db()
     uploader = ObjectStorageClient()
     content = json.dumps(payload.blueprint, ensure_ascii=False, indent=2).encode("utf-8")
-    object_path = payload.blueprint_object_path
+    digest = hashlib.sha256(content).hexdigest()
+
+    if payload.save_as_new:
+        object_path = f"{safe_owner_prefix(str(principal.user_id))}presentation_blueprint_{uuid.uuid4().hex[:8]}.json"
+        uploader.write_bytes(object_path, content, content_type="application/json; charset=utf-8")
+        try:
+            from app.services.document_version_store import record_document_version
+            await record_document_version(
+                db, main_id=str(principal.main_id or ""), user_id=str(principal.user_id),
+                object_path=object_path, content=content.decode("utf-8"),
+                content_type="application/json", label="另存为新版本", source="save-as",
+            )
+        except Exception as exc:
+            logging.getLogger(__name__).warning("blueprint initial version record failed: %s", exc)
+        return ApiResponse(code=0, message="success", data={
+            "object_path": object_path,
+            "url": uploader.sign_url(object_path),
+            "sha256": digest,
+        })
+
+    object_path = await assert_object_path_access(db, principal=principal, object_path=payload.blueprint_object_path, write=True)
+    old_bytes: Optional[bytes] = None
+    try:
+        old_bytes = uploader.read_bytes(object_path)
+    except Exception:
+        old_bytes = None
+
+    if payload.base_sha256 and old_bytes is not None:
+        current_sha = hashlib.sha256(old_bytes).hexdigest()
+        if current_sha != payload.base_sha256:
+            raise HTTPException(status_code=409, detail="version_conflict")
+
+    if old_bytes:
+        try:
+            from app.services.document_version_store import record_document_version
+            await record_document_version(
+                db, main_id=str(principal.main_id or ""), user_id=str(principal.user_id),
+                object_path=object_path, content=old_bytes.decode("utf-8", errors="ignore"),
+                content_type="application/json", label="编辑前自动备份", source="auto-save",
+            )
+        except Exception as exc:
+            logging.getLogger(__name__).warning("blueprint version backup failed: %s", exc)
+
     uploader.write_bytes(object_path, content, content_type="application/json; charset=utf-8")
     signed_url = uploader.sign_url(object_path)
     return ApiResponse(code=0, message="success", data={
         "object_path": object_path,
         "url": signed_url,
+        "sha256": digest,
     })
 
 
@@ -129,10 +192,16 @@ async def save_blueprint(payload: SaveBlueprintRequest) -> ApiResponse:
     response_model=ApiResponse,
     dependencies=[Depends(require_end_user_principal)],
 )
-async def render_presentation_pptx(payload: PresentationPptxRenderRequest) -> ApiResponse:
+async def render_presentation_pptx(
+    payload: PresentationPptxRenderRequest,
+    principal: ApiPrincipal = Depends(require_end_user_principal),
+) -> ApiResponse:
+    blueprint_path = await assert_object_path_access(
+        get_db(), principal=principal, object_path=payload.blueprint_object_path,
+    )
     result = await document_service.render_presentation_pptx(
-        user_id=str(payload.user_id),
-        blueprint_object_path=str(payload.blueprint_object_path or ""),
+        user_id=str(principal.user_id),
+        blueprint_object_path=blueprint_path,
         filename=payload.filename,
         title=payload.title,
     )
@@ -253,13 +322,19 @@ async def refresh_markdown_urls(payload: DocumentRefreshMarkdownRequest):
     "/documents/fetch",
     dependencies=[Depends(require_end_user_principal)],
 )
-async def fetch_document(payload: DocumentFetchRequest):
+async def fetch_document(
+    payload: DocumentFetchRequest,
+    principal: ApiPrincipal = Depends(require_end_user_principal),
+):
     from app.utils.object_storage import ObjectStorageClient
 
+    object_path = await assert_object_path_access(get_db(), principal=principal, object_path=payload.object_path)
     uploader = ObjectStorageClient()
-    object_path = unquote(payload.object_path)
     content_type = uploader.guess_content_type(object_path)
-    content_bytes = uploader.read_bytes(object_path)
+    try:
+        content_bytes = uploader.read_bytes(object_path)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="File not found") from exc
     is_markdown_doc = object_path.lower().endswith(".md") or "markdown" in content_type.lower()
     is_text_doc = content_type.lower().startswith("text/")
 

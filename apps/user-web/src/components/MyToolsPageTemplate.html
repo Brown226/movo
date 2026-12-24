@@ -1,17 +1,21 @@
-  <div class="tools-page">
+  <div class="tools-page resource-page">
     <template v-if="!editorVisible">
-      <div class="metrics-row">
-        <n-card v-for="item in metricCards" :key="item.key" class="metric-card" :bordered="false" size="small">
-          <div class="metric-main">
-            <span class="metric-icon" :class="`metric-icon-${item.key}`" v-html="item.icon"></span>
-            <div class="metric-body">
-              <div class="metric-label">{{ item.label }}</div>
-              <div class="metric-value">{{ item.value }}</div>
-            </div>
-          </div>
-          <div class="metric-note">{{ item.note }}</div>
-        </n-card>
-      </div>
+      <header class="resource-header">
+        <div>
+          <h1 class="resource-title">{{ t('resource.tools.title') }}</h1>
+          <p class="resource-subtitle">{{ t('resource.tools.subtitle') }}</p>
+        </div>
+        <div class="resource-header-actions">
+          <n-button secondary @click="openCreate('mcp')">
+            <template #icon><n-icon><BuildOutline /></n-icon></template>
+            {{ t('legacy.add_mcp_service') }}
+          </n-button>
+          <n-button type="primary" @click="openCreate('http')">
+            <template #icon><n-icon><AddOutline /></n-icon></template>
+            {{ t('legacy.add_http_tool') }}
+          </n-button>
+        </div>
+      </header>
 
       <n-card class="list-card shell-card" :bordered="false" size="large">
         <div class="list-filter-row">
@@ -22,17 +26,8 @@
               <n-select v-model:value="filters.status" clearable :options="statusOptions" :placeholder="t('legacy.status_62e951a')" style="width: 140px" />
             </n-space>
             <n-space :size="10" class="filter-right">
-              <n-button secondary @click="loadRows">
+              <n-button quaternary circle :title="t('legacy.refresh')" :aria-label="t('legacy.refresh')" @click="loadRows">
                 <template #icon><n-icon><RefreshOutline /></n-icon></template>
-                {{ t('legacy.refresh') }}
-              </n-button>
-              <n-button @click="openCreate('mcp')">
-                <template #icon><n-icon><BuildOutline /></n-icon></template>
-                {{ t('legacy.add_mcp_service') }}
-              </n-button>
-              <n-button type="primary" strong @click="openCreate('http')">
-                <template #icon><n-icon><AddOutline /></n-icon></template>
-                {{ t('legacy.add_http_tool') }}
               </n-button>
             </n-space>
           </div>
@@ -40,67 +35,58 @@
 
         <div class="list-body">
           <n-spin :show="loading">
-            <div v-if="filteredRows.length" class="tool-grid">
-              <button v-for="row in filteredRows" :key="row.id" class="tool-card" type="button" @click="openEdit(row)">
-                <div class="card-head">
-                  <div class="card-tags">
-                    <n-tag :type="row.type === 'mcp' ? 'info' : 'success'" size="small" :bordered="false">
-                      {{ row.type === 'mcp' ? t('legacy.mcp_service') : t('legacy.http_tool') }}
-                    </n-tag>
-                    <n-tag :type="row.status === 'active' ? 'success' : 'default'" size="small" :bordered="false">
-                      {{ row.status === 'active' ? t('legacy.enabled') : t('additional.disabled') }}
-                    </n-tag>
-                    <n-tag
-                      :type="row.lastTestStatus === 'passed' ? 'success' : row.lastTestStatus === 'failed' ? 'error' : 'default'"
-                      size="small"
-                      :bordered="false"
-                    >
-                      {{ row.lastTestStatus === 'passed' ? t('legacy.passed') : row.lastTestStatus === 'failed' ? t('legacy.test_failed') : t('legacy.untested') }}
-                    </n-tag>
+            <div v-if="filteredRows.length" class="resource-list">
+              <article
+                v-for="row in filteredRows"
+                :key="row.id"
+                class="resource-row"
+                :class="{ 'is-disabled': row.status !== 'active' }"
+                role="button"
+                tabindex="0"
+                @click="openEdit(row)"
+                @keydown.enter.prevent="openEdit(row)"
+              >
+                <div class="resource-row-icon" aria-hidden="true">
+                  <svg v-if="row.type === 'mcp'" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2" /><rect x="3" y="14" width="18" height="6" rx="2" /><path d="M7 7h.01M7 17h.01" /></svg>
+                  <svg v-else viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.8 2.8-2.4-2.4 2.2-3.4z" /></svg>
+                </div>
+                <div class="resource-row-main">
+                  <div class="resource-row-title">
+                    <span class="truncate">{{ row.name || t('legacy.unnamed_tool') }}</span>
+                    <span class="resource-row-kind">{{ row.type === 'mcp' ? t('legacy.mcp_service') : t('legacy.http_tool') }}</span>
                   </div>
-              </div>
-                <div class="card-title">{{ row.name || t('legacy.unnamed_tool') }}</div>
-                <div class="card-desc">{{ row.description || t('legacy.no_tool_description') }}</div>
-                <div class="tag-row">
-                  <n-tag v-for="tag in row.tags" :key="tag" size="small" :bordered="false" class="tool-tag">{{ tag }}</n-tag>
-                  <span v-if="!row.tags.length" class="no-tag">{{ t('legacy.no_tags') }}</span>
+                  <div class="resource-row-desc">{{ row.description || t('legacy.no_tool_description') }}</div>
                 </div>
-                <div class="card-footrow">
-                  <span class="card-footnote">{{ formatUpdatedTime(row) }}</span>
-                  <n-space :size="8" align="center" @click.stop>
-                    <span class="status-switch-label">{{ row.status === 'active' ? t('additional.enable') : t('legacy.disabled_be70be5') }}</span>
-                    <n-switch
-                      :value="row.status === 'active'"
-                      size="small"
-                      @update:value="(value: boolean) => toggleStatus(row, value)"
-                    />
-                    <n-button class="delete-btn" size="small" tertiary type="error" @click.stop="askDelete(row)">
-                      <template #icon><n-icon><TrashOutline /></n-icon></template>
-                      {{ t('additional.delete') }}
+                <div class="resource-row-meta">
+                  <span class="resource-row-kind" :class="{ 'is-error': row.lastTestStatus === 'failed', 'is-ok': row.lastTestStatus === 'passed' }">
+                    {{ row.lastTestStatus === 'passed' ? t('legacy.passed') : row.lastTestStatus === 'failed' ? t('legacy.test_failed') : t('legacy.untested') }}
+                  </span>
+                  <span class="resource-row-time">{{ formatUpdatedTime(row) }}</span>
+                </div>
+                <div class="resource-row-actions" @click.stop>
+                  <n-switch
+                    :value="row.status === 'active'"
+                    size="small"
+                    :aria-label="row.status === 'active' ? t('additional.enable') : t('legacy.disabled_be70be5')"
+                    @update:value="(value: boolean) => toggleStatus(row, value)"
+                  />
+                  <n-dropdown trigger="click" placement="bottom-end" :options="toolMenu()" @select="(key: string) => onToolMenu(key, row)">
+                    <n-button size="small" quaternary circle class="resource-more-btn" :title="t('resource.more')" :aria-label="t('resource.more')">
+                      <n-icon><EllipsisHorizontal /></n-icon>
                     </n-button>
-                  </n-space>
+                  </n-dropdown>
                 </div>
-              </button>
+              </article>
             </div>
 
             <div v-else class="empty-shell">
-              <div class="empty-visual">
-                <span>API</span>
-                <span>MCP</span>
-                <span>HTTP</span>
+              <div class="empty-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.8 2.8-2.4-2.4 2.2-3.4z" />
+                </svg>
               </div>
               <div class="empty-title">{{ t('legacy.no_tools_configured') }}</div>
               <div class="empty-desc">{{ t('legacy.connect_your_first_http_tool_or_mcp_service_it') }}</div>
-              <n-space justify="center">
-                <n-button type="primary" @click="openCreate('http')">
-                  <template #icon><n-icon><AddOutline /></n-icon></template>
-                  {{ t('legacy.add_http_tool') }}
-                </n-button>
-                <n-button @click="openCreate('mcp')">
-                  <template #icon><n-icon><BuildOutline /></n-icon></template>
-                  {{ t('legacy.add_mcp_service') }}
-                </n-button>
-              </n-space>
             </div>
           </n-spin>
         </div>

@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import { useMessage } from 'naive-ui'
 import AssistantMarkdownTree from './AssistantMarkdownTree'
-import { copyTextToClipboard } from '../../utils/copyTextToClipboard'
-import { t } from '../../composables/i18n'
 
 const props = withDefaults(defineProps<{ content: string; streaming?: boolean; compact?: boolean; fileReferences?: boolean; artifactPaths?: Record<string, string> }>(), {
   compact: true,
@@ -14,8 +11,6 @@ const emit = defineEmits<{
   (event: 'image-preview', payload: { src: string; alt: string }): void
   (event: 'open-citation', reference: string): void
 }>()
-
-const message = useMessage()
 
 function fileReference(target: EventTarget | null): HTMLElement | null {
   return target instanceof Element ? target.closest<HTMLElement>('[data-workspace-file]') : null
@@ -36,26 +31,6 @@ async function handleClick(event: Event) {
   if (event.target instanceof HTMLImageElement) {
     event.preventDefault()
     emit('image-preview', { src: event.target.currentSrc || event.target.src, alt: event.target.alt })
-    return
-  }
-  const copyButton = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('.assistant-code-copy') : null
-  if (copyButton) {
-    const code = copyButton.closest('.assistant-code-block')?.querySelector('code')?.textContent
-    if (code == null) return
-    try {
-      await copyTextToClipboard(code)
-      copyButton.dataset.copied = 'true'
-      copyButton.setAttribute('aria-label', t('legacy.copied'))
-      copyButton.title = t('legacy.copied')
-      window.setTimeout(() => {
-        copyButton.removeAttribute('data-copied')
-        copyButton.setAttribute('aria-label', t('chat.copy_code'))
-        copyButton.title = t('chat.copy_code')
-      }, 1800)
-    } catch {
-      copyButton.title = t('chat.code_copy_failed')
-      message.error(t('chat.code_copy_failed'))
-    }
     return
   }
   const reference = fileReference(event.target)
@@ -132,9 +107,10 @@ function openFileByKeyboard(event: KeyboardEvent) {
 }
 
 .assistant-markdown :deep(.assistant-code-language) { color: var(--assistant-code-label); font: 600 11px/1.3 ui-sans-serif, system-ui, sans-serif; letter-spacing: .07em; }
-.assistant-markdown :deep(.assistant-code-copy) {
-  width: 32px;
-  height: 32px;
+.assistant-markdown :deep(.assistant-code-actions) { display: inline-flex; align-items: center; gap: 2px; }
+.assistant-markdown :deep(.assistant-code-btn) {
+  width: 30px;
+  height: 30px;
   border: 0;
   border-radius: 7px;
   background: transparent;
@@ -145,13 +121,15 @@ function openFileByKeyboard(event: KeyboardEvent) {
   cursor: pointer;
   transition: background-color .15s ease, color .15s ease;
 }
-.assistant-markdown :deep(.assistant-code-copy:hover),
-.assistant-markdown :deep(.assistant-code-copy[data-copied="true"]) { background: var(--assistant-copy-hover); color: var(--assistant-code-text); }
-.assistant-markdown :deep(.assistant-code-copy:focus-visible) { outline: 2px solid #3b82f6; outline-offset: 1px; }
-.assistant-markdown :deep(.assistant-code-copy svg) { width: 16px; height: 16px; }
+.assistant-markdown :deep(.assistant-code-btn:hover),
+.assistant-markdown :deep(.assistant-code-wrap[data-active="true"]),
+.assistant-markdown :deep(.assistant-code-btn[data-copied="true"]) { background: var(--assistant-copy-hover); color: var(--assistant-code-text); }
+.assistant-markdown :deep(.assistant-code-btn:focus-visible) { outline: 2px solid #3b82f6; outline-offset: 1px; }
+.assistant-markdown :deep(.assistant-code-btn svg) { width: 16px; height: 16px; }
 .assistant-markdown :deep(.assistant-code-check-icon) { display: none; }
 .assistant-markdown :deep(.assistant-code-copy[data-copied="true"] .assistant-code-copy-icon) { display: none; }
 .assistant-markdown :deep(.assistant-code-copy[data-copied="true"] .assistant-code-check-icon) { display: block; }
+.assistant-markdown :deep(.assistant-code-block.is-wrapped .assistant-code-content) { white-space: pre-wrap; overflow-wrap: anywhere; }
 .assistant-markdown :deep(.assistant-code-scroll) { background: var(--assistant-code-bg); overflow-x: auto; }
 .assistant-markdown :deep(.assistant-code-content) {
   margin: 0;
@@ -178,7 +156,50 @@ function openFileByKeyboard(event: KeyboardEvent) {
 .assistant-markdown :deep(img:focus-visible) { outline: 2px solid #3b82f6; outline-offset: 3px; }
 .assistant-markdown :deep(hr) { border-color: var(--assistant-rule); }
 .assistant-markdown :deep(blockquote) { margin: 1em 0; padding: .35em 1em; border-left: 3px solid var(--assistant-quote-border); background: var(--assistant-quote-bg); color: inherit; }
-.assistant-markdown :deep(.assistant-table-scroll) { max-width: 100%; margin: 1.1em 0; overflow-x: auto; border: 1px solid var(--assistant-rule); border-radius: 10px; }
+.assistant-markdown :deep(.assistant-table-block) { margin: 1.1em 0; }
+.assistant-markdown :deep(.assistant-table-toolbar) { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-bottom: 6px; }
+.assistant-markdown :deep(.assistant-table-btn) {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px;
+  border: 1px solid transparent; border-radius: 6px; background: transparent;
+  color: var(--assistant-code-label); font: 500 12px/1 ui-sans-serif, system-ui, sans-serif;
+  cursor: pointer; transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+.assistant-markdown :deep(.assistant-table-btn:hover),
+.assistant-markdown :deep(.assistant-table-btn[data-copied="true"]) { background: var(--assistant-copy-hover); color: var(--assistant-code-text); border-color: var(--assistant-code-border); }
+.assistant-markdown :deep(.assistant-table-btn:focus-visible) { outline: 2px solid #3b82f6; outline-offset: 1px; }
+.assistant-markdown :deep(.assistant-table-btn svg) { width: 14px; height: 14px; }
+.assistant-markdown :deep(.assistant-table-scroll) { max-width: 100%; margin: 0; overflow-x: auto; border: 1px solid var(--assistant-rule); border-radius: 10px; }
+
+.assistant-markdown :deep(li.task-list-item) { list-style: none; margin-left: -1.35em; }
+.assistant-markdown :deep(.task-list-checkbox) { width: 15px; height: 15px; margin: 0 .5em 0 0; vertical-align: -2px; accent-color: #2563eb; cursor: default; }
+
+.assistant-markdown :deep(.assistant-math-block) { margin: .9em 0; overflow-x: auto; overflow-y: hidden; padding: .15em 0; }
+.assistant-markdown :deep(.assistant-math-body .katex-display) { margin: .35em 0; }
+.assistant-markdown :deep(.katex) { font-size: 1.06em; color: inherit; }
+
+.assistant-markdown :deep(mark) { background: #fef08a; color: inherit; padding: 0 .22em; border-radius: 3px; }
+.assistant-markdown :deep(kbd) { border: 1px solid var(--assistant-code-border); border-bottom-width: 2px; border-radius: 5px; padding: .05em .4em; background: var(--assistant-code-header-bg); font: .85em/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.assistant-markdown :deep(u) { text-underline-offset: 3px; }
+
+.assistant-markdown :deep(.assistant-alert) { margin: 1em 0; padding: .7em 1em .75em; border-radius: 8px; border-left-width: 4px; background: var(--assistant-quote-bg); }
+.assistant-markdown :deep(.assistant-alert-title) { display: flex; align-items: center; gap: 6px; font-size: .88em; font-weight: 650; line-height: 1.4; margin-bottom: .3em; }
+.assistant-markdown :deep(.assistant-alert-title svg) { width: 16px; height: 16px; flex-shrink: 0; }
+.assistant-markdown :deep(.assistant-alert p) { margin: .25em 0; }
+.assistant-markdown :deep(.assistant-alert p:first-of-type) { margin-top: 0; }
+.assistant-markdown :deep(.assistant-alert p:last-child) { margin-bottom: 0; }
+.assistant-markdown :deep(.assistant-alert-note) { border-left-color: #3b82f6; background: #eff6ff; }
+.assistant-markdown :deep(.assistant-alert-note .assistant-alert-title) { color: #1d4ed8; }
+.assistant-markdown :deep(.assistant-alert-tip) { border-left-color: #10b981; background: #ecfdf5; }
+.assistant-markdown :deep(.assistant-alert-tip .assistant-alert-title) { color: #047857; }
+.assistant-markdown :deep(.assistant-alert-important) { border-left-color: #8b5cf6; background: #f5f3ff; }
+.assistant-markdown :deep(.assistant-alert-important .assistant-alert-title) { color: #6d28d9; }
+.assistant-markdown :deep(.assistant-alert-warning) { border-left-color: #f59e0b; background: #fffbeb; }
+.assistant-markdown :deep(.assistant-alert-warning .assistant-alert-title) { color: #b45309; }
+.assistant-markdown :deep(.assistant-alert-caution) { border-left-color: #ef4444; background: #fef2f2; }
+.assistant-markdown :deep(.assistant-alert-caution .assistant-alert-title) { color: #b91c1c; }
+
+.assistant-markdown :deep(.assistant-image-fallback) { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px dashed var(--assistant-code-border); border-radius: 8px; color: var(--assistant-code-label); font-size: 12.5px; background: var(--assistant-code-bg); }
+.assistant-markdown :deep(.assistant-inline-link) { color: #1d5fb8; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .assistant-markdown :deep(.assistant-table-scroll:focus-visible) { outline: 2px solid #3b82f6; outline-offset: 2px; }
 .assistant-markdown :deep(table) { width: 100%; min-width: max-content; margin: 0; border-collapse: collapse; font-size: .92em; line-height: 1.55; }
 .assistant-markdown :deep(th), .assistant-markdown :deep(td) { padding: .6em .85em; border-bottom: 1px solid var(--assistant-rule); border-right: 1px solid var(--assistant-rule); text-align: left; vertical-align: top; }
@@ -239,6 +260,19 @@ function openFileByKeyboard(event: KeyboardEvent) {
 :global(html.theme-dark .assistant-markdown .assistant-inline-code){ border-color:#334155; background:#172033; color:#cbd5e1; }
 :global(html.theme-dark .assistant-markdown .assistant-file-reference){ border-color:#294c78; background:#102542; color:#8ec5ff; }
 :global(html.theme-dark .assistant-markdown .assistant-file-reference:hover){ border-color:#3b6fa8; background:#143052; color:#bfdbfe; }
+:global(html.theme-dark .assistant-markdown .assistant-inline-link){ color:#9dc8ff; }
+:global(html.theme-dark .assistant-markdown mark){ background:#854d0e; color:#fef9c3; }
+:global(html.theme-dark .assistant-markdown .assistant-alert-note){ background:#13294b; }
+:global(html.theme-dark .assistant-markdown .assistant-alert-note .assistant-alert-title){ color:#93c5fd; }
+:global(html.theme-dark .assistant-markdown .assistant-alert-tip){ background:#102e26; }
+:global(html.theme-dark .assistant-markdown .assistant-alert-tip .assistant-alert-title){ color:#6ee7b7; }
+:global(html.theme-dark .assistant-markdown .assistant-alert-important){ background:#241b40; }
+:global(html.theme-dark .assistant-markdown .assistant-alert-important .assistant-alert-title){ color:#c4b5fd; }
+:global(html.theme-dark .assistant-markdown .assistant-alert-warning){ background:#2e2512; }
+:global(html.theme-dark .assistant-markdown .assistant-alert-warning .assistant-alert-title){ color:#fcd34d; }
+:global(html.theme-dark .assistant-markdown .assistant-alert-caution){ background:#331b1e; }
+:global(html.theme-dark .assistant-markdown .assistant-alert-caution .assistant-alert-title){ color:#fca5a5; }
+:global(html.theme-dark .assistant-markdown .katex-error){ color:#fca5a5; }
 :global(html.theme-dark .assistant-markdown tbody tr:nth-child(even)){ background:#182235; }
 :global(html.theme-dark .assistant-markdown li::marker){ color:#9fb0c8; }
 
@@ -268,6 +302,8 @@ function openFileByKeyboard(event: KeyboardEvent) {
 .assistant-markdown-compact :deep(.assistant-markdown-tree > h2) { font-size: 1.26em; }
 .assistant-markdown-compact :deep(.assistant-markdown-tree > h3),
 .assistant-markdown-compact :deep(.assistant-markdown-tree > h4) { font-size: 1.12em; }
+.assistant-markdown-compact :deep(.assistant-markdown-tree > h5),
+.assistant-markdown-compact :deep(.assistant-markdown-tree > h6) { margin-top: 1.3em; margin-bottom: .5em; font-size: 1em; font-weight: 650; }
 .assistant-markdown-compact :deep(.assistant-markdown-tree > ul),
 .assistant-markdown-compact :deep(.assistant-markdown-tree > ol) { margin-top: .7em; margin-bottom: .7em; padding-left: 1.65em; }
 .assistant-markdown-compact :deep(li) { margin-top: .3em; margin-bottom: .3em; padding-left: .15em; }

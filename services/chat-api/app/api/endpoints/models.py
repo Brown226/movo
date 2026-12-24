@@ -18,6 +18,7 @@ from app.llm.configured_models import (
 )
 from app.services.image_generation import generate_image_asset
 from app.services.model_vision_probe import probe_model_vision
+from app.services.model_e2e_test import run_dsh_e2e_model_test
 from app.llm.types import Message, Role
 from app.api.principal import ApiPrincipal, require_api_principal
 from .reasoning_preferences import router as preferences_router
@@ -32,6 +33,20 @@ class ModelTestPayload(BaseModel):
     preview: dict | None = None
     prompt: str = Field(default="Reply in one sentence to test the current model connection.", max_length=500)
     main_id: str = Field(default="default")
+
+
+@router.post("/models/{model_id}/test-dsh")
+async def model_test_dsh(
+    model_id: str,
+    payload: Optional[ModelTestPayload] = None,
+    principal: ApiPrincipal = Depends(require_api_principal),
+) -> dict[str, Any]:
+    """End-to-end model test through the real DSH Runtime Host callback chain."""
+    raw_main = str((payload.main_id if payload else "") or "").strip()
+    main_id = "" if raw_main in {"", "default"} else raw_main
+    prompt = (payload.prompt if payload else "")[:200]
+    result = await run_dsh_e2e_model_test(model_id, main_id=main_id, prompt=prompt)
+    return {"code": 0, "message": "success", "data": result}
 
 
 class ImageModelTestPayload(BaseModel):

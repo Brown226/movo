@@ -23,14 +23,13 @@ import { imageEditingContext, type ImageEditingContext } from './chat/imageEditi
 import type { DocumentInfo, PendingDocument } from './chat/types'
 import { useDocumentEditors } from './chat/useDocumentEditors'
 import { useChatFilePreview } from './chat/useChatFilePreview'
-import { useAgentPresentation } from './chat/useAgentPresentation'
 import { useAuthoritativeMessages } from './chat/useAuthoritativeMessages'
 import PromptGuidePanel from './chat/PromptGuidePanel.vue'
 import { usePromptGuide } from './chat/usePromptGuide'
 import PresentationEditor from './PresentationEditor.vue'
 import EvidenceDrawer from './execution/EvidenceDrawer.vue'
 import KnowledgeSourceViewer from './execution/KnowledgeSourceViewer.vue'
-import { resolvePermission } from '../composables/useChatStream'
+import { decideToolApproval } from '../api/toolApprovals'
 import { useDshToolApprovals } from '../composables/useDshToolApprovals'
 import { useUserQuestions } from '../composables/useUserQuestions'
 import { t, useLocale } from '../composables/i18n'
@@ -118,6 +117,7 @@ const props = defineProps<{
   desktopCodeReviewChanges?: DshTaskChangeSet | null
   desktopCodeFilePath?: string
   agentPolicy?: AgentPolicySnapshot
+  userName?: string
 }>()
 
 const { locale } = useLocale()
@@ -321,10 +321,14 @@ function isAssistantGenerating(idx: number, msg: Message): boolean {
   return !!isLoading.value && msg.role === 'assistant' && idx === displayMessages.value.length - 1
 }
 
-function onPermissionResolve(msg: Message, requestId: string, decision: 'allow' | 'deny' | 'always_allow') {
-  const sid = msg._backendSid
-  if (!sid) return
-  resolvePermission(sid, requestId, decision)
+async function onPermissionResolve(msg: Message, requestId: string, decision: 'allow' | 'deny' | 'always_allow') {
+  if (!props.authToken || !requestId) return
+  try {
+    await decideToolApproval(requestId, decision === 'deny' ? 'rejected' : 'approved', props.authToken, decision === 'always_allow' ? 'session' : 'once')
+    await approvalControl.refresh()
+  } catch (err) {
+    console.warn('tool approval decision failed', err)
+  }
 }
 
 const approvalControl = useDshToolApprovals({
@@ -366,11 +370,12 @@ function closeImagePreview() {
   imagePreviewSrc.value = ''
 }
 
-const { welcomeTitle } = useAgentPresentation({
-  token: () => isNewSessionView.value ? props.authToken : undefined,
-  tenantId: () => props.mainId,
-  sessionId: () => props.sessionId,
-  locale,
+const welcomeTitle = computed(() => {
+  const name = String(props.userName || '').trim()
+  if (locale.value === 'en') {
+    return name ? `${name}, how can I help?` : 'How can I help?'
+  }
+  return name ? `${name}，我可以帮助你做什么？` : '我可以帮助你做什么？'
 })
 
 useChatWindowLifecycle({
@@ -454,7 +459,7 @@ useChatWindowLifecycle({
 
             <div 
               v-else
-              class="flex flex-col text-sm md:text-base space-y-6 p-4 md:p-6 ps-12 max-w-4xl mx-auto w-full"
+              class="flex flex-col space-y-5 px-4 py-6 md:px-8 max-w-[760px] mx-auto w-full"
               :class="stickyState === 'LOCKED' ? 'pb-[85vh]' : 'pb-6'"
               @wheel.passive="markUserScrollIntent"
               @touchstart.passive="markUserScrollIntent"
@@ -472,11 +477,11 @@ useChatWindowLifecycle({
             :style="msg.role === 'assistant' ? assistantTurnStyle(msg) : undefined"
           >
           <!-- Message Bubble Container -->
-          <div 
-            class="relative max-w-[85%] rounded-2xl bg-transparent transition-all duration-200"
+          <div
+            class="relative bg-transparent transition-all duration-150"
             :class="msg.role === 'assistant'
-              ? 'py-4 text-gray-900'
-              : isOwnMessage(msg) ? 'p-4 text-slate-800' : 'text-slate-800'"
+              ? 'w-full py-1 text-slate-800'
+              : isOwnMessage(msg) ? 'max-w-[80%] text-slate-800' : 'max-w-[85%] text-slate-800'"
           >
             <AssistantMessageBody
               v-if="msg.role === 'assistant'"

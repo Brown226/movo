@@ -28,12 +28,14 @@
         "test:desktop-native": "esbuild tests/desktop-native-automation.test.ts --bundle --platform=node --format=esm --define:import.meta.env='{}' --outfile=/tmp/movo-desktop-native-test.mjs && node /tmp/movo-desktop-native-test.mjs",
         "test:client-uuid": "esbuild tests/client-uuid.test.ts --bundle --platform=node --format=esm --outfile=/tmp/movo-client-uuid-test.mjs && node /tmp/movo-client-uuid-test.mjs",
         "test:clipboard": "esbuild tests/copy-text-to-clipboard.test.ts --bundle --platform=node --format=esm --outfile=/tmp/movo-copy-text-test.mjs && node /tmp/movo-copy-text-test.mjs",
-        "test:composer-attachments": "esbuild tests/composer-file-drop.test.ts --bundle --platform=node --format=esm --outfile=/tmp/movo-composer-file-drop.mjs && node /tmp/movo-composer-file-drop.mjs && esbuild tests/code-attachment-send.test.ts --bundle --platform=node --format=esm --define:import.meta.env='{}' --outfile=/tmp/movo-code-attachment-send.mjs && node /tmp/movo-code-attachment-send.mjs",
+"test:composer-attachments": "esbuild tests/composer-file-drop.test.ts --bundle --platform=node --format=esm --outfile=/tmp/movo-composer-file-drop.mjs && node /tmp/movo-composer-file-drop.mjs && esbuild tests/code-attachment-send.test.ts --bundle --platform=node --format=esm --define:import.meta.env='{}' --outfile=/tmp/movo-code-attachment-send.mjs && node /tmp/movo-code-attachment-send.mjs",
+        "test:markdown-extras": "esbuild tests/markdown-extras.test.ts --bundle --platform=node --format=esm --packages=external --outfile=.tmp-markdown-extras-test.mjs && node .tmp-markdown-extras-test.mjs && node -e \"require('node:fs').rmSync('.tmp-markdown-extras-test.mjs', { force: true })\"",
         "test:composer-focus": "esbuild tests/composer-focus-policy.test.ts --bundle --platform=node --format=esm --outfile=.tmp-composer-focus-test.mjs && node .tmp-composer-focus-test.mjs && node -e \"require('node:fs').rmSync('.tmp-composer-focus-test.mjs', { force: true })\"",
         "test:entry-visibility": "esbuild tests/entry-visibility.test.ts --bundle --platform=node --format=esm --alias:@movo-product-extension=./tests/fixtures/entry-visibility-extension.ts --outfile=/tmp/movo-entry-visibility-test.mjs && node /tmp/movo-entry-visibility-test.mjs",
         "test:scheduled-task-time": "TZ=Asia/Shanghai esbuild tests/scheduled-task-time.test.ts --bundle --platform=node --format=esm --outfile=/tmp/movo-scheduled-task-time-test.mjs && TZ=Asia/Shanghai node /tmp/movo-scheduled-task-time-test.mjs",
         "test:knowledge-source": "esbuild tests/knowledge-source-selection.test.ts --bundle --platform=node --format=esm --outfile=/tmp/movo-knowledge-source-selection-test.mjs && node /tmp/movo-knowledge-source-selection-test.mjs && esbuild tests/evidence-citations.test.ts --bundle --platform=node --format=esm --outfile=/tmp/movo-evidence-citations-test.mjs && node /tmp/movo-evidence-citations-test.mjs",
         "test:inline-diagrams": "esbuild tests/inline-diagrams.test.ts --bundle --platform=node --format=esm --outfile=/tmp/movo-inline-diagrams-test.mjs && node /tmp/movo-inline-diagrams-test.mjs",
+        "test:security-questions": "esbuild tests/security-questions-form.test.ts --bundle --platform=node --format=esm --outfile=/tmp/movo-security-questions-test.mjs && node /tmp/movo-security-questions-test.mjs",
         "preview": "vite preview"
     },
     "dependencies": {
@@ -51,6 +53,7 @@
         "echarts": "6.1.0",
         "fabric": "^6.9.1",
         "highlight.js": "^11.11.1",
+        "katex": "^0.16.47",
         "markdown-it": "^14.3.3",
         "mermaid": "11.17.2",
         "naive-ui": "^2.44.1",

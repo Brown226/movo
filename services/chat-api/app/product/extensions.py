@@ -51,6 +51,7 @@ class ProductExtension:
     def capability_payload(self) -> dict[str, object]:
         merged = dict(COMMUNITY_FEATURES)
         merged.update({str(key): bool(value) for key, value in self.features.items()})
+        merged["selfRegistration"] = is_self_registration_enabled()
         return {
             "edition": self.edition,
             "extensionId": self.extension_id,
@@ -60,6 +61,20 @@ class ProductExtension:
 
 class ProductExtensionFactory(Protocol):
     def __call__(self) -> ProductExtension: ...
+
+
+def is_self_registration_enabled() -> bool:
+    from app.core.config import get_settings
+
+    override = get_settings().SELF_REGISTRATION_ENABLED
+    if override is not None:
+        return bool(override)
+    module_name = os.getenv("MOVO_PRODUCT_EXTENSION_MODULE", "").strip()
+    if not module_name:
+        return bool(COMMUNITY_FEATURES["selfRegistration"])
+    ext = get_product_extension()
+    merged = {**COMMUNITY_FEATURES, **{str(k): bool(v) for k, v in ext.features.items()}}
+    return bool(merged["selfRegistration"])
 
 
 def community_extension() -> ProductExtension:

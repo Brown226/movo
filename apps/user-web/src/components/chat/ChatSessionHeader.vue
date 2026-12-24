@@ -1,6 +1,6 @@
 <template>
-  <header class="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-gray-200 bg-white px-4">
-    <span class="min-w-0 flex-1 truncate text-[13px] font-semibold text-slate-700" :title="headerTitle">{{ headerTitle }}</span>
+  <header class="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-gray-100 bg-white px-5 py-2.5">
+    <span class="min-w-0 flex-1 truncate text-sm font-semibold text-slate-800" :title="headerTitle">{{ headerTitle }}</span>
     <div class="flex shrink-0 items-center gap-1">
       <span :ref="mountInspectorAnchor" class="flex empty:hidden" />
       <ConversationPluginViews v-if="detail && viewerMode === 'owner' && sessionId && (!detail?.execution_location || detail.execution_location === 'server')" :session-id="sessionId" :user-id="userId" :main-id="mainId" />

@@ -15,6 +15,14 @@ image.
   each keeps their own model, tools, and permissions. Thanks to @vinvcn
   for contributing this feature.
 
+- Add self-service account registration and password recovery backed by two
+  security questions. New members can register directly after choosing their
+  department, or with an invitation code, existing members can set or rotate
+  their questions from their profile,
+  and a forgotten password can be reset from the sign-in page by answering the
+  questions. Answers are stored as PBKDF2 hashes, five failed attempts lock
+  recovery for 10 minutes, and a successful reset revokes active sessions.
+
 ## v0.1.15 - 2026-09-16
 
 ### Added
