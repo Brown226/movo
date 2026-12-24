@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
-  NCard, NButton, NButtonGroup, NSelect, NDatePicker, NSwitch, NSpin, NTable, NTag, NEmpty, NPagination, useMessage,
+  NCard, NButton, NButtonGroup, NSelect, NDatePicker, NSwitch, NSpin, NTable, NTag, NEmpty, NPagination, NTabs, NTabPane, useMessage,
 } from 'naive-ui';
 import { fetchPortalCategories } from '@/api/appPortal';
 import {
@@ -30,6 +30,7 @@ const customRange = ref<[number, number] | null>(null);
 const categoryId = ref('');
 const openMode = ref<AnalyticsOpenModeFilter>('all');
 const autoRefresh = ref(true);
+const activeTab = ref<'overview' | 'apps' | 'users' | 'health'>('overview');
 
 const categories = ref<{ id: string; name: string }[]>([]);
 const categoryOptions = computed(() => [
@@ -277,143 +278,159 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <n-spin :show="loadingOverview">
-      <div class="kpi-grid">
-        <div v-for="card in kpiCards" :key="card.key" class="kpi-card">
-          <div class="kpi-label">{{ card.label }}</div>
-          <div class="kpi-value" :class="card.cls">{{ card.value }}</div>
-          <div v-if="card.sub" class="kpi-sub" :title="card.sub">{{ card.sub }}</div>
-        </div>
-      </div>
+    <n-tabs v-model:value="activeTab" type="line" class="analytics-tabs">
+      <!-- 总览 -->
+      <n-tab-pane name="overview" :tab="t('portalAnalytics.tabOverview')">
+        <n-spin :show="loadingOverview">
+          <div class="kpi-grid">
+            <div v-for="card in kpiCards" :key="card.key" class="kpi-card">
+              <div class="kpi-label">{{ card.label }}</div>
+              <div class="kpi-value" :class="card.cls">{{ card.value }}</div>
+              <div v-if="card.sub" class="kpi-sub" :title="card.sub">{{ card.sub }}</div>
+            </div>
+          </div>
 
-      <div class="panel-grid section-block">
-        <n-card size="small" :title="t('portalAnalytics.trendTitle')" class="panel-card">
-          <TrendLineChart v-if="overview" :points="overview.trend" />
-        </n-card>
-        <n-card size="small" :title="t('portalAnalytics.hourlyTitle')" class="panel-card">
-          <HourlyBarChart v-if="overview" :items="overview.hourly" />
-        </n-card>
-      </div>
+          <div class="panel-grid section-block">
+            <n-card size="small" :title="t('portalAnalytics.trendTitle')" class="panel-card">
+              <TrendLineChart v-if="overview" :points="overview.trend" />
+            </n-card>
+            <n-card size="small" :title="t('portalAnalytics.hourlyTitle')" class="panel-card">
+              <HourlyBarChart v-if="overview" :items="overview.hourly" />
+            </n-card>
+          </div>
+        </n-spin>
+      </n-tab-pane>
 
-      <div class="panel-grid section-block">
-        <n-card size="small" :title="t('portalAnalytics.deptTitle')" class="panel-card">
-          <HorizontalBars
-            :items="(overview?.departments || []).map(d => ({ label: d.deptName, opens: d.opens, users: d.users }))"
-          />
+      <!-- 应用使用明细 -->
+      <n-tab-pane name="apps" :tab="t('portalAnalytics.tabApps')">
+        <n-card size="small" :title="t('portalAnalytics.tableTitle')" class="panel-card">
+          <template #header-extra>
+            <span class="table-tip">{{ t('portalAnalytics.clickRowTip') }}</span>
+          </template>
+          <div class="table-toolbar">
+            <input
+              v-model="tableKeyword" type="text" class="table-search"
+              :placeholder="t('portalAnalytics.tableKeywordPlaceholder')"
+            />
+          </div>
+          <n-spin :show="loadingTable">
+            <div class="table-scroll">
+              <n-table size="small" :single-line="false">
+                <thead>
+                  <tr>
+                    <th>{{ t('portalAnalytics.colApp') }}</th>
+                    <th>{{ t('portalAnalytics.colCategory') }}</th>
+                    <th>{{ t('portalAnalytics.colStatus') }}</th>
+                    <th>{{ t('portalAnalytics.colOpenMode') }}</th>
+                    <th class="sortable-th" @click="toggleSort('opens')">{{ t('portalAnalytics.colOpens') }}{{ sortMark('opens') }}</th>
+                    <th class="sortable-th" @click="toggleSort('users')">{{ t('portalAnalytics.colUsers') }}{{ sortMark('users') }}</th>
+                    <th>{{ t('portalAnalytics.colAvgOpens') }}</th>
+                    <th class="sortable-th" @click="toggleSort('avgDuration')">{{ t('portalAnalytics.colAvgDuration') }}{{ sortMark('avgDuration') }}</th>
+                    <th class="sortable-th" @click="toggleSort('share')">{{ t('portalAnalytics.colShare') }}{{ sortMark('share') }}</th>
+                    <th>{{ t('portalAnalytics.colChange') }}</th>
+                    <th>{{ t('portalAnalytics.colLastUsed') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="row in (table?.items || [])" :key="row.appId"
+                    class="clickable-row" @click="openDetail(row.appId)"
+                  >
+                    <td class="app-name-cell font-strong" :title="row.name">{{ row.name }}</td>
+                    <td>{{ row.categoryName || '—' }}</td>
+                    <td><n-tag size="tiny" :type="statusTagType(row.status)" :bordered="false">{{ statusLabel(row.status) }}</n-tag></td>
+                    <td>{{ row.openMode === 'window' ? t('portalAnalytics.modeWindow') : t('portalAnalytics.modeIframe') }}</td>
+                    <td class="font-strong">{{ row.opens }}</td>
+                    <td>{{ row.users }}</td>
+                    <td>{{ row.avgOpensPerUser }}</td>
+                    <td>{{ row.openMode === 'window' && !row.avgDurationSeconds ? '—' : formatDuration(row.avgDurationSeconds) }}</td>
+                    <td>
+                      <div class="share-cell">
+                        <div class="share-track"><div class="share-fill" :style="{ width: `${row.sharePct}%` }" /></div>
+                        <span class="share-text">{{ row.sharePct }}%</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span v-if="row.changePct !== null" :class="row.changePct > 0 ? 'change-up' : row.changePct < 0 ? 'change-down' : ''">{{ formatChangePct(row.changePct) }}</span>
+                      <span v-else class="text-muted">{{ row.opens > 0 && row.prevOpens === 0 ? t('portalAnalytics.newTag') : '—' }}</span>
+                    </td>
+                    <td class="nowrap text-muted">{{ formatDateTime(row.lastUsedAt) }}</td>
+                  </tr>
+                </tbody>
+              </n-table>
+            </div>
+            <n-empty v-if="!loadingTable && !table?.items.length" :description="t('portalAnalytics.noData')" class="empty-block" />
+            <div class="pagination-row">
+              <n-pagination
+                v-model:page="page" :page-size="pageSize" :item-count="table?.total || 0"
+                :page-sizes="[10, 20, 50]" size="small" show-size-picker
+                @update:page-size="(s) => { pageSize = s; page = 1; }"
+              />
+            </div>
+          </n-spin>
         </n-card>
-        <n-card size="small" :title="t('portalAnalytics.recentTitle')" class="panel-card">
-          <div class="recent-scroll table-scroll">
-            <n-table size="small" :bordered="false">
+      </n-tab-pane>
+
+      <!-- 部门与用户 -->
+      <n-tab-pane name="users" :tab="t('portalAnalytics.tabUsers')">
+        <n-spin :show="loadingOverview">
+          <div class="panel-grid">
+            <n-card size="small" :title="t('portalAnalytics.deptTitle')" class="panel-card">
+              <HorizontalBars
+                :items="(overview?.departments || []).map(d => ({ label: d.deptName, opens: d.opens, users: d.users }))"
+              />
+            </n-card>
+            <n-card size="small" :title="t('portalAnalytics.recentTitle')" class="panel-card">
+              <div class="recent-scroll table-scroll">
+                <n-table size="small" :bordered="false">
+                  <thead>
+                    <tr><th>{{ t('portalAnalytics.colUser') }}</th><th>{{ t('portalAnalytics.colApp') }}</th><th>{{ t('portalAnalytics.colType') }}</th><th>{{ t('portalAnalytics.colTime') }}</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="r in (overview?.recent || [])" :key="r.id">
+                      <td class="nowrap">{{ r.userName }}</td>
+                      <td class="cell-ellipsis" :title="r.appName">{{ r.appName }}</td>
+                      <td><n-tag size="tiny" :bordered="false">{{ r.openMode === 'window' ? t('portalAnalytics.modeWindow') : t('portalAnalytics.modeIframe') }}</n-tag></td>
+                      <td class="nowrap text-muted">{{ formatDateTime(r.startedAt) }}</td>
+                    </tr>
+                  </tbody>
+                </n-table>
+              </div>
+            </n-card>
+          </div>
+        </n-spin>
+
+        <n-card size="small" :title="t('portalAnalytics.topUsersTitle')" class="panel-card section-block">
+          <div class="table-scroll">
+            <n-table size="small" :single-line="false">
               <thead>
-                <tr><th>{{ t('portalAnalytics.colUser') }}</th><th>{{ t('portalAnalytics.colApp') }}</th><th>{{ t('portalAnalytics.colType') }}</th><th>{{ t('portalAnalytics.colTime') }}</th></tr>
+                <tr><th class="idx-col">#</th><th>{{ t('portalAnalytics.colUser') }}</th><th>{{ t('portalAnalytics.colDept') }}</th><th>{{ t('portalAnalytics.colOpens') }}</th><th>{{ t('portalAnalytics.colTotalDuration') }}</th></tr>
               </thead>
               <tbody>
-                <tr v-for="r in (overview?.recent || [])" :key="r.id">
-                  <td class="nowrap">{{ r.userName }}</td>
-                  <td class="cell-ellipsis" :title="r.appName">{{ r.appName }}</td>
-                  <td><n-tag size="tiny" :bordered="false">{{ r.openMode === 'window' ? t('portalAnalytics.modeWindow') : t('portalAnalytics.modeIframe') }}</n-tag></td>
-                  <td class="nowrap text-muted">{{ formatDateTime(r.startedAt) }}</td>
+                <tr v-for="(u, idx) in (overview?.topUsers || [])" :key="u.userId || idx">
+                  <td>{{ idx + 1 }}</td>
+                  <td>{{ u.userName }}</td>
+                  <td>{{ u.deptName || '—' }}</td>
+                  <td>{{ u.opens }}</td>
+                  <td>{{ formatDuration(u.durationSeconds) }}</td>
                 </tr>
               </tbody>
             </n-table>
           </div>
+          <n-empty v-if="!(overview?.topUsers || []).length" size="small" :description="t('portalAnalytics.noData')" class="empty-block" />
         </n-card>
-      </div>
-    </n-spin>
+      </n-tab-pane>
 
-    <n-card size="small" :title="t('portalAnalytics.tableTitle')" class="panel-card section-block">
-      <template #header-extra>
-        <span class="table-tip">{{ t('portalAnalytics.clickRowTip') }}</span>
-      </template>
-      <div class="table-toolbar">
-        <input
-          v-model="tableKeyword" type="text" class="table-search"
-          :placeholder="t('portalAnalytics.tableKeywordPlaceholder')"
-        />
-      </div>
-      <n-spin :show="loadingTable">
-        <div class="table-scroll">
-          <n-table size="small" :single-line="false">
-            <thead>
-              <tr>
-                <th>{{ t('portalAnalytics.colApp') }}</th>
-                <th>{{ t('portalAnalytics.colCategory') }}</th>
-                <th>{{ t('portalAnalytics.colStatus') }}</th>
-                <th>{{ t('portalAnalytics.colOpenMode') }}</th>
-                <th class="sortable-th" @click="toggleSort('opens')">{{ t('portalAnalytics.colOpens') }}{{ sortMark('opens') }}</th>
-                <th class="sortable-th" @click="toggleSort('users')">{{ t('portalAnalytics.colUsers') }}{{ sortMark('users') }}</th>
-                <th>{{ t('portalAnalytics.colAvgOpens') }}</th>
-                <th class="sortable-th" @click="toggleSort('avgDuration')">{{ t('portalAnalytics.colAvgDuration') }}{{ sortMark('avgDuration') }}</th>
-                <th class="sortable-th" @click="toggleSort('share')">{{ t('portalAnalytics.colShare') }}{{ sortMark('share') }}</th>
-                <th>{{ t('portalAnalytics.colChange') }}</th>
-                <th>{{ t('portalAnalytics.colLastUsed') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="row in (table?.items || [])" :key="row.appId"
-                class="clickable-row" @click="openDetail(row.appId)"
-              >
-                <td class="app-name-cell font-strong" :title="row.name">{{ row.name }}</td>
-                <td>{{ row.categoryName || '—' }}</td>
-                <td><n-tag size="tiny" :type="statusTagType(row.status)" :bordered="false">{{ statusLabel(row.status) }}</n-tag></td>
-                <td>{{ row.openMode === 'window' ? t('portalAnalytics.modeWindow') : t('portalAnalytics.modeIframe') }}</td>
-                <td class="font-strong">{{ row.opens }}</td>
-                <td>{{ row.users }}</td>
-                <td>{{ row.avgOpensPerUser }}</td>
-                <td>{{ row.openMode === 'window' && !row.avgDurationSeconds ? '—' : formatDuration(row.avgDurationSeconds) }}</td>
-                <td>
-                  <div class="share-cell">
-                    <div class="share-track"><div class="share-fill" :style="{ width: `${row.sharePct}%` }" /></div>
-                    <span class="share-text">{{ row.sharePct }}%</span>
-                  </div>
-                </td>
-                <td>
-                  <span v-if="row.changePct !== null" :class="row.changePct > 0 ? 'change-up' : row.changePct < 0 ? 'change-down' : ''">{{ formatChangePct(row.changePct) }}</span>
-                  <span v-else class="text-muted">{{ row.opens > 0 && row.prevOpens === 0 ? t('portalAnalytics.newTag') : '—' }}</span>
-                </td>
-                <td class="nowrap text-muted">{{ formatDateTime(row.lastUsedAt) }}</td>
-              </tr>
-            </tbody>
-          </n-table>
-        </div>
-        <n-empty v-if="!loadingTable && !table?.items.length" :description="t('portalAnalytics.noData')" class="empty-block" />
-        <div class="pagination-row">
-          <n-pagination
-            v-model:page="page" :page-size="pageSize" :item-count="table?.total || 0"
-            :page-sizes="[10, 20, 50]" size="small" show-size-picker
-            @update:page-size="(s) => { pageSize = s; page = 1; }"
+      <!-- 运维健康 -->
+      <n-tab-pane name="health" :tab="t('portalAnalytics.tabHealth')">
+        <div class="section-block">
+          <h2 class="section-title">{{ t('portalAnalytics.healthTitle') }}</h2>
+          <AnalyticsHealthPanel
+            :health="overview?.health || { zeroClickApps: [], loadErrors: [], jumpOutTop: [] }"
           />
         </div>
-      </n-spin>
-    </n-card>
-
-    <n-card size="small" :title="t('portalAnalytics.topUsersTitle')" class="panel-card section-block">
-      <div class="table-scroll">
-        <n-table size="small" :single-line="false">
-          <thead>
-            <tr><th class="idx-col">#</th><th>{{ t('portalAnalytics.colUser') }}</th><th>{{ t('portalAnalytics.colDept') }}</th><th>{{ t('portalAnalytics.colOpens') }}</th><th>{{ t('portalAnalytics.colTotalDuration') }}</th></tr>
-          </thead>
-          <tbody>
-            <tr v-for="(u, idx) in (overview?.topUsers || [])" :key="u.userId || idx">
-              <td>{{ idx + 1 }}</td>
-              <td>{{ u.userName }}</td>
-              <td>{{ u.deptName || '—' }}</td>
-              <td>{{ u.opens }}</td>
-              <td>{{ formatDuration(u.durationSeconds) }}</td>
-            </tr>
-          </tbody>
-        </n-table>
-      </div>
-      <n-empty v-if="!(overview?.topUsers || []).length" size="small" :description="t('portalAnalytics.noData')" class="empty-block" />
-    </n-card>
-
-    <div class="section-block">
-      <h2 class="section-title">{{ t('portalAnalytics.healthTitle') }}</h2>
-      <AnalyticsHealthPanel
-        :health="overview?.health || { zeroClickApps: [], loadErrors: [], jumpOutTop: [] }"
-      />
-    </div>
+      </n-tab-pane>
+    </n-tabs>
 
     <AnalyticsAppDetailDrawer
       v-model:show="drawerShow" :loading="drawerLoading" :detail="drawerDetail"
@@ -422,8 +439,22 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.analytics-page { display: flex; flex-direction: column; gap: 14px; }
+.analytics-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: calc(100vh - 92px);
+  min-height: 0;
+  padding: 12px 16px 16px;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
 .analytics-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.analytics-tabs :deep(.n-tabs-nav) { margin-bottom: 6px; }
+.analytics-tabs :deep(.n-tabs-tab) { font-size: 14px; font-weight: 600; }
+.analytics-tabs :deep(.n-tabs-pane-wrapper) { overflow: visible; }
+.analytics-tabs :deep(.n-tab-pane) { display: flex; flex-direction: column; gap: 14px; }
+.analytics-tabs :deep(.n-tab-pane > .n-spin-container > .n-spin-content) { display: flex; flex-direction: column; gap: 14px; }
 .head-copy { min-width: 240px; }
 .page-title { margin: 0; font-size: 20px; font-weight: 700; color: #0f172a; }
 .page-subtitle { margin: 5px 0 0; font-size: 12px; color: #64748b; line-height: 1.5; }

@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import {
   NButton,
+  NButtonGroup,
   NCard,
   NCheckbox,
   NDrawer,
@@ -19,6 +20,7 @@ import {
   NTag,
   NEmpty,
   NSpin,
+  NTable,
   useMessage,
 } from 'naive-ui';
 import {
@@ -705,16 +707,25 @@ onMounted(loadAll);
   display: flex;
   flex-direction: column;
   gap: 16px;
+  height: calc(100vh - 92px);
+  min-height: 0;
+  padding: 12px;
+  box-sizing: border-box;
+  overflow-y: auto;
 }
 
 .metrics-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
+  flex-shrink: 0;
 }
 
 .metric-card {
-  border-radius: 14px;
+  border-radius: 12px;
+  border: 1px solid #e6ebf5;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(29, 54, 110, 0.04);
 }
 
 .metric-main {
@@ -759,6 +770,9 @@ onMounted(loadAll);
 .category-panel,
 .apps-panel {
   border-radius: 14px;
+  border: 1px solid #e6ebf5;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(16, 38, 84, 0.05);
 }
 
 .panel-header,

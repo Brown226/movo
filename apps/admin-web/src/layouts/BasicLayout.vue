@@ -11,8 +11,8 @@
       style="backdrop-filter: blur(16px);"
     >
       <div class="brand-block" :class="{ compact: collapsed }">
-        <img class="brand-logo" :src="movoLogo" alt="华数智能平台" />
-        <span v-if="!collapsed" class="brand-name">华数智能平台</span>
+        <img class="brand-logo" :src="movoLogo" :alt="brandName" />
+        <span v-if="!collapsed" class="brand-name">{{ brandName }}</span>
       </div>
       <n-menu
         :collapsed="collapsed"
@@ -148,6 +148,7 @@ import { useMenuOptions } from '@/composables/useMenuOptions';
 import { useAuthStore } from '@/stores/auth';
 import movoLogo from '@/assets/images/movo-logo.png';
 import { resolveAdminAssetUrlWithVersion } from '@/composables/adminAsset';
+import { getAdminBranding } from '@/api/branding';
 import { isLocale, useLocale, t, translateSourceText } from '@/composables/i18n';
 import { adminLanguageChangedMessages, adminLanguageNames } from '@/locales/adminRegionOptions';
 import { displayAdminName, isMobileLike } from '@/composables/privacy';
@@ -157,6 +158,8 @@ const router = useRouter();
 const route = useRoute();
 const message = useMessage();
 const authStore = useAuthStore();
+const DEFAULT_BRAND_NAME = '华数智能平台';
+const brandName = ref(DEFAULT_BRAND_NAME);
 const collapsed = ref(false);
 const dynamicRouteTitle = ref('');
 const dynamicRouteTag = ref('');
@@ -182,7 +185,7 @@ const currentRouteTitle = computed(() => {
   if (typeof metaTitle === 'string' && metaTitle) {
     return translateSourceText(metaTitle);
   }
-  return routeTitleMap.get(route.path) ? translateSourceText(routeTitleMap.get(route.path)!) : '华数智能平台';
+  return routeTitleMap.get(route.path) ? translateSourceText(routeTitleMap.get(route.path)!) : brandName.value;
 });
 const isToolEditPage = computed(() => route.path === '/tools/new' || route.name === 'ToolEdit');
 const isSkillConfigPage = computed(() => route.name === 'SkillConfig');
@@ -271,6 +274,14 @@ watch(
 
 onMounted(() => {
   window.addEventListener('askai-admin-title-change', handleRouteTitleChange);
+  void getAdminBranding()
+    .then((branding) => {
+      const next = typeof branding?.brandName === 'string' ? branding.brandName.trim() : '';
+      if (next) brandName.value = next;
+    })
+    .catch(() => {
+      // keep the default brand when the branding endpoint is unavailable
+    });
 });
 
 onUnmounted(() => {

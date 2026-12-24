@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { NTreeSelect } from 'naive-ui';
 import { fetchDepartmentTree, type DepartmentNode } from '@/api/directory';
 import { listPositionRoles, type PositionRole } from '@/api/positionRoles';
 import type { VisibilityScope } from '@/api/appPortal';

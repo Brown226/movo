@@ -68,4 +68,8 @@ export const portalAnalyticsMessages = {
   'portalAnalytics.recent20': { 'zh-CN': '最近使用记录', 'en-US': 'Recent Usage Records' },
   'portalAnalytics.clickRowTip': { 'zh-CN': '点击应用行可查看该应用下钻分析', 'en-US': 'Click a row to drill down into an app' },
   'portalAnalytics.loadFailed': { 'zh-CN': '加载应用分析数据失败', 'en-US': 'Failed to load app analytics' },
+  'portalAnalytics.tabOverview': { 'zh-CN': '总览', 'en-US': 'Overview' },
+  'portalAnalytics.tabApps': { 'zh-CN': '应用明细', 'en-US': 'App Breakdown' },
+  'portalAnalytics.tabUsers': { 'zh-CN': '部门与用户', 'en-US': 'Departments & Users' },
+  'portalAnalytics.tabHealth': { 'zh-CN': '运维健康', 'en-US': 'Health' },
 } as const;
