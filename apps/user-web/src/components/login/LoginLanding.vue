@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { loginWithPassword, selectTenantAndLogin, type TenantCandidate, type UserProfile } from '../../api/auth'
+import { getProductCapabilities } from '../../api/product'
 import { t } from '../../composables/i18n'
 import ForgotPasswordDialog from './ForgotPasswordDialog.vue'
 import SelfRegistrationDialog from './SelfRegistrationDialog.vue'
@@ -27,6 +28,7 @@ const showRegisterModal = ref(false)
 const initialInviteCode = typeof window === 'undefined'
   ? ''
   : new URLSearchParams(window.location.search).get('invite_code') || ''
+const registrationMode = ref<'self' | 'invite' | undefined>(undefined)
 const successMessage = ref('')
 let successTimer: ReturnType<typeof setTimeout> | null = null
 const challengeToken = ref('')
@@ -50,6 +52,13 @@ onMounted(() => {
   } catch {
     // ignore malformed local cache
   }
+  void getProductCapabilities()
+    .then(payload => {
+      if (payload.registrationMode === 'self' || payload.registrationMode === 'invite') {
+        registrationMode.value = payload.registrationMode
+      }
+    })
+    .catch(() => {})
 })
 
 function showError(message: string) {
@@ -332,7 +341,7 @@ async function submit() {
             <p class="text-sm text-gray-500">
               还没有账号？
               <button type="button" class="login-link-btn font-medium text-[#0066cc] transition-colors hover:text-[#0052a3]" @click="showRegisterModal = true">
-                联系管理员开通 / 邀请注册
+                {{ registrationMode === 'invite' ? '邀请码注册' : registrationMode === 'self' ? '立即注册账号' : '联系管理员开通 / 注册' }}
               </button>
             </p>
           </div>
@@ -352,6 +361,7 @@ async function submit() {
     <SelfRegistrationDialog
       :open="showRegisterModal"
       :initial-invite-code="initialInviteCode"
+      :registration-mode="registrationMode"
       @close="showRegisterModal = false"
       @login-success="handleRegisterLoginSuccess"
       @registered="handleRegistered"

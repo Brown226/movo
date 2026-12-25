@@ -15,6 +15,7 @@ import { wikiMessages } from './modules/wiki';
 import { connectorMessages } from './modules/connectors';
 import { portalAppMessages } from './modules/portalApps';
 import { adminLoginMessages } from './modules/adminLogin';
+import { registrationModeMessages } from './modules/registrationMode';
 import { portalAnalyticsMessages } from './modules/portalAnalytics';
 import { modelE2eTestMessages } from './modules/modelE2eTest';
 import { capabilityAnalyticsMessages } from './modules/capabilityAnalytics';
@@ -26,6 +27,7 @@ export type LabelMap = Record<Locale, string>;
 
 export const messages = {
   ...adminLoginMessages,
+  ...registrationModeMessages,
   ...modelE2eTestMessages,
   ...portalAnalyticsMessages,
   'enterprise.versions': { 'zh-CN': '版本历史', 'en-US': 'Version history' },

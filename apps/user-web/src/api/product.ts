@@ -8,6 +8,7 @@ export interface ProductCapabilitiesPayload {
   features: Record<string, boolean>
   brandName?: string
   rootDepartmentName?: string
+  registrationMode?: 'self' | 'invite'
 }
 
 export async function getProductCapabilities(): Promise<ProductCapabilitiesPayload> {

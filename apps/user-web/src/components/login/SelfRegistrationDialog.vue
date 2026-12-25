@@ -15,6 +15,7 @@ import SecurityQuestionsFields from './SecurityQuestionsFields.vue'
 const props = defineProps<{
   open: boolean
   initialInviteCode?: string
+  registrationMode?: 'self' | 'invite'
 }>()
 
 const emit = defineEmits<{
@@ -52,7 +53,7 @@ watch(
       submitStage.value = ''
       return
     }
-    mode.value = props.initialInviteCode ? 'invite' : 'self'
+    mode.value = props.registrationMode || (props.initialInviteCode ? 'invite' : 'self')
     name.value = ''
     loginName.value = ''
     email.value = ''
@@ -268,7 +269,7 @@ async function submit() {
         </div>
 
         <!-- 模式切换 Tab -->
-        <div class="mt-5 px-7">
+        <div v-if="!registrationMode" class="mt-5 px-7">
           <div class="flex rounded-xl bg-slate-100 p-1 text-sm font-medium">
             <button
               type="button"

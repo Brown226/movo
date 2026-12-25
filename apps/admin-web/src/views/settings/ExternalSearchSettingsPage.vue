@@ -3,6 +3,15 @@
     <aside class="settings-nav" aria-label="settings sections">
       <button
         class="settings-nav-item"
+        :class="{ active: activeSection === 'registration' }"
+        type="button"
+        @click="switchSection('registration')"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="nav-icon"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+        <span>{{ t('registration.mode.title') }}</span>
+      </button>
+      <button
+        class="settings-nav-item"
         :class="{ active: !$slots.default && activeSection === 'general' }"
         type="button"
         @click="switchSection('general')"
@@ -109,6 +118,30 @@
         <slot name="actions" />
       </div>
       <div class="general-settings-content"><slot /></div>
+    </main>
+    <main v-else-if="activeSection === 'registration'" class="settings-main">
+      <div class="settings-header">
+        <div>
+          <div class="settings-title">{{ t('registration.mode.title') }}</div>
+          <div class="settings-subtitle">{{ t('registration.mode.subtitle') }}</div>
+        </div>
+      </div>
+      <div class="general-settings-content">
+        <div class="registration-mode-grid">
+          <button
+            v-for="option in registrationModeOptions"
+            :key="option.value"
+            type="button"
+            class="registration-mode-card"
+            :class="{ active: registrationMode === option.value }"
+            :disabled="registrationSaving"
+            @click="saveRegistrationMode(option.value)"
+          >
+            <span class="registration-mode-title">{{ t(option.label) }}</span>
+            <span class="registration-mode-hint">{{ t(option.hint) }}</span>
+          </button>
+        </div>
+      </div>
     </main>
     <main v-else-if="activeSection === 'general'" class="settings-main">
       <div class="settings-header">
@@ -712,6 +745,7 @@ import { adminLanguageNames, adminTimezoneOptions } from '@/locales/adminRegionO
 import { localizedServerText } from '@/utils/serverText';
 import { useTheme } from '@/composables/theme';
 import { getAdminTimezone, getBrowserTimezone, setAdminTimezone } from '@/composables/adminTimezone';
+import { getRegistrationMode, updateRegistrationMode, type RegistrationMode } from '@/api/registration';
 import SearchProviderGuide from '@/components/search-provider/SearchProviderGuide.vue';
 import ModelCapabilitySelect from '@/components/models/ModelCapabilitySelect.vue';
 import EmbeddingDimensionField from '@/components/settings/EmbeddingDimensionField.vue';
@@ -744,13 +778,14 @@ import {
 import adminProductUiExtension from '@movo-admin-product-extension';
 
 const message = useMessage();
-type SettingsSection = 'general' | 'shortcuts' | 'presentation' | 'external-search' | 'page-collection' | 'knowledge' | 'topic-admission' | 'sandbox';
+type SettingsSection = 'general' | 'registration' | 'shortcuts' | 'presentation' | 'external-search' | 'page-collection' | 'knowledge' | 'topic-admission' | 'sandbox';
 type ShortcutView = 'schemes' | 'default';
 
 const route = useRoute();
 const router = useRouter();
 const sectionRouteMap: Record<SettingsSection, string> = {
   general: '/settings',
+  registration: '/settings/registration',
   shortcuts: '/settings/shortcuts',
   presentation: '/settings/presentation',
   'external-search': '/settings/external-search',
@@ -760,6 +795,32 @@ const sectionRouteMap: Record<SettingsSection, string> = {
   sandbox: '/settings/sandbox',
 };
 const activeSection = ref<SettingsSection>('general');
+const registrationMode = ref<RegistrationMode>('self');
+const registrationSaving = ref(false);
+const registrationModeOptions: Array<{ value: RegistrationMode; label: string; hint: string }> = [
+  { value: 'self', label: 'registration.mode.self', hint: 'registration.mode.self_hint' },
+  { value: 'invite', label: 'registration.mode.invite', hint: 'registration.mode.invite_hint' },
+];
+watch(
+  () => activeSection.value,
+  (section) => {
+    if (section !== 'registration') return;
+    void getRegistrationMode().then(mode => { registrationMode.value = mode; }).catch(() => {});
+  },
+  { immediate: true },
+);
+async function saveRegistrationMode(mode: RegistrationMode) {
+  if (registrationSaving.value || mode === registrationMode.value) return;
+  registrationSaving.value = true;
+  try {
+    registrationMode.value = await updateRegistrationMode(mode);
+    message.success(t('registration.mode.saved'));
+  } catch {
+    message.error(t('registration.mode.failed'));
+  } finally {
+    registrationSaving.value = false;
+  }
+}
 const hasShortcutSchemes = Boolean(adminProductUiExtension.shortcutSettingsExtension);
 const shortcutView = ref<ShortcutView>(hasShortcutSchemes ? 'schemes' : 'default');
 const shortcutSettingsRef = ref<InstanceType<typeof ShortcutSettingsPanel> | null>(null);
@@ -788,6 +849,7 @@ function warnBeforeUnload(event: BeforeUnloadEvent) {
 }
 
 function sectionFromPath(path: string): SettingsSection {
+  if (path.includes('/settings/registration')) return 'registration';
   if (path.includes('/settings/sandbox')) return 'sandbox';
   if (path.includes('/settings/topic-admission')) return 'topic-admission';
   if (path.includes('/settings/shortcuts')) return 'shortcuts';
@@ -1709,6 +1771,57 @@ html.dark .sample-snippet {
 
 .last-error {
   margin-top: 16px;
+}
+
+.registration-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+.registration-mode-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid #e5e9f1;
+  border-radius: 12px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.registration-mode-card:hover {
+  border-color: #93b4f8;
+}
+.registration-mode-card.active {
+  border-color: #2459e8;
+  background: #f5f8ff;
+  box-shadow: 0 0 0 1px #2459e8;
+}
+.registration-mode-title {
+  color: #1d2939;
+  font-size: 15px;
+  font-weight: 650;
+}
+.registration-mode-hint {
+  color: #667085;
+  font-size: 12px;
+  line-height: 1.6;
+}
+html.dark .registration-mode-card {
+  border-color: #334155;
+  background: #111827;
+}
+html.dark .registration-mode-card.active {
+  border-color: #60a5fa;
+  background: #172554;
+  box-shadow: 0 0 0 1px #60a5fa;
+}
+html.dark .registration-mode-title {
+  color: #e2e8f0;
+}
+html.dark .registration-mode-hint {
+  color: #94a3b8;
 }
 
 @media (max-width: 980px) {

@@ -232,6 +232,12 @@ export const appRoutes: RouteRecordRaw[] = [
         meta: { title: 'offline.title', icon: ArchiveOutline, menuGroup: 'operations', menuOrder: 40, systemOperatorOnly: true },
       },
       {
+        path: '/settings/registration',
+        name: 'RegistrationSettings',
+        component: () => import('@/views/settings/ExternalSearchSettingsPage.vue'),
+        meta: { title: 'registration.mode.title', hideInMenu: true },
+      },
+      {
         path: '/settings/shortcuts',
         name: 'ShortcutSettings',
         component: () => import('@/views/settings/ExternalSearchSettingsPage.vue'),

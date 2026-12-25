@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
+from app.core.registration_mode import require_invite_registration_enabled
 from app.core.report_capacity import report_slot
 from app.api.deps import get_current_admin_user
 from app.api.time_utils import utc_iso
@@ -949,6 +950,7 @@ async def _find_active_invite(token: str) -> dict[str, Any]:
 @router.get("/invite-links/{token}")
 async def get_invite_link_detail(token: str) -> dict[str, Any]:
     db = get_db()
+    await require_invite_registration_enabled(db)
     invite = await _find_active_invite(token)
     user: dict[str, Any] | None = None
     raw_user_id = invite.get("user_id")
@@ -976,6 +978,7 @@ async def get_invite_link_detail(token: str) -> dict[str, Any]:
 @router.post("/invite-links/{token}/accept")
 async def accept_invite_link(token: str, payload: InviteAcceptPayload, request: Request) -> dict[str, bool]:
     db = get_db()
+    await require_invite_registration_enabled(db)
     invite = await _find_active_invite(token)
     main_id = str(invite.get("main_id", "default"))
     if main_id == "default":

@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.end_user_auth import hash_password
 from app.core.db import get_db
-from app.product.extensions import is_self_registration_enabled
+from app.product.extensions import configured_registration_mode, is_self_registration_enabled
 from app.services.rate_limit import enforce_rate_limit
 from app.services.account_recovery import (
     fetch_recovery_questions,
@@ -25,8 +25,8 @@ def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def _require_self_registration_enabled() -> None:
-    if not is_self_registration_enabled():
+async def _require_self_registration_enabled() -> None:
+    if not is_self_registration_enabled() or await configured_registration_mode() == "invite":
         raise HTTPException(status_code=403, detail="self_registration_disabled")
 
 
@@ -68,7 +68,7 @@ class SecurityQuestionsUpdateRequest(BaseModel):
 
 @router.post("/auth/register")
 async def self_register(payload: SelfRegisterRequest, request: Request) -> dict:
-    _require_self_registration_enabled()
+    await _require_self_registration_enabled()
     await enforce_rate_limit("register_ip", _client_ip(request), limit=10, window_seconds=3600)
     data = await register_end_user(
         get_db(),
@@ -85,7 +85,7 @@ async def self_register(payload: SelfRegisterRequest, request: Request) -> dict:
 
 @router.get("/auth/register/departments")
 async def registration_departments() -> dict:
-    _require_self_registration_enabled()
+    await _require_self_registration_enabled()
     departments = await list_public_departments(get_db())
     return {"code": 0, "data": {"departments": departments}}
 
