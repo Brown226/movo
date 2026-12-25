@@ -20,6 +20,7 @@ import { portalAnalyticsMessages } from './modules/portalAnalytics';
 import { modelE2eTestMessages } from './modules/modelE2eTest';
 import { capabilityAnalyticsMessages } from './modules/capabilityAnalytics';
 import { dashboardWorkbenchMessages } from './modules/dashboardWorkbench';
+import { notificationMessages } from './modules/notificationMessages';
 
 export type Locale = 'zh-CN' | 'en-US';
 export type MessageKey = keyof typeof messages;
@@ -28,6 +29,7 @@ export type LabelMap = Record<Locale, string>;
 export const messages = {
   ...adminLoginMessages,
   ...registrationModeMessages,
+  ...notificationMessages,
   ...modelE2eTestMessages,
   ...portalAnalyticsMessages,
   'enterprise.versions': { 'zh-CN': '版本历史', 'en-US': 'Version history' },

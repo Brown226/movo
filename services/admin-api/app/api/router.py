@@ -7,9 +7,11 @@ from app.api.routes import knowledge_wiki
 from app.api.routes import knowledge_usage
 from app.api.routes import knowledge_graph
 from app.api.routes import knowledge_wiki_tree
+from app.api.routes import notifications
 
 api_router = APIRouter()
 api_router.include_router(knowledge_usage.router, prefix="/knowledge/usage", tags=["knowledge-usage"])
+api_router.include_router(notifications.router, tags=["notifications"])
 api_router.include_router(system.router, tags=["system"])
 api_router.include_router(deployment_status.router, prefix="/deployment", tags=["deployment"])
 api_router.include_router(offline_packages.router, prefix="/offline-packages", tags=["offline-packages"])

@@ -19,6 +19,7 @@ import { toolActivationMessages } from './toolActivationMessages'
 import { browserAutomationNodeMessages } from './browserAutomationNodeMessages'
 import { internalToolMessages } from './internalToolMessages'
 import { appShellMessages } from './appShellMessages'
+import { notificationMessages } from './notificationMessages'
 import { chatComposerMessages } from './chatComposerMessages'
 import { workspaceContextMessages } from './workspaceContextMessages'
 import { skillDependencyMessages } from './skillDependencyMessages'
@@ -35,6 +36,7 @@ export type Locale = 'zh' | 'en'
 export type MessageValue = string | Record<Locale, string>
 
 export const messages = {
+  ...notificationMessages,
   'teamSpaces.sidebar': { zh: '团队空间', en: 'Team spaces' },
   ...passwordMessages,
   ...ssoMessages,

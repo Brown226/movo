@@ -4,6 +4,7 @@ import { ref, watch } from 'vue'
 import { NSelect } from 'naive-ui'
 import { AppsOutline, SettingsOutline } from '@vicons/ionicons5'
 import MemoryPanel from './settings/MemoryPanel.vue'
+import NoticeCenterPanel from './settings/NoticeCenterPanel.vue'
 import { labels } from '../locales/memory'
 import ShortcutPreferencesPanel from './settings/ShortcutPreferencesPanel.vue'
 import InterfacePreferencesPanel from './settings/InterfacePreferencesPanel.vue'
@@ -16,7 +17,7 @@ import { appLanguageOptions } from '../locales/legacyIdentityValues'
 import type { ThemeMode } from '../composables/useAppPreferences'
 import type { UserProfile } from '../api/auth'
 
-type SettingsSection = 'account' | 'general' | 'interface' | 'models' | 'shortcuts' | 'memory' | 'keyboard' | 'about'
+type SettingsSection = 'account' | 'general' | 'interface' | 'models' | 'shortcuts' | 'memory' | 'keyboard' | 'about' | 'notifications'
 
 const props = defineProps<{
   open: boolean
@@ -55,6 +56,7 @@ const navItems: Array<{ key: SettingsSection; labelKey?: string }> = [
   { key: 'shortcuts', labelKey: 'prefs.nav.shortcuts' },
   { key: 'memory' },
   { key: 'keyboard', labelKey: 'prefs.nav.keyboard' },
+  { key: 'notifications', labelKey: 'notice.center_title' },
   { key: 'about', labelKey: 'prefs.nav.about' },
 ]
 </script>
@@ -113,6 +115,12 @@ const navItems: Array<{ key: SettingsSection; labelKey?: string }> = [
               <rect x="2" y="5" width="20" height="14" rx="2" />
               <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 13h8" />
             </svg>
+            <span v-else-if="item.key === 'notifications'" class="personalization-nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+                <path d="M10 21a2 2 0 0 0 4 0" />
+              </svg>
+            </span>
             <svg v-else class="personalization-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
               <path d="M12 16v-4M12 8h.01" />
@@ -200,6 +208,7 @@ const navItems: Array<{ key: SettingsSection; labelKey?: string }> = [
           <ShortcutPreferencesPanel v-if="section === 'shortcuts'" :user-id="userId" :main-id="mainId" />
           <MemoryPanel v-if="section === 'memory'" :key="mainId + ':' + userId" />
           <KeyboardShortcutsPanel v-if="section === 'keyboard'" />
+          <NoticeCenterPanel v-if="section === 'notifications'" :key="mainId + ':' + userId" />
           <AboutSupportPanel v-if="section === 'about'" :main-id="mainId" :user-id="userId" />
         </main>
       </div>

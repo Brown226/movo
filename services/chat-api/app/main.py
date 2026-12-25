@@ -192,6 +192,8 @@ app.include_router(external_tools.router, prefix="/api")
 app.include_router(models.router, prefix="/api")
 app.include_router(projects.router, prefix="/api")
 app.include_router(product.router, prefix="/api")
+from app.api.endpoints import notifications
+app.include_router(notifications.router, prefix="/api")
 app.include_router(sessions.router, prefix="/api")
 app.include_router(skills.router, prefix="/api")
 app.include_router(skill_package_install.router, prefix="/api")
@@ -395,6 +397,8 @@ async def startup_event() -> None:
     await dsh_runtime_application.start()
     await action_receipt_store.ensure_indexes()
     await suspension_service.store.ensure_indexes()
+    from app.services.notification_receipts import ensure_indexes as ensure_notification_receipt_indexes
+    await ensure_notification_receipt_indexes()
     await action_receipt_store.recover_stale_running()
     await action_receipt_store.reconcile_abandoned()
     await token_usage_dispatcher.start()

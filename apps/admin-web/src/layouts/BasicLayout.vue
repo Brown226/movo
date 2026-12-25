@@ -36,6 +36,7 @@
     </n-layout-sider>
 
     <n-layout>
+      <NoticeDialog />
       <n-layout-header bordered class="shell-header">
         <div class="header-left">
           <n-button
@@ -152,6 +153,7 @@ import { useAuthStore } from '@/stores/auth';
 import movoLogo from '@/assets/images/movo-logo.png';
 import { resolveAdminAssetUrlWithVersion } from '@/composables/adminAsset';
 import { getAdminBranding } from '@/api/branding';
+import NoticeDialog from '@/components/NoticeDialog.vue';
 import { isLocale, useLocale, t, translateSourceText } from '@/composables/i18n';
 import { adminLanguageChangedMessages, adminLanguageNames } from '@/locales/adminRegionOptions';
 import { displayAdminName, isMobileLike } from '@/composables/privacy';

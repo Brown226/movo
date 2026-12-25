@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import MemoryPanel from "./settings/MemoryPanel.vue"
+import NoticeCenterPanel from "./settings/NoticeCenterPanel.vue"
 import { onMounted, ref } from 'vue'
 import {
   NAlert,
@@ -115,6 +116,7 @@ async function save() {
     </n-card>
 
     <MemoryPanel />
+    <NoticeCenterPanel />
     <CuaSystemPermissionsCard v-if="showNativeAutomationSettings" />
 
     <DesktopUpdateCard v-if="capabilities.desktopUpdates" />

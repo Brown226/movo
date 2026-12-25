@@ -33,6 +33,7 @@ interface ResolvedRouteEntry {
 interface BuiltMenuState {
   options: MenuOption[];
   routeToGroupKey: Map<string, string>;
+  menuPaths: Set<string>;
 }
 
 function renderMenuIcon(icon: unknown) {
@@ -45,7 +46,8 @@ function renderMenuIcon(icon: unknown) {
   return null;
 }
 
-function resolveActiveMenuPath(path: string): string {
+function resolveActiveMenuPath(path: string, menuPaths: Set<string>): string {
+  if (menuPaths.has(path)) return path;
   if (path.startsWith('/settings/')) return '/settings';
   if (path.startsWith('/skills/')) return '/skills';
   if (path.startsWith('/tools/')) return '/tools';
@@ -147,6 +149,7 @@ function buildMenuState(): BuiltMenuState {
   return {
     options: topEntries.map((entry) => entry.option),
     routeToGroupKey,
+    menuPaths: new Set(visibleRoutes.map((route) => route.path)),
   };
 }
 
@@ -161,7 +164,7 @@ export function useMenuOptions() {
     return buildMenuState();
   });
 
-  const selectedKey = computed(() => resolveActiveMenuPath(route.path));
+  const selectedKey = computed(() => resolveActiveMenuPath(route.path, builtState.value.menuPaths));
   const expandedKeys = ref<string[]>([]);
 
   watch(

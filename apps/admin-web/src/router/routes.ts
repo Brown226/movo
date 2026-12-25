@@ -11,7 +11,7 @@ import { DshPluginsIcon } from '@/icons/DshPluginsIcon';
 import { SettingsIcon } from '@/icons/SettingsIcon';
 import { PositionRolesIcon } from '@/icons/PositionRolesIcon';
 import { SystemAuditIcon } from '@/icons/SystemAuditIcon';
-import { ArchiveOutline, AppsOutline, BarChartOutline, BookOutline, GitNetworkOutline, HomeOutline, LinkOutline, PulseOutline, SpeedometerOutline } from '@vicons/ionicons5';
+import { ArchiveOutline, AppsOutline, BarChartOutline, BookOutline, GitNetworkOutline, HomeOutline, LinkOutline, NotificationsOutline, PulseOutline, SpeedometerOutline } from '@vicons/ionicons5';
 import adminProductUiExtension from '@movo-admin-product-extension';
 
 const productRoutes = adminProductUiExtension.routes ?? [];
@@ -212,6 +212,12 @@ export const appRoutes: RouteRecordRaw[] = [
         name: 'Settings',
         component: () => import('@/views/settings/ExternalSearchSettingsPage.vue'),
         meta: { title: 'nav.item.systemSettings', icon: SettingsIcon, menuGroup: 'operations', menuOrder: 10 },
+      },
+      {
+        path: '/settings/notifications',
+        name: 'GlobalNotifications',
+        component: () => import('@/views/settings/NotificationsPage.vue'),
+        meta: { title: 'notices.title', icon: NotificationsOutline, menuGroup: 'operations', menuOrder: 15 },
       },
       {
         path: '/system-audit',

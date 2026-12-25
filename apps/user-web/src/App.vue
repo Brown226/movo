@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { provide } from "vue"
+import NoticeDialog from './components/NoticeDialog.vue'
 import { codeHistoryReference } from './composables/code/historyContinuation'
 import { createDiscreteApi, darkTheme, NConfigProvider, NDialogProvider, NMessageProvider, NNotificationProvider } from 'naive-ui'
 import SkillCreationDialog from './components/SkillCreationDialog.vue'
@@ -617,6 +618,7 @@ const sidebarBindings = useAppSidebarBindings({
 
 <template>
   <n-config-provider :theme="isDarkTheme ? darkTheme : null" :theme-overrides="platformThemeOverrides">
+  <NoticeDialog />
   <n-message-provider>
   <n-notification-provider>
   <n-dialog-provider>
