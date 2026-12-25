@@ -22,7 +22,7 @@ from app.utils.object_storage import ObjectStorageClient
 OFFICE_SUFFIXES = {".doc", ".docx", ".xls", ".xlsx", ".xlsm", ".ppt", ".pptx"}
 TEXT_SUFFIXES = {".txt", ".md", ".csv", ".tsv"}
 HTML_SUFFIXES = {".html", ".htm"}
-CODE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx", ".vue", ".sh", ".bash", ".css", ".scss", ".json", ".jsonc", ".yaml", ".yml", ".xml", ".sql", ".toml", ".go", ".rs", ".java", ".c", ".h", ".cpp", ".hpp"}
+CODE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx", ".vue", ".sh", ".bash", ".css", ".scss", ".json", ".jsonc", ".yaml", ".yml", ".xml", ".sql", ".toml", ".go", ".rs", ".java", ".c", ".h", ".cpp", ".hpp", ".diff", ".patch"}
 MAX_PREVIEW_SOURCE_BYTES = 200 * 1024 * 1024
 
 
@@ -74,8 +74,10 @@ def _artifact_from_event(event: Any, object_path: str) -> dict[str, Any] | None:
 
 def preview_kind(filename: str, object_path: str) -> str:
     suffix = Path(filename).suffix.lower()
-    if suffix not in OFFICE_SUFFIXES | TEXT_SUFFIXES | HTML_SUFFIXES | CODE_SUFFIXES | {".pdf"}:
+    if suffix not in OFFICE_SUFFIXES | TEXT_SUFFIXES | HTML_SUFFIXES | CODE_SUFFIXES | {".pdf", ".svg"}:
         suffix = Path(object_path).suffix.lower()
+    if suffix == ".svg":
+        return "svg"
     if suffix == ".pdf":
         return "pdf"
     if suffix in OFFICE_SUFFIXES:

@@ -33,6 +33,7 @@ const emit = defineEmits<{
   (e: 'download-artifact-path', path: string): void
   (e: 'open-file', path: string): void
   (e: 'image-preview', payload: { src: string; alt: string }): void
+  (e: 'change-preview', document: import('./types').DocumentInfo): void
   (e: 'review-code-changes', changes: DshTaskChangeSet, path?: string): void
   (e: 'changes-undone', changes: DshTaskChangeSet): void
   (e: 'artifact-open', artifact: ArtifactItem): void
@@ -84,6 +85,7 @@ const artifactPaths = computed(() => {
     :session-id="message._codeChanges.session_id"
     :changes="message._codeChanges"
     :locale="locale === 'en' ? 'en' : 'zh'"
+    @preview="emit('change-preview', $event)"
     @review="(changes, path) => emit('review-code-changes', changes, path)"
     @undone="emit('changes-undone', $event)"
   />

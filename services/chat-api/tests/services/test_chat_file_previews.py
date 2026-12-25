@@ -104,6 +104,8 @@ def test_generated_file_title_without_extension_uses_storage_path_type():
     assert previews.preview_kind("Final report", "owner/output.pdf") == "pdf"
     assert previews.preview_kind("Landing page", "owner/page.html") == "html"
     assert previews.preview_kind("Generated script", "owner/result.py") == "code"
+    assert previews.preview_kind("Patch", "owner/change.diff") == "code"
+    assert previews.preview_kind("Patch", "owner/change.patch") == "code"
 
 
 def test_html_preview_refreshes_isolated_render_url_after_authorization(monkeypatch):
@@ -125,3 +127,22 @@ def test_html_preview_refreshes_isolated_render_url_after_authorization(monkeypa
     result = asyncio.run(endpoints.prepare_preview(payload, "Bearer token"))
     assert result["render_url"].endswith("signature=fresh")
     assert result["url"].endswith("owner%2Fpage.html")
+
+
+def test_svg_preview_returns_inert_source(monkeypatch):
+    content = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
+
+    class Storage:
+        storage_backend = "oss"
+
+        def read_bytes(self, path):
+            return content
+
+    monkeypatch.setattr(endpoints, "ObjectStorageClient", Storage)
+    for filename, path in [("chart.SVG", "owner/blob"), ("Result", "owner/chart.svg")]:
+        assert previews.preview_kind(filename, path) == "svg"
+        response = asyncio.run(endpoints._serve_content({"filename": filename}, "tenant", path, None))
+        assert response.headers["content-type"].startswith("text/plain")
+        assert response.headers["x-content-type-options"] == "nosniff"
+        assert response.body == content
+    assert previews.preview_kind("chart.svg.exe", "owner/blob") == "unsupported"
