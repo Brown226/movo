@@ -18,19 +18,8 @@ const emit = defineEmits<{
 
 const selectId = computed(() => `${props.idPrefix || 'reg'}-department`)
 
-const groups = computed(() => {
-  const map = new Map<string, RegistrationDepartment[]>()
-  for (const item of props.departments) {
-    const key = item.branch || '其他部门'
-    const rows = map.get(key)
-    if (rows) rows.push(item)
-    else map.set(key, [item])
-  }
-  return Array.from(map, ([label, items]) => ({ label, items }))
-})
-
 function optionLabel(item: RegistrationDepartment): string {
-  const indent = '\u3000'.repeat(Math.max(0, item.depth - 1))
+  const indent = '\u3000'.repeat(Math.max(0, item.depth))
   return `${indent}${item.name}`
 }
 
@@ -53,9 +42,7 @@ const selectedPath = computed(() => {
       @change="emit('update:modelValue', ($event.target as HTMLSelectElement).value)"
     >
       <option value="" disabled>{{ loading ? '部门加载中…' : '请选择所属部门' }}</option>
-      <optgroup v-for="group in groups" :key="group.label" :label="group.label">
-        <option v-for="item in group.items" :key="item.id" :value="item.id">{{ optionLabel(item) }}</option>
-      </optgroup>
+      <option v-for="item in departments" :key="item.id" :value="item.id">{{ optionLabel(item) }}</option>
     </select>
     <p v-if="selectedPath" class="text-xs leading-relaxed text-slate-500">已选：{{ selectedPath }}</p>
     <p v-if="loadError" class="flex items-center justify-between gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">
