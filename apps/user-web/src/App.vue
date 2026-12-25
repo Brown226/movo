@@ -21,7 +21,7 @@ import LoginLanding from './components/login/LoginLanding.vue'
 import CreateProjectDialog from './components/code/CreateProjectDialog.vue'
 import { capabilities, hasNativeDesktopAutomation } from './platform'
 import { useSkillManagement } from './composables/useSkillManagement'
-import { useSessionSearch } from './composables/useSessionSearch'
+import { useSessionSearch, useSessionSearchShortcut } from './composables/useSessionSearch'
 import { useSessionDirectory } from './composables/useSessionDirectory'
 import { useSessionShareLanding } from './composables/useSessionShareLanding'
 import { computed, ref, watch } from 'vue'
@@ -125,6 +125,12 @@ const {
   sessionSearchLoading, sessionSearchHasMore, sessionSearchDidRun,
   trimmedSessionSearchQuery, closeSessionSearch, runSessionSearch,
 } = useSessionSearch({ getUserId, getMainId, authToken })
+useSessionSearchShortcut({
+  open: sessionSearchOpen,
+  enabled: () => Boolean(getUserId()),
+  onOpen: () => { sessionSearchQuery.value = ''; sessionSearchOpen.value = true },
+  onClose: closeSessionSearch,
+})
 const { navigateTo, handlePopState } = useAppNavigation(currentView, closeSessionSearch, text => shareToast.info(text))
 const {
   skillFormOpen, skillName, skillSummary,
@@ -247,7 +253,7 @@ const serverRunningSessionIds = computed(() => new Set(
 ))
 const codeRuntime = useDshCodeRuntime(chatRuntime)
 const canUseNativeDesktop = computed(() => hasNativeDesktopAutomation() && (canUseBrowser.value || canUseCode.value))
-const nativeRuntime = useDshNativeSessionRuntime(chatRuntime, () => requestDesktopBrowser())
+const nativeRuntime = useDshNativeSessionRuntime(chatRuntime)
 const {
   selectBoundProject, clearUserBoundProjectState, prepareProjectBoundary,
 } = useAppProjectBoundary({ projects: userBoundProjects, codeRuntime, canUseCode })
@@ -322,7 +328,7 @@ const {
   desktopActiveToolKind, desktopToolTabsFor, desktopActiveToolFor,
   launchDesktopTool, openDesktopTool, revealDesktopTool, openDesktopFileTab, openDesktopDiffTab, openDesktopPreviewTab, openSideTab,
   selectDesktopTool, closeDesktopTool, hideDesktopTools,
-  toggleDesktopCodePanel, reviewCodeChanges, openCodeFile, requestDesktopBrowser,
+  toggleDesktopCodePanel, reviewCodeChanges, openCodeFile,
 } = useAppDesktopTools({
   codeRuntime, activeChatKey, currentView, currentSessionId, locale, canUseBrowser, canUseCode,
   historyFolder: () => {

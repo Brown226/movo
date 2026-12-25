@@ -13,8 +13,9 @@ const props = defineProps<{
   rail?: boolean
   portalVisible?: boolean
   portalActive?: boolean
+  scheduledVisible?: boolean
 }>()
-const emit = defineEmits<{ skills: []; plugins: []; tools: []; knowledge: []; teamSpaces: []; portal: [] }>()
+const emit = defineEmits<{ skills: []; plugins: []; tools: []; knowledge: []; teamSpaces: []; portal: []; scheduled: [] }>()
 
 const hasTeamSpaces = computed(() => entryVisible('teamSpaces'))
 const capabilitiesVisible = computed(() =>
@@ -23,16 +24,12 @@ const capabilitiesVisible = computed(() =>
 const knowledgeVisible = computed(() => props.canUseTools && entryVisible('knowledge'))
 const isCapabilitiesActive = computed(() => ['skills', 'plugins', 'tools'].includes(props.currentView))
 const hasFeatureEntries = computed(() =>
-  Boolean(props.portalVisible) || capabilitiesVisible.value || knowledgeVisible.value || hasTeamSpaces.value,
+  Boolean(props.portalVisible) || Boolean(props.scheduledVisible)
+  || capabilitiesVisible.value || knowledgeVisible.value || hasTeamSpaces.value,
 )
 
-const portalSpanClass = computed(() => (!knowledgeVisible.value && !hasTeamSpaces.value ? 'col-span-2' : ''))
-const knowledgeSpanClass = computed(() => (!props.portalVisible && !hasTeamSpaces.value ? 'col-span-2' : ''))
-const teamSpacesSpanClass = computed(() => {
-  const alone = !props.portalVisible && !knowledgeVisible.value
-  const wrapsAfterFullRow = Boolean(props.portalVisible) && knowledgeVisible.value
-  return alone || wrapsAfterFullRow ? 'col-span-2' : ''
-})
+const scheduledSpanClass = computed(() => (props.scheduledVisible && !knowledgeVisible.value ? 'col-span-2' : ''))
+const knowledgeSpanClass = computed(() => (knowledgeVisible.value && !props.scheduledVisible ? 'col-span-2' : ''))
 
 function itemClass(active: boolean) {
   return active ? 'sidebar-feature-row is-active' : 'sidebar-feature-row'
@@ -99,6 +96,31 @@ function openCapabilities() {
   <template v-else-if="!rail && hasFeatureEntries">
     <div class="sidebar-features-grid">
       <button
+        v-if="scheduledVisible"
+        type="button"
+        :class="[itemClass(props.currentView === 'scheduled-tasks'), scheduledSpanClass]"
+        :title="t('app.scheduledTasks')"
+        @click="emit('scheduled')"
+      >
+        <span class="sidebar-feature-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2"/></svg>
+        </span>
+        <span class="truncate">{{ t('app.scheduledTasks') }}</span>
+      </button>
+      <button
+        v-if="knowledgeVisible"
+        type="button"
+        :class="[itemClass(props.currentView === 'knowledge'), knowledgeSpanClass]"
+        :title="t('knowledge.sidebar')"
+        @click="emit('knowledge')"
+      >
+        <span class="sidebar-feature-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+        </span>
+        <span class="truncate">{{ t('knowledge.sidebar') }}</span>
+        <span v-if="props.personalKnowledgeUnreadCount > 0" class="sidebar-feature-badge">{{ props.personalKnowledgeUnreadCount > 99 ? '99+' : props.personalKnowledgeUnreadCount }}</span>
+      </button>
+      <button
         v-if="capabilitiesVisible"
         type="button"
         class="sidebar-feature-row sidebar-feature-row--merged col-span-2"
@@ -115,7 +137,8 @@ function openCapabilities() {
       <button
         v-if="portalVisible"
         type="button"
-        :class="[itemClass(Boolean(props.portalActive)), portalSpanClass]"
+        class="sidebar-feature-row sidebar-feature-row--portal col-span-2"
+        :class="itemClass(Boolean(props.portalActive))"
         :title="t('app.sidebar.portal')"
         @click="emit('portal')"
       >
@@ -125,22 +148,9 @@ function openCapabilities() {
         <span class="truncate">{{ t('app.sidebar.portal') }}</span>
       </button>
       <button
-        v-if="knowledgeVisible"
-        type="button"
-        :class="[itemClass(props.currentView === 'knowledge'), knowledgeSpanClass]"
-        :title="t('knowledge.sidebar')"
-        @click="emit('knowledge')"
-      >
-        <span class="sidebar-feature-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
-        </span>
-        <span class="truncate">{{ t('knowledge.sidebar') }}</span>
-        <span v-if="props.personalKnowledgeUnreadCount > 0" class="sidebar-feature-badge">{{ props.personalKnowledgeUnreadCount > 99 ? '99+' : props.personalKnowledgeUnreadCount }}</span>
-      </button>
-      <button
         v-if="hasTeamSpaces"
         type="button"
-        :class="[itemClass(props.currentView === 'team-spaces'), teamSpacesSpanClass]"
+        :class="[itemClass(props.currentView === 'team-spaces'), 'col-span-2']"
         :title="t('teamSpaces.sidebar')"
         @click="emit('teamSpaces')"
       >
@@ -193,6 +203,14 @@ function openCapabilities() {
   background: var(--app-primary-soft, rgba(37, 99, 235, 0.08));
   color: var(--app-primary, #2563eb);
   font-weight: 600;
+}
+.sidebar-feature-row--portal {
+  height: 44px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid var(--app-border, rgba(15, 23, 42, 0.08));
+  background: var(--app-surface-2, rgba(255, 255, 255, 0.6));
 }
 .sidebar-feature-icon {
   display: inline-flex;

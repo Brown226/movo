@@ -290,6 +290,8 @@ export function useAppSidebarBindings(sources: AppSidebarSources) {
     portalVisible: filteredItems.some(item => item.icon === 'portal'),
     portalActive: currentView.value === 'portal',
     onPortal: () => handleSidebarAction('portal'),
+    scheduledVisible: filteredItems.some(item => item.icon === 'clock'),
+    onScheduled: () => handleSidebarAction('clock'),
   },
   account: {
     open: userMenuOpen.value,

@@ -24,7 +24,8 @@ export function useChatArtifactActions(options: {
     }
     if (document.object_path) return options.openFilePreview(document)
     if (document.local_artifact_id) {
-      return /\.(?:py|js|jsx|ts|tsx|vue|sh|bash|css|scss|json|jsonc|ya?ml|xml|sql|toml|go|rs|java|c|h|cpp|hpp|md|txt|csv|tsv)$/i.test(document.filename || '')
+      if (document.type === 'html' || document.type === 'svg') return options.openFilePreview(document)
+      return /\.(?:py|js|jsx|ts|tsx|vue|sh|bash|css|scss|json|jsonc|ya?ml|xml|sql|toml|go|rs|java|c|h|cpp|hpp|diff|patch|md|txt|csv|tsv)$/i.test(document.filename || '')
         ? options.openFilePreview(document)
         : options.openDocumentEditor(document, message, index)
     }

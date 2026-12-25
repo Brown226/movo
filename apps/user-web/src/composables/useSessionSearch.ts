@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue'
+import { computed, getCurrentInstance, onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { searchSessions, type SessionSearchResult } from '../api/sessions'
 
 type SessionSearchOptions = {
@@ -82,4 +82,29 @@ export function useSessionSearch({ getUserId, getMainId, authToken }: SessionSea
     sessionSearchLoading, sessionSearchHasMore, sessionSearchDidRun,
     trimmedSessionSearchQuery, closeSessionSearch, runSessionSearch,
   }
+}
+
+export function isSessionSearchShortcut(event: KeyboardEvent): boolean {
+  return Boolean(event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey
+    && !event.isComposing && event.key !== 'Process' && event.keyCode !== 229
+    && event.key.toLowerCase() === 'k'
+}
+
+export function useSessionSearchShortcut(options: {
+  open: Ref<boolean>
+  enabled: () => boolean
+  onOpen: () => void
+  onClose: () => void
+}) {
+  function onKeydown(event: KeyboardEvent) {
+    if (!isSessionSearchShortcut(event) || !options.enabled()) return
+    event.preventDefault()
+    if (options.open.value) options.onClose()
+    else options.onOpen()
+  }
+  if (typeof window === 'undefined') return () => {}
+  window.addEventListener('keydown', onKeydown)
+  const dispose = () => window.removeEventListener('keydown', onKeydown)
+  if (getCurrentInstance()) onBeforeUnmount(dispose)
+  return dispose
 }

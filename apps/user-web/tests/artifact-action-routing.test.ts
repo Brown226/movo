@@ -21,10 +21,10 @@ test('a Skill-produced PPTX offers download without a misleading online edit act
     openPresentationEditor: () => calls.push('presentation-editor'),
     confirmPresentationPreview: () => {},
     openHtmlPreview: () => {},
-    openFilePreview: () => {},
+    openFilePreview: () => calls.push('file-preview'),
   })
   actions.onArtifactOpen(artifact, message, 0)
-  assert.deepEqual(calls, ['download'])
+  assert.deepEqual(calls, ['file-preview'])
 })
 
 test('a presentation with a blueprint keeps its online editor action', () => {
@@ -64,4 +64,61 @@ test('generated PDF, Word, and Excel open the file preview without an edit actio
     actions.onArtifactPreviewHtml(artifact)
   }
   assert.deepEqual(calls, Array(12).fill('file-preview'))
+})
+
+test('email drafts use read-only preview and download instead of the generic document editor', () => {
+  const artifact: ArtifactItem = {
+    id: 'email', ts: 1, kind: 'email_draft', filename: 'draft.html', object_path: 'owner/draft.html',
+  }
+  assert.deepEqual(actionsFor(artifact), ['preview', 'download'])
+  const calls: string[] = []
+  const actions = useChatArtifactActions({
+    downloadDocument: () => calls.push('download'),
+    openDocumentEditor: () => calls.push('document-editor'),
+    openPresentationEditor: () => calls.push('presentation-editor'),
+    confirmPresentationPreview: () => {},
+    openHtmlPreview: () => {},
+    openFilePreview: () => calls.push('file-preview'),
+  })
+  actions.onArtifactOpen(artifact, message, 0)
+  actions.onArtifactPreviewHtml(artifact)
+  assert.deepEqual(calls, ['file-preview', 'file-preview'])
+})
+
+test('local diff and patch artifacts open the read-only file preview', () => {
+  const calls: string[] = []
+  const actions = useChatArtifactActions({
+    downloadDocument: () => {},
+    openDocumentEditor: () => calls.push('document-editor'),
+    openPresentationEditor: () => {},
+    confirmPresentationPreview: () => {},
+    openHtmlPreview: () => {},
+    openFilePreview: () => calls.push('file-preview'),
+  })
+  for (const filename of ['change.diff', 'change.patch']) {
+    const artifact: ArtifactItem = {
+      id: filename, ts: 1, kind: 'code_diff', filename, local_artifact_id: 'local-1',
+    }
+    actions.onArtifactOpen(artifact, message, 0)
+  }
+  assert.deepEqual(calls, ['file-preview', 'file-preview'])
+})
+
+test('SVG files open in the preview panel and keep their original download action', () => {
+  const calls: string[] = []
+  const actions = useChatArtifactActions({
+    downloadDocument: doc => calls.push('download:' + doc.filename),
+    openDocumentEditor: () => assert.fail(),
+    openPresentationEditor: () => assert.fail(),
+    confirmPresentationPreview: () => assert.fail(),
+    openHtmlPreview: () => assert.fail(),
+    openFilePreview: doc => calls.push('preview:' + doc.type),
+  })
+  for (const location of [{ object_path: 'user/chart.SVG' }, { local_artifact_id: '2:0', local_session_id: 'local' }]) {
+    const artifact = { id: 'chart', ts: 1, filename: 'chart.SVG', ...location }
+    assert.deepEqual(actionsFor(artifact), ['preview', 'download'])
+    actions.onArtifactOpen(artifact, message, 0)
+    actions.onArtifactDownload(artifact)
+  }
+  assert.deepEqual(calls, ['preview:svg', 'download:chart.SVG', 'preview:svg', 'download:chart.SVG'])
 })

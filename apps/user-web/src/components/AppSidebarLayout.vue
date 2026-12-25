@@ -36,7 +36,7 @@ const emit = defineEmits<{
 }>()
 
 const primaryActionItems = computed(() => props.items.filter(item => item.icon === 'plus'))
-const secondaryActionItems = computed(() => props.items.filter(item => item.icon !== 'plus' && item.icon !== 'search' && item.icon !== 'portal'))
+const secondaryActionItems = computed(() => props.items.filter(item => item.icon !== 'plus' && item.icon !== 'search' && item.icon !== 'portal' && item.icon !== 'clock'))
 const searchActionItem = computed(() => props.items.find(item => item.icon === 'search') || null)
 const railActionItems = computed(() => props.items.filter(item => item.icon !== 'portal'))
 const portalItem = computed(() => props.items.find(item => item.icon === 'portal') || null)

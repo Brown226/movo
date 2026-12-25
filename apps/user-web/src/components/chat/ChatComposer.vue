@@ -23,6 +23,7 @@ import { useContextUsage } from './useContextUsage'
 import ComposerAttachmentMenu from './ComposerAttachmentMenu.vue'
 import ComposerSelections from './ComposerSelections.vue'
 import { useComposerAutofocus } from '../../composables/useComposerAutofocus'
+import { useComposerInputHistory } from '../../composables/useComposerInputHistory'
 import { sendKeyMode } from '../../composables/usePersonalPreferences'
 
 const props = defineProps<{
@@ -64,6 +65,7 @@ const { usage: contextUsage, loading: contextUsageLoading, refresh: refreshConte
 
 const userInput = ref('')
 const composerInputRef = ref<HTMLTextAreaElement | null>(null)
+const inputHistory = useComposerInputHistory(userInput, composerInputRef)
 const autofocusEnabled = computed(() => props.active && !props.running && !props.blocked && !document.documentElement.classList.contains('platform-mobile'))
 useComposerAutofocus(composerInputRef, autofocusEnabled)
 const attachmentMenuOpen = ref(false)
@@ -114,6 +116,7 @@ const mentions = useKnowledgeMentions({
   onOpen: () => { closeSkillPicker(); closeAttachmentMenu() }, resize: autoResizeComposerInput, onLimit: () => message.warning(t('knowledgeMention.limit')),
 })
 function onComposerInput() {
+  inputHistory.reset()
   handleComposerInput()
   if (!isComposingText.value) mentions.handleInput()
 }
@@ -252,6 +255,7 @@ function onComposerKeydown(event: KeyboardEvent) {
       return
     }
   }
+  if (inputHistory.handleKeydown(event)) return
   if (event.key === 'Enter' && !event.shiftKey) {
     const hasModifier = event.ctrlKey || event.metaKey
     if (skillPickerOpen.value) {
@@ -303,6 +307,7 @@ async function sendMessage() {
   mentions.selected.value = []
   const knowledgeEnabled = knowledgeQaEnabled.value
   closeAttachmentMenu()
+  inputHistory.record(text)
   userInput.value = ''
   await nextTick()
   resetComposerInputHeight()
