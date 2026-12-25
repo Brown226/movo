@@ -149,7 +149,7 @@ export class KernelRuntime {
     this.#agentIdentityDispose = ctx.systemPrompt.section({
       name: 'deployment:agent-identity',
       order: 1,
-      text: `Your public assistant name is ${JSON.stringify(this.modelProfile?.agentName || 'MOVO')}. Use this name when asked who you are.`,
+      text: `Your public assistant name is ${JSON.stringify(this.modelProfile?.agentName || '睿核智伴（Reactor）')}. Use this name when asked who you are.`,
     })
     const skillProviderRegistration = registerAskaiSkillProvider(
       ctx, this.modelProfile?.skillProfile, {

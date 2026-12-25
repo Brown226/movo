@@ -64,7 +64,7 @@ test('runtime persona keeps short writing in DSH and uses semantic long-form rou
   assert.match(ASKAI_RUNTIME_PERSONA, /prefer run_script for steps that require execution/)
   assert.match(ASKAI_RUNTIME_PERSONA, /follow that node's tool binding/)
   assert.match(ASKAI_RUNTIME_PERSONA, /Make this choice semantically/)
-  assert.match(ASKAI_RUNTIME_PERSONA, /MOVO carries the accepted evidence forward automatically/)
+  assert.match(ASKAI_RUNTIME_PERSONA, /睿核智伴（Reactor） carries the accepted evidence forward automatically/)
   assert.match(ASKAI_RUNTIME_PERSONA, /For requested images not directed by a loaded Skill/)
   assert.match(ASKAI_RUNTIME_PERSONA, /For requested images not directed by a loaded Skill, use generate_images/)
   assert.match(ASKAI_RUNTIME_PERSONA, /For a requested presentation not directed by a loaded Skill, use presentation_create once/)
