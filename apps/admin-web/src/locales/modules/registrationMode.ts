@@ -7,4 +7,6 @@ export const registrationModeMessages = {
   'registration.mode.invite_hint': { 'zh-CN': '关闭自助注册，登录页只显示「邀请码注册」，用户须持管理员生成的邀请码加入组织', 'en-US': 'Self-registration is disabled; users must have an administrator-issued invitation code' },
   'registration.mode.saved': { 'zh-CN': '注册方式已更新', 'en-US': 'Registration mode updated' },
   'registration.mode.failed': { 'zh-CN': '保存注册方式失败', 'en-US': 'Failed to update registration mode' },
+  'registration.mode.load_failed': { 'zh-CN': '读取注册方式失败，请刷新重试', 'en-US': 'Failed to load registration mode; refresh to retry' },
+  'registration.mode.invite_disabled': { 'zh-CN': '当前为自助注册模式，暂不可生成邀请链接', 'en-US': 'Self registration is active; invitation links are unavailable' },
 };

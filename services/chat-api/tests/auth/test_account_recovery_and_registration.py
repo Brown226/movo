@@ -32,6 +32,14 @@ def async_test(function):
     return run
 
 
+def patch_registration_mode(monkeypatch, mode="self"):
+    class _Settings:
+        async def find_one(self, query):
+            return {"_id": "registration_mode", "mode": mode}
+
+    monkeypatch.setattr("app.core.db.get_db", lambda: {"system_settings": _Settings()})
+
+
 PAIRS = [
     {"question": "您的小学名称是？", "answer": "实验第一小学"},
     {"question": "您的出生地是？", "answer": "石家庄"},
@@ -368,7 +376,7 @@ async def test_self_registration_rejects_duplicates_and_reserved_admin_and_rolls
 
 
 def test_endpoint_validation_and_auth_boundaries(monkeypatch):
-    monkeypatch.setattr(endpoint, "is_self_registration_enabled", lambda: True)
+    patch_registration_mode(monkeypatch)
     app = FastAPI()
     app.include_router(endpoint.router)
     with TestClient(app) as client:
@@ -415,7 +423,7 @@ def test_registration_departments_endpoint_lists_active_departments(monkeypatch)
 
     fake_db = {"system_bootstrap": Bootstrap(), "org_units": OrgUnits()}
     monkeypatch.setattr(endpoint, "get_db", lambda: fake_db)
-    monkeypatch.setattr(endpoint, "is_self_registration_enabled", lambda: True)
+    patch_registration_mode(monkeypatch)
     app = FastAPI()
     app.include_router(endpoint.router)
     with TestClient(app) as client:
@@ -424,3 +432,24 @@ def test_registration_departments_endpoint_lists_active_departments(monkeypatch)
         items = resp.json()["data"]["departments"]
         assert [item["name"] for item in items] == ["企业总部", "河北分公司"]
         assert items[1]["path"] == ["企业总部", "河北分公司"]
+
+
+def test_self_registration_endpoints_denied_in_invite_mode(monkeypatch):
+    patch_registration_mode(monkeypatch, "invite")
+    app = FastAPI()
+    app.include_router(endpoint.router)
+    with TestClient(app) as client:
+        dept_resp = client.get("/auth/register/departments")
+        assert dept_resp.status_code == 403
+        assert dept_resp.json()["detail"] == "self_registration_disabled"
+        reg_resp = client.post(
+            "/auth/register",
+            json={
+                "name": "张三",
+                "loginName": "zhangsan",
+                "password": "password-12345",
+                "securityQuestions": PAIRS,
+            },
+        )
+        assert reg_resp.status_code == 403
+        assert reg_resp.json()["detail"] == "self_registration_disabled"

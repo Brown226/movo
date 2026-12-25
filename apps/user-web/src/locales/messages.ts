@@ -1551,6 +1551,9 @@ export const messages = {
   ...approvalPromptMessages,
   ...pluginEnvironmentMessages,
   ...conversationPluginMessages,
+  'registration.login.self': { zh: '立即注册账号', en: 'Create an account' },
+  'registration.login.invite': { zh: '邀请码注册', en: 'Register with invite code' },
+  'registration.login.fallback': { zh: '联系管理员开通 / 注册', en: 'Contact your administrator' },
 } as const
 
 export type MessageKey = keyof typeof messages

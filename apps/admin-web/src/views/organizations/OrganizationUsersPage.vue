@@ -570,7 +570,10 @@ watch([selectedDeptId, sourceFilter, statusFilter, keyword], (_, __, cleanup) =>
 function parseError(error: unknown) {
   if (axios.isAxiosError(error)) {
     const detail = (error.response?.data as { detail?: string | Array<{ msg?: string }> } | undefined)?.detail;
-    if (typeof detail === 'string') return detail;
+    if (typeof detail === 'string') {
+      if (detail === 'invite_registration_disabled') return t('registration.mode.invite_disabled');
+      return detail;
+    }
     if (Array.isArray(detail)) return t('legacy.invalid_request_please_check_and_try_again');
     if (error.response?.status === 422) return t('legacy.invalid_request_please_check_and_try_again');
     if (error.response?.status && error.response.status >= 500) return t('legacy.server_error_please_try_again_later');

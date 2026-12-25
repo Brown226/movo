@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.end_user_auth import hash_password
 from app.core.db import get_db
-from app.product.extensions import configured_registration_mode, is_self_registration_enabled
+from app.product.extensions import is_self_registration_allowed
 from app.services.rate_limit import enforce_rate_limit
 from app.services.account_recovery import (
     fetch_recovery_questions,
@@ -26,7 +26,7 @@ def _client_ip(request: Request) -> str:
 
 
 async def _require_self_registration_enabled() -> None:
-    if not is_self_registration_enabled() or await configured_registration_mode() == "invite":
+    if not await is_self_registration_allowed():
         raise HTTPException(status_code=403, detail="self_registration_disabled")
 
 

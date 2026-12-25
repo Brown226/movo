@@ -81,14 +81,19 @@ class ProductExtensionFactory(Protocol):
 
 
 async def configured_registration_mode() -> str:
-    try:
-        from app.core.db import get_db
+    from app.core.db import get_db
 
-        row = await get_db()["system_settings"].find_one({"_id": "registration_mode"})
-        mode = str((row or {}).get("mode") or "self")
-        return mode if mode in {"self", "invite"} else "self"
-    except Exception:
-        return "self"
+    row = await get_db()["system_settings"].find_one({"_id": "registration_mode"})
+    mode = str((row or {}).get("mode") or "self")
+    return mode if mode in {"self", "invite"} else "self"
+
+
+async def is_self_registration_allowed() -> bool:
+    from app.core.config import get_settings
+
+    if get_settings().SELF_REGISTRATION_ENABLED is False:
+        return False
+    return await configured_registration_mode() == "self"
 
 
 def is_self_registration_enabled() -> bool:

@@ -341,7 +341,7 @@ async function submit() {
             <p class="text-sm text-gray-500">
               还没有账号？
               <button type="button" class="login-link-btn font-medium text-[#0066cc] transition-colors hover:text-[#0052a3]" @click="showRegisterModal = true">
-                {{ registrationMode === 'invite' ? '邀请码注册' : registrationMode === 'self' ? '立即注册账号' : '联系管理员开通 / 注册' }}
+                {{ registrationMode === 'invite' ? t('registration.login.invite') : registrationMode === 'self' ? t('registration.login.self') : t('registration.login.fallback') }}
               </button>
             </p>
           </div>

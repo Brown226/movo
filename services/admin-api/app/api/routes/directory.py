@@ -869,6 +869,7 @@ async def create_org_invite_link(
             detail="当前管理员租户ID仍为 default，请先配置真实租户ID后再生成邀请链接",
         )
     db = get_db()
+    await require_invite_registration_enabled(db)
     role_service = PositionRoleService()
     default_department_id = payload.defaultDepartmentId or None
     role_ids = single_invite_role_ids(payload.primaryRoleId, payload.roleIds)

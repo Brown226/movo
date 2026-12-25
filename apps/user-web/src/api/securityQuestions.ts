@@ -30,6 +30,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   account_not_found: '账号或密保信息不正确，请核对后重试',
   invalid_recovery_credentials: '账号或密保答案不正确，请核对后重新输入',
   self_registration_disabled: '当前未开放自助注册，请联系管理员开通账号',
+  invite_registration_disabled: '当前开放自助注册，暂不支持邀请码注册',
   rate_limited: '操作过于频繁，请稍后再试',
   security_questions_not_set: '该账号尚未设置密保问题。请联系管理员重置密码（老账号登录后可在“个人资料”中设置密保）',
   security_answer_incorrect: '账号或密保答案不正确，请核对后重新输入（连续错误 5 次将锁定 10 分钟）',

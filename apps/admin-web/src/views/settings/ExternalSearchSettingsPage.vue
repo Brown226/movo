@@ -134,7 +134,7 @@
             type="button"
             class="registration-mode-card"
             :class="{ active: registrationMode === option.value }"
-            :disabled="registrationSaving"
+            :disabled="registrationSaving || registrationLoadFailed"
             @click="saveRegistrationMode(option.value)"
           >
             <span class="registration-mode-title">{{ t(option.label) }}</span>
@@ -797,6 +797,7 @@ const sectionRouteMap: Record<SettingsSection, string> = {
 const activeSection = ref<SettingsSection>('general');
 const registrationMode = ref<RegistrationMode>('self');
 const registrationSaving = ref(false);
+const registrationLoadFailed = ref(false);
 const registrationModeOptions: Array<{ value: RegistrationMode; label: string; hint: string }> = [
   { value: 'self', label: 'registration.mode.self', hint: 'registration.mode.self_hint' },
   { value: 'invite', label: 'registration.mode.invite', hint: 'registration.mode.invite_hint' },
@@ -805,18 +806,29 @@ watch(
   () => activeSection.value,
   (section) => {
     if (section !== 'registration') return;
-    void getRegistrationMode().then(mode => { registrationMode.value = mode; }).catch(() => {});
+    registrationLoadFailed.value = false;
+    void getRegistrationMode()
+      .then(mode => { registrationMode.value = mode; })
+      .catch(() => {
+        registrationLoadFailed.value = true;
+        message.error(t('registration.mode.load_failed'));
+      });
   },
   { immediate: true },
 );
 async function saveRegistrationMode(mode: RegistrationMode) {
-  if (registrationSaving.value || mode === registrationMode.value) return;
+  if (registrationSaving.value || registrationLoadFailed.value || mode === registrationMode.value) return;
   registrationSaving.value = true;
   try {
     registrationMode.value = await updateRegistrationMode(mode);
     message.success(t('registration.mode.saved'));
-  } catch {
-    message.error(t('registration.mode.failed'));
+  } catch (error) {
+    const detail = axios.isAxiosError(error) ? error.response?.data?.detail : undefined;
+    message.error(
+      detail === 'invite_registration_disabled'
+        ? t('registration.mode.invite_disabled')
+        : localizedServerText(detail, t('registration.mode.failed')),
+    );
   } finally {
     registrationSaving.value = false;
   }
