@@ -129,3 +129,38 @@
 - admin 登录页 `apps/admin-web/src/views/auth/LoginPage.vue` 与 `locales/modules/adminLogin.ts`。
 - 侧栏 / 首页 / 资源页第三批 UI 改造（`AppSidebarLayout.vue`、`WebFeatureNavigation.vue`、`MySkillsPage.vue`、`MyPluginsPage.vue`、`MyToolsPage*.vue`、`MyKnowledgePage.vue`、`SessionHistorySidebar.vue`、`styles/design-tokens.css`、`styles/resource-lists.css` 等）。
 - Markdown 渲染增强：`components/chat/AssistantMarkdownTree.ts`、`AssistantMarkdown.vue`、`MarkdownImage.vue`、`markdownBlockExtras.ts`、`markdownTableExport.ts`、`mathMarkdown.ts`、`utils/assistantCodeHighlight.ts`、`utils/assistantMarkdown.ts`。
+
+---
+
+## 七、后期功能开发计划（2026-12-24 修订，取代上文未开始/未完成清单）
+
+> 前文是 `7324110` 时刻的快照。后续 `1f2e7c3`、`678744a`、`161dfcf`、`1d7f3d8` 已完成大部分 PB-3/PB-4。以下按当前 `1d7f3d8` 代码重新裁剪，只保留真实缺口。
+
+### 取消（不需要做）
+
+| 原计划 | 取消理由 |
+|---|---|
+| PB-1 纯 `[n]` 角标证据链 | 工具提示词已要求精确链接（`services/chat-api/app/enterprise_capabilities/runtime/catalog.py:159`、`unified_search.py:149`），飞书/企微/钉钉卡片与前端 `evidenceCitations.ts` 均围绕 `[n](#knowledge-source=...)` 构建；纯数字角标兜底易误判普通编号与脚注，收益低、误引风险高。 |
+| PB-4 新建 `CommandPalette.vue`（Ctrl/Cmd+K） | 与已完善的 `SessionSearchOverlay.vue`（全文搜索 + snippets + 跳转）功能重叠，且没有真实命令注册表可挂；改为给现有搜索面板绑定快捷键即可。 |
+| PB-4 根部门默认名配置化 | 已完成：`services/admin-api/app/core/config.py:99` 与 `services/chat-api/app/product/extensions.py:25` 已有 `DEFAULT_ROOT_DEPARTMENT_NAME`，品牌配置已由 `161dfcf` / `1f2e7c3` / `678744a` 接通。 |
+| PB-4 注册/找回组件全量 i18n 改造 | 纯文案层，边际收益低；`passwordMessages.ts` 等已补齐主要报错文案。后续按需补，不列专项。 |
+| PB-2 文档版本回滚面板 + 图表插入 | 后端 `document_version_store` 已在保存时自动留痕（`services/chat-api/app/api/endpoints/documents.py:144,172`），可满足审计；前端暂无历史回滚诉求。图表插入属独立新功能，移出本计划。 |
+| PA-3 新建 `tests/security/test_pa_security_fixes.py` 综合测试 | 已有 `test_account_recovery_and_registration.py`、`test_external_tools_http_proxy.py`、`test_http_tool_response.py` 覆盖主要风险点，不再重复造大测试文件。 |
+| PA-4 无 Blueprint PPT 导出静默 return | 已修复：`apps/user-web/src/components/chat/useDocumentEditors.ts:280` 已提示 `chat.presentation_blueprint_missing`。 |
+
+### 保留（后期按序做）
+
+1. ✅ **PA-4 假按钮收尾**（已完成）
+   - `apps/user-web/src/registries/artifacts.ts:62` 的 `email_draft` 改为 `actions: ['preview', 'download']`，不再掉进通用 Markdown 编辑框。
+   - `code_diff` 的只读预览打通：`apps/user-web/src/components/chat/useChatArtifactActions.ts` 补 `diff`/`patch` 本地预览匹配，`services/chat-api/app/services/chat_file_previews.py:25` 的 `CODE_SUFFIXES` 补 `.diff` / `.patch`。
+2. ✅ **文档归属 IDOR 定向单测**：新增 `services/chat-api/tests/services/test_document_access.py`，覆盖本人前缀、路径穿越、共享会话只读/禁写、跨租户拒绝。
+3. ✅ **PB-4 上箭头召回历史输入**：新增 `apps/user-web/src/composables/useComposerInputHistory.ts` 并接入 `ChatComposer.vue`，非 composing、光标首行时按 `↑`/`↓` 召回最近 30 条，已输入草稿可恢复。
+4. ✅ **Ctrl/Cmd+K 绑定现有搜索面板**：`apps/user-web/src/composables/useSessionSearch.ts` 增加 `useSessionSearchShortcut`，`App.vue` 绑定 `SessionSearchOverlay`，不新建组件。
+5. ⏳ **发布前门禁（验证项）**：:8100 已重启且 `/test-dsh` 路由已就位；两个 `vue-tsc`、chat-api 定向 pytest（56 passed, 1 skipped）、admin-api 5 passed、前端关键单测全部通过；管理端按钮浏览器联调与 Playwright `demo` 登录实测待做。
+
+### 远程与分支（独立决策）
+
+- 已吸收 `upstream/main` 的 3 个独立提交：`1e7cbc3`（签名发言人用量测试隔离）、`f8d4bac`（Code diff/工作区文件预览与空白浏览器标签修复）、`95eb475`（SVG 聊天文件图片预览）。冲突在 `useChatArtifactActions.ts` 与 `artifact-action-routing.test.ts` 已手工合并，保留本地 `diff|patch` 与 `email_draft` 改动。
+- 已整包吸收另外 3 个提交：`524f854`（社区工作台与平台运营报表，含 `/api/analytics/capabilities`、时序聚合/用量 rollup/客户端遥测与 3 个新测试文件）、`9862088`（侧栏分组图标与菜单对齐）、`81b32c0`（40 个管理页面空态/加载态居中）。冲突按「保留本地应用中心分组 `app-portal` 与品牌配置 + 采用上游分组排序与新报表」合并；:8100 已重启，`/api/analytics/capabilities` 与 `/api/app-portal/*` 均在。
+- 唯一未吸收：`c64d3bc`（桌面 0.3.1 版本号，不跟随社区发版号）。
+- `feat/self-check-platform` / `scp-split` 已标记迁移至独立仓库、只读存档，不再投入。

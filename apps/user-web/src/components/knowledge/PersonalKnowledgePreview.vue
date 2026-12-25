@@ -12,7 +12,10 @@
       <div v-else-if="objectUrl" class="image-wrap"><img :src="objectUrl" :alt="title" /></div>
       <div v-else-if="!loading" class="preview-message">
         <n-empty :description="message" />
-        <n-button v-if="documentId" size="small" secondary @click="load">{{ t('knowledge.reload') }}</n-button>
+        <div class="preview-actions">
+          <n-button v-if="documentId" size="small" secondary @click="load">{{ t('knowledge.reload') }}</n-button>
+          <n-button v-if="canDownload" size="small" type="primary" secondary @click="downloadOriginal">{{ t('ui.download') }}</n-button>
+        </div>
       </div>
     </n-spin>
   </section>
@@ -21,7 +24,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { NButton, NEmpty, NSpin } from 'naive-ui'
-import { fetchKnowledgeSourceDocument, fetchKnowledgeSourcePreview, knowledgeSourceAuthHeaders, knowledgeSourcePreviewUrl } from '../../api/knowledgeSources'
+import { downloadKnowledgeSourceDocument, fetchKnowledgeSourceDocument, fetchKnowledgeSourcePreview, knowledgeSourceAuthHeaders, knowledgeSourcePreviewUrl } from '../../api/knowledgeSources'
 import PdfDocumentViewer from './PdfDocumentViewer.vue'
 import { t } from '../../composables/i18n'
 
@@ -32,7 +35,16 @@ const objectUrl = ref('')
 const previewText = ref<string | null>(null)
 const mimeType = ref('')
 const message = ref(t('knowledge.no_preview'))
+const canDownload = ref(false)
 const previewHeaders = computed(() => knowledgeSourceAuthHeaders())
+async function downloadOriginal() {
+  if (!props.documentId) return
+  try {
+    await downloadKnowledgeSourceDocument(props.documentId, props.title)
+  } catch {
+    message.value = t('knowledge.preview_retry_failed')
+  }
+}
 const previewKind = computed(() => {
   if (mimeType.value.includes('pdf')) return 'pdf'
   return mimeType.value.startsWith('image/') ? 'image' : 'document'
@@ -43,6 +55,7 @@ function clearPreview() {
   previewUrl.value = ''
   objectUrl.value = ''
   previewText.value = null
+  canDownload.value = false
 }
 
 async function load() {
@@ -54,6 +67,11 @@ async function load() {
   loading.value = true
   try {
     const document = await fetchKnowledgeSourceDocument(props.documentId)
+    canDownload.value = Boolean(document.canDownload)
+    if (document.previewStatus === 'failed') {
+      message.value = t('knowledge.preview_failed')
+      return
+    }
     if (['queued', 'running', 'pending'].includes(document.previewStatus)) {
       message.value = t('knowledge.preview_generating')
       return
@@ -84,7 +102,7 @@ onBeforeUnmount(clearPreview)
 </script>
 
 <style scoped>
-.preview-pane{height:100%;min-height:0;overflow:hidden;border:1px solid #e5e9f1;border-radius:10px;background:#f7f9fc}.preview-pane :deep(.n-spin-container),.preview-pane :deep(.n-spin-content){height:100%}.preview-pane iframe{width:100%;height:100%;border:0;background:#fff}.image-wrap{display:grid;height:100%;place-items:center;overflow:auto;padding:18px}.image-wrap img{max-width:100%;max-height:100%;object-fit:contain}.preview-message{display:flex;height:100%;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+.preview-pane{height:100%;min-height:0;overflow:hidden;border:1px solid #e5e9f1;border-radius:10px;background:#f7f9fc}.preview-pane :deep(.n-spin-container),.preview-pane :deep(.n-spin-content){height:100%}.preview-pane iframe{width:100%;height:100%;border:0;background:#fff}.image-wrap{display:grid;height:100%;place-items:center;overflow:auto;padding:18px}.image-wrap img{max-width:100%;max-height:100%;object-fit:contain}.preview-message{display:flex;height:100%;align-items:center;justify-content:center;flex-direction:column;gap:14px}.preview-actions{display:flex;gap:8px}
 .text-preview {
   height: 100%;
   margin: 0;

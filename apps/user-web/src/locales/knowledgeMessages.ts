@@ -2,6 +2,7 @@ export const knowledgeMessages = {
   'knowledge.sidebar': { zh: '知识库', en: 'Knowledge base' },
   'knowledge.mine': { zh: '我的知识', en: 'My Knowledge' },
   'knowledge.all': { zh: '全部知识', en: 'All knowledge' },
+  'knowledge.conversation_artifacts': { zh: '对话产物', en: 'Conversation outputs' },
   'knowledge.shared_with_me': { zh: '分享给我', en: 'Shared with me' },
   'knowledge.uncategorized': { zh: '未分类', en: 'Uncategorized' },
   'knowledge.directory': { zh: '目录', en: 'Directory' },

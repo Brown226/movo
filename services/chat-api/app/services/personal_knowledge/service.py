@@ -15,6 +15,7 @@ from .share_summary import attach_share_summary
 
 
 DIRECTORY_COLLECTION = "personal_knowledge_directories"
+CONVERSATION_ARTIFACT_DIRECTORY_KEY = "conversation-artifacts"
 
 
 def _now() -> datetime.datetime:
@@ -25,6 +26,11 @@ def _time_sort_value(value: Any) -> str:
     return value.isoformat() if hasattr(value, "isoformat") else str(value or "")
 
 
+def _file_ext(value: str) -> str:
+    basename = str(value or "").split("?")[0].replace("\\", "/").rsplit("/", 1)[-1]
+    return basename.rsplit(".", 1)[-1].lower() if "." in basename else ""
+
+
 class PersonalKnowledgeService:
     def __init__(self) -> None:
         self.access = PersonalKnowledgeAccessService()
@@ -33,10 +39,11 @@ class PersonalKnowledgeService:
     async def create_resource(
         self, *, main_id: str, owner_user_id: str, filename: str,
         directory_id: str = "", name: str = "", description: str = "", tags: list[str] | None = None,
+        source: str = "", source_object_path: str = "", resource_id: str = "",
     ) -> dict[str, Any]:
         tenant_id = resolve_main_id(main_id)
         await self.require_directory(main_id=tenant_id, owner_user_id=owner_user_id, directory_id=directory_id)
-        resource_id = uuid.uuid4().hex
+        resource_id = str(resource_id or uuid.uuid4().hex)
         now = _now()
         row = {
             "_id": resource_id, "main_id": tenant_id, "owner_user_id": str(owner_user_id),
@@ -46,6 +53,7 @@ class PersonalKnowledgeService:
             "tags": list(dict.fromkeys(str(item).strip()[:40] for item in list(tags or []) if str(item).strip()))[:20],
             "share_policy": "per_grant", "active_document_id": "", "processing_document_id": "",
             "status": "uploading", "error": "", "created_at": now, "updated_at": now, "deleted_at": None,
+            "source": str(source or ""), "source_object_path": str(source_object_path or ""),
         }
         await get_db()[RESOURCE_COLLECTION].insert_one(row)
         return row
@@ -240,4 +248,7 @@ class PersonalKnowledgeService:
             "sharedAt": iso(grant.get("updated_at") or grant.get("created_at")),
             "createdAt": iso(row.get("created_at")), "updatedAt": iso(row.get("updated_at")),
             "deleted": deleted, "deletedAt": iso(row.get("deleted_at")),
+            "source": str(row.get("source") or ""),
+            "sourceObjectPath": str(row.get("source_object_path") or ""),
+            "fileExt": _file_ext(str(row.get("source_object_path") or "") or str(row.get("name") or "")),
         }

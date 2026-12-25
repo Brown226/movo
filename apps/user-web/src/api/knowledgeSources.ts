@@ -64,3 +64,19 @@ export async function fetchKnowledgeSourcePreview(documentId: string, token?: st
   if (!resp.ok) throw new Error(`Request failed: ${resp.status}`)
   return resp.blob()
 }
+
+export async function downloadKnowledgeSourceDocument(documentId: string, filename: string, token?: string | null) {
+  const resp = await fetch(
+    `/askai-api/api/knowledge/sources/documents/${encodeURIComponent(documentId)}/download`,
+    { headers: knowledgeSourceAuthHeaders(token) },
+  )
+  notifyAuthExpiredFromResponse(resp, Boolean(token))
+  if (!resp.ok) throw new Error(`Request failed: ${resp.status}`)
+  const blob = await resp.blob()
+  const url = URL.createObjectURL(blob)
+  const link = window.document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
+}

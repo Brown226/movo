@@ -3,7 +3,7 @@ import { createApiClient } from './client'
 const api = createApiClient({ baseURL: '/askai-api/api', timeout: 120000 })
 const dataOf = <T>(res: { data?: any }): T => res.data?.data ?? res.data
 
-export interface KnowledgeDirectory { id: string; name: string; parentId: string; count: number; children: KnowledgeDirectory[] }
+export interface KnowledgeDirectory { id: string; name: string; parentId: string; count: number; systemKey?: string; children: KnowledgeDirectory[] }
 export interface PersonalKnowledge {
   id: string; ownerUserId: string; directoryId: string; name: string; description: string
   tags: string[]; status: string; error: string; activeDocumentId: string
@@ -12,6 +12,7 @@ export interface PersonalKnowledge {
   seen: boolean; sharedAt: string; createdAt: string; updatedAt: string; deleted?: boolean; deletedAt?: string; isOwner?: boolean; canShare?: boolean
   feedback?: { unreadCount: number; latestUnreadAt: string }
   share?: { shared: boolean; recipientCount: number }
+  source?: string; sourceObjectPath?: string; fileExt?: string
 }
 export interface KnowledgeGrant { userId: string; user?: { displayName?: string; username?: string }; grantedByUserId: string; grantedBy?: { displayName?: string; username?: string }; canReshare: boolean; status: string }
 

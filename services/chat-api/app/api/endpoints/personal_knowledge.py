@@ -72,7 +72,7 @@ async def list_directories(principal: ApiPrincipal = Depends(require_end_user_pr
         {"$group": {"_id": "$directory_id", "count": {"$sum": 1}}},
     ]
     counts = {str(item.get("_id") or ""): int(item.get("count") or 0) async for item in get_db().knowledge_resources.aggregate(counts_pipeline)}
-    nodes = {str(row["_id"]): {"id": str(row["_id"]), "name": str(row.get("name") or ""), "parentId": str(row.get("parent_id") or ""), "count": counts.get(str(row["_id"]), 0), "children": []} for row in rows}
+    nodes = {str(row["_id"]): {"id": str(row["_id"]), "name": str(row.get("name") or ""), "parentId": str(row.get("parent_id") or ""), "count": counts.get(str(row["_id"]), 0), "systemKey": str(row.get("system_key") or ""), "children": []} for row in rows}
     roots = []
     for node in nodes.values():
         parent = nodes.get(node["parentId"])

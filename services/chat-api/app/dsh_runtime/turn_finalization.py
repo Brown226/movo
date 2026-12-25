@@ -13,6 +13,7 @@ from app.execution_isolation.task_lifecycle import register_terminal, schedule_t
 from app.dsh_runtime.plugin_management.audit import index_plugin_calls
 from app.dsh_runtime.personal_output_delivery import deliver_personal_outputs
 from app.dsh_runtime.projected_documents import projected_documents
+from app.services.personal_knowledge.artifact_ingest import ingest_turn_artifacts
 
 
 logger = logging.getLogger(__name__)
@@ -79,13 +80,14 @@ class TurnStateFinalizer:
                 ),
                 "publish workspace outputs",
             )
+            documents = projected_documents(assistant.execution_events, delivered)
             await self._step(
                 lambda: self._conversations.update_assistant_projection(
                     message_id=message_id,
                     tenant_id=str(binding["tenant_id"]),
                     user_id=str(binding["user_id"]),
                     content=assistant.content,
-                    documents=projected_documents(assistant.execution_events, delivered) or None,
+                    documents=documents or None,
                     execution_events=list(assistant.execution_events),
                     evidence_bundles=(
                         None
@@ -107,6 +109,15 @@ class TurnStateFinalizer:
                 # Native tool events are already durable; the query index can
                 # be rebuilt without blocking the user's turn.
                 logger.exception("failed to index plugin execution audit")
+            if status == "completed":
+                try:
+                    await ingest_turn_artifacts(
+                        binding=binding, message_id=message_id, documents=documents,
+                    )
+                except Exception:
+                    # Archiving is an additive convenience; a knowledge base
+                    # failure must never flip a completed turn into a failure.
+                    logger.exception("failed to archive turn artifacts into personal knowledge")
         ensure_terminal = getattr(self._conversations, "ensure_assistant_terminal", None)
         if ensure_terminal is not None:
             await self._step(

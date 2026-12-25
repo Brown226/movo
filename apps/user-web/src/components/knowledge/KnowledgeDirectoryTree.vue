@@ -7,6 +7,10 @@
     <template v-else>
     <div class="directory-head"><strong>{{ title || t('knowledge.personal_directories') }}</strong><div class="head-actions"><n-button text size="small" :title="t('knowledge.create_root_directory')" :aria-label="t('knowledge.create_root_directory')" @click="createAt('')"><template #icon><n-icon><AddOutline /></n-icon></template></n-button><n-button text size="small" :title="t('knowledge.collapse_directories')" :aria-label="t('knowledge.collapse_directories')" @click="collapsed=true"><template #icon><n-icon><ChevronBackOutline /></n-icon></template></n-button></div></div>
     <button class="directory-row special" :class="{ active: !sharedActive && modelValue === 'all' }" @click="emit('update:modelValue', 'all')"><span class="nav-label"><n-icon><LibraryOutline /></n-icon><span>{{ t('knowledge.all') }}</span></span></button>
+    <button v-if="artifactDirectory" class="directory-row special" :class="{ active: !sharedActive && modelValue === artifactDirectory.id }" @click="emit('update:modelValue', artifactDirectory.id)">
+      <span class="nav-label"><n-icon><ChatbubblesOutline /></n-icon><span>{{ t('knowledge.conversation_artifacts') }}</span></span>
+      <span class="directory-count">{{ artifactDirectory.count }}</span>
+    </button>
     <button v-if="!hideShared" class="directory-row special" :class="{ active: sharedActive }" @click="emit('selectShared')">
       <span class="nav-label"><n-icon><ShareSocialOutline /></n-icon><span>{{ t('knowledge.shared_with_me') }}</span></span>
       <span v-if="sharedUnreadCount" class="shared-unread">{{ sharedUnreadCount > 99 ? '99+' : sharedUnreadCount }}</span>
@@ -30,6 +34,7 @@
 import { computed, h, ref, watch } from 'vue'
 import { NButton, NDropdown, NIcon, useDialog } from 'naive-ui'
 import AddOutline from '@vicons/ionicons5/es/AddOutline'
+import ChatbubblesOutline from '@vicons/ionicons5/es/ChatbubblesOutline'
 import ChevronBackOutline from '@vicons/ionicons5/es/ChevronBackOutline'
 import ChevronDownOutline from '@vicons/ionicons5/es/ChevronDownOutline'
 import ChevronForwardOutline from '@vicons/ionicons5/es/ChevronForwardOutline'
@@ -48,7 +53,8 @@ const emit = defineEmits<{ 'update:modelValue': [id: string]; selectShared: []; 
 const dialog = useDialog()
 const collapsed = ref(false)
 const expanded = ref(new Set<string>())
-const flatNodes = computed(() => { const out: Array<KnowledgeDirectory & { depth: number }> = []; const walk = (rows: KnowledgeDirectory[], depth: number) => rows.forEach(row => { out.push({ ...row, depth }); if (expanded.value.has(row.id)) walk(row.children || [], depth + 1) }); walk(props.items, 0); return out })
+const artifactDirectory = computed(() => { let found: KnowledgeDirectory | undefined; const walk = (rows: KnowledgeDirectory[]) => rows.forEach(row => { if (found) return; if (row.systemKey === 'conversation-artifacts') found = row; else walk(row.children || []) }); walk(props.items); return found })
+const flatNodes = computed(() => { const out: Array<KnowledgeDirectory & { depth: number }> = []; const walk = (rows: KnowledgeDirectory[], depth: number) => rows.forEach(row => { if (row.systemKey === 'conversation-artifacts') return; out.push({ ...row, depth }); if (expanded.value.has(row.id)) walk(row.children || [], depth + 1) }); walk(props.items, 0); return out })
 const menuIcon = (icon: any) => () => h(NIcon, null, { default: () => h(icon) })
 const actions = computed(() => [{ label: t('knowledge.create_subdirectory'), key: 'child', icon: menuIcon(AddOutline) }, { label: t('knowledge.rename_directory'), key: 'rename', icon: menuIcon(CreateOutline) }, { label: t('knowledge.move_directory'), key: 'move', icon: menuIcon(MoveOutline) }, { label: t('knowledge.delete'), key: 'remove', icon: menuIcon(TrashOutline) }])
 function createAt(parentId: string) { emit('create', parentId) }
