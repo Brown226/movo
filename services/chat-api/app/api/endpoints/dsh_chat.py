@@ -344,8 +344,6 @@ async def _start_chat_completions(
     # domain separate from raw ids. Absent id ⇒ None (fresh mint, as today).
     claim_token = f"claim:{user_message_id}" if user_message_id else None
     try:
-    except SelectedSkillError as exc:
-        raise HTTPException(status_code=400, detail=exc.detail()) from exc
         turn = await dsh_runtime_application.require_chat().prepare_turn(
             tenant_id=tenant_id,
             user_id=user_id,
@@ -367,6 +365,8 @@ async def _start_chat_completions(
             selected_command_id=skill_selection.selected_command_id,
             user_message_id=user_message_id,
         )
+    except SelectedSkillError as exc:
+        raise HTTPException(status_code=400, detail=exc.detail()) from exc
     except ConversationBusyError as exc:
         raise HTTPException(
             status_code=409,
