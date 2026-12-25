@@ -15,6 +15,19 @@ ARG MOVO_SOURCE_REVISION=""
 ARG MOVO_SOURCE_VERSION=""
 ENV MOVO_SOURCE_REVISION=${MOVO_SOURCE_REVISION} MOVO_SOURCE_VERSION=${MOVO_SOURCE_VERSION}
 
+ARG MOVO_APT_MIRROR=
+ARG MOVO_APT_SECURITY_MIRROR=
+RUN if [ -n "${MOVO_APT_MIRROR}" ]; then \
+        for source_file in /etc/apt/sources.list /etc/apt/sources.list.d/debian.sources; do \
+            if [ -f "${source_file}" ]; then \
+                sed -i "s|http://deb.debian.org/debian|${MOVO_APT_MIRROR}|g; s|https://deb.debian.org/debian|${MOVO_APT_MIRROR}|g" "${source_file}"; \
+                if [ -n "${MOVO_APT_SECURITY_MIRROR}" ]; then \
+                    sed -i "s|http://deb.debian.org/debian-security|${MOVO_APT_SECURITY_MIRROR}|g; s|https://deb.debian.org/debian-security|${MOVO_APT_SECURITY_MIRROR}|g" "${source_file}"; \
+                fi; \
+            fi; \
+        done; \
+    fi
+
 ARG INSTALL_SYSTEM_DEPS_AT_BUILD=false
 RUN if [ "${INSTALL_SYSTEM_DEPS_AT_BUILD}" = "true" ]; then \
         unset XZ_DEFAULTS XZ_OPT \
@@ -34,6 +47,13 @@ RUN if [ "${INSTALL_SYSTEM_DEPS_AT_BUILD}" = "true" ]; then \
     fi
 
 COPY requirements.txt /tmp/requirements.txt
+
+ARG MOVO_PIP_INDEX_URL=
+RUN if [ -n "${MOVO_PIP_INDEX_URL}" ]; then \
+        python -m pip config set global.index-url "${MOVO_PIP_INDEX_URL}"; \
+        python -m pip config set global.timeout 120; \
+        python -m pip config set global.retries 10; \
+    fi
 
 RUN python -m pip install --progress-bar off --upgrade pip setuptools wheel \
     && python -m pip install --progress-bar off -r /tmp/requirements.txt \

@@ -354,3 +354,7 @@ apps/desktop-electron/*.p8
 apps/desktop-electron/*.pem
 
 !.github/workflows/desktop-checks.yml
+
+# Local deployment bundles and private operator assets
+/华数智能平台部署与更新/
+

@@ -10,7 +10,9 @@ ENV VITE_BASE_PATH=${VITE_BASE_PATH} \
     VITE_ADMIN_API_BASE_URL=${VITE_ADMIN_API_BASE_URL}
 
 COPY package*.json ./
-RUN npm ci --legacy-peer-deps
+ARG MOVO_NPM_REGISTRY=
+RUN if [ -n "${MOVO_NPM_REGISTRY}" ]; then npm config set registry "${MOVO_NPM_REGISTRY}"; fi \
+    && npm ci --legacy-peer-deps
 
 COPY . .
 RUN npm run build
@@ -18,6 +20,19 @@ RUN npm run build
 # Keep this runtime aligned with user-web and gateway. The Debian/glibc variant
 # avoids the Alpine musl pwritev2 path rejected by older container hosts.
 FROM ${NGINX_RUNTIME_IMAGE}
+
+ARG MOVO_APT_MIRROR=
+ARG MOVO_APT_SECURITY_MIRROR=
+RUN if [ -n "${MOVO_APT_MIRROR}" ]; then \
+        for source_file in /etc/apt/sources.list /etc/apt/sources.list.d/debian.sources; do \
+            if [ -f "${source_file}" ]; then \
+                sed -i "s|http://deb.debian.org/debian|${MOVO_APT_MIRROR}|g; s|https://deb.debian.org/debian|${MOVO_APT_MIRROR}|g" "${source_file}"; \
+                if [ -n "${MOVO_APT_SECURITY_MIRROR}" ]; then \
+                    sed -i "s|http://deb.debian.org/debian-security|${MOVO_APT_SECURITY_MIRROR}|g; s|https://deb.debian.org/debian-security|${MOVO_APT_SECURITY_MIRROR}|g" "${source_file}"; \
+                fi; \
+            fi; \
+        done; \
+    fi
 
 ARG MOVO_SECURITY_REFRESH=local
 RUN test -n "${MOVO_SECURITY_REFRESH}" \

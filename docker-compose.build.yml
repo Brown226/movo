@@ -35,6 +35,10 @@ services:
     build:
       context: ./services/chat-api/dsh/runtime-host
       dockerfile: Dockerfile
+      args:
+        MOVO_NPM_REGISTRY: ${MOVO_NPM_REGISTRY:-}
+        MOVO_APT_MIRROR: ${MOVO_APT_MIRROR:-}
+        MOVO_APT_SECURITY_MIRROR: ${MOVO_APT_SECURITY_MIRROR:-}
 
   chat-api:
     pull_policy: build
@@ -47,12 +51,19 @@ services:
         INSTALL_SYSTEM_DEPS_AT_BUILD: "true"
         INSTALL_PLAYWRIGHT_AT_BUILD: "true"
         PLAYWRIGHT_WITH_DEPS: "true"
+        MOVO_APT_MIRROR: ${MOVO_APT_MIRROR:-}
+        MOVO_APT_SECURITY_MIRROR: ${MOVO_APT_SECURITY_MIRROR:-}
+        MOVO_PIP_INDEX_URL: ${MOVO_PIP_INDEX_URL:-}
 
   admin-api:
     pull_policy: build
     build:
       context: ./services/admin-api
       dockerfile: Dockerfile
+      args:
+        MOVO_PIP_INDEX_URL: ${MOVO_PIP_INDEX_URL:-}
+        MOVO_APT_MIRROR: ${MOVO_APT_MIRROR:-}
+        MOVO_APT_SECURITY_MIRROR: ${MOVO_APT_SECURITY_MIRROR:-}
 
   document-api:
     pull_policy: build
@@ -64,6 +75,9 @@ services:
         INSTALL_PYTHON_DEPS_AT_BUILD: "true"
         INSTALL_DOCLING_MODELS_AT_BUILD: "true"
         PYTORCH_ACCELERATOR: cpu
+        MOVO_APT_MIRROR: ${MOVO_APT_MIRROR:-}
+        MOVO_APT_SECURITY_MIRROR: ${MOVO_APT_SECURITY_MIRROR:-}
+        MOVO_PYPI_INDEX_URL: ${MOVO_PIP_INDEX_URL:-}
 
   document-worker:
     pull_policy: build
@@ -76,6 +90,9 @@ services:
       dockerfile: Dockerfile.prod
       args:
         VITE_ADMIN_WEB_URL: /admin/
+        MOVO_NPM_REGISTRY: ${MOVO_NPM_REGISTRY:-}
+        MOVO_APT_MIRROR: ${MOVO_APT_MIRROR:-}
+        MOVO_APT_SECURITY_MIRROR: ${MOVO_APT_SECURITY_MIRROR:-}
 
   admin-web:
     pull_policy: build
@@ -85,9 +102,15 @@ services:
       args:
         VITE_BASE_PATH: /admin/
         VITE_ADMIN_API_BASE_URL: /admin-api
+        MOVO_NPM_REGISTRY: ${MOVO_NPM_REGISTRY:-}
+        MOVO_APT_MIRROR: ${MOVO_APT_MIRROR:-}
+        MOVO_APT_SECURITY_MIRROR: ${MOVO_APT_SECURITY_MIRROR:-}
 
   gateway:
     pull_policy: build
     build:
       context: ./deploy/docker
       dockerfile: gateway.Dockerfile
+      args:
+        MOVO_APT_MIRROR: ${MOVO_APT_MIRROR:-}
+        MOVO_APT_SECURITY_MIRROR: ${MOVO_APT_SECURITY_MIRROR:-}

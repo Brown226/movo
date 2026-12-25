@@ -37,6 +37,8 @@ RUN if [ -n "${MOVO_APT_MIRROR}" ]; then \
     fi \
     && if [ -n "${MOVO_PYPI_INDEX_URL}" ]; then \
         python -m pip config set global.index-url "${MOVO_PYPI_INDEX_URL}"; \
+        python -m pip config set global.timeout 120; \
+        python -m pip config set global.retries 10; \
     fi
 RUN if [ "${INSTALL_SYSTEM_DEPS_AT_BUILD}" = "true" ]; then \
         unset XZ_DEFAULTS XZ_OPT \
