@@ -9,11 +9,18 @@ ENV NODE_ENV=production \
 
 WORKDIR /app
 
-RUN if [ -n "${MOVO_NPM_REGISTRY}" ]; then npm config set registry "${MOVO_NPM_REGISTRY}"; fi \
-    && npm install --global pnpm@11.28.5
+RUN if [ -n "${MOVO_NPM_REGISTRY}" ]; then \
+        npm config set registry "${MOVO_NPM_REGISTRY}" \
+        && npm config set fetch-timeout 60000 \
+        && npm config set fetch-retries 5 \
+        && npm config set fetch-retry-maxtimeout 60000; \
+    fi \
+    && npm install --global pnpm@11.28.5 --fetch-timeout=60000 --fetch-retries=5 --fetch-retry-maxtimeout=60000
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile --prod
+RUN pnpm config set fetch-timeout 60000 \
+    && pnpm config set fetch-retries 5 \
+    && pnpm install --frozen-lockfile --prod
 RUN node -e "const declared=require('./package.json').dependencies['@deepseek-ai/dsh']; const installed=require('@deepseek-ai/dsh/package.json').version; if (declared !== installed) throw new Error('DSH version mismatch: declared='+declared+' installed='+installed); console.log('DSH Runtime installed version: '+installed)"
 
 FROM ${NODE_RUNTIME_IMAGE}

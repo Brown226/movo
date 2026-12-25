@@ -5,9 +5,9 @@ ARG MOVO_PIP_INDEX_URL=
 WORKDIR /app
 COPY requirements.txt .
 RUN if [ -n "${MOVO_PIP_INDEX_URL}" ]; then \
-      python -m pip install --no-cache-dir --index-url "${MOVO_PIP_INDEX_URL}" -r requirements.txt; \
+      python -m pip install --no-cache-dir --timeout 120 --retries 10 --index-url "${MOVO_PIP_INDEX_URL}" -r requirements.txt; \
     else \
-      python -m pip install --no-cache-dir -r requirements.txt; \
+      python -m pip install --no-cache-dir --timeout 120 --retries 10 -r requirements.txt; \
     fi
 COPY app ./app
 COPY entrypoint.sh /app/entrypoint.sh

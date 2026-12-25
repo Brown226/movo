@@ -15,7 +15,11 @@ COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
 COPY --from=node-runtime /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && if [ -n "${MOVO_APT_MIRROR}" ]; then \
-      sed -i "s|http://deb.debian.org/debian-security|${MOVO_APT_MIRROR%/}/debian-security|g; s|http://deb.debian.org/debian|${MOVO_APT_MIRROR%/}/debian|g" /etc/apt/sources.list.d/debian.sources; \
+      case "${MOVO_APT_MIRROR}" in \
+        */debian) mirror="${MOVO_APT_MIRROR}"; security="${MOVO_APT_MIRROR%/debian}/debian-security" ;; \
+        *) mirror="${MOVO_APT_MIRROR%/}/debian"; security="${MOVO_APT_MIRROR%/}/debian-security" ;; \
+      esac; \
+      sed -i "s|http://deb.debian.org/debian-security|${security}|g; s|http://deb.debian.org/debian|${mirror}|g" /etc/apt/sources.list.d/debian.sources; \
     fi
 
 RUN apt-get update \
@@ -27,7 +31,7 @@ RUN apt-get update \
 
 COPY requirements.txt /tmp/requirements.txt
 RUN if [ -n "${MOVO_PIP_INDEX_URL}" ]; then \
-      python -m pip install --no-cache-dir --index-url "${MOVO_PIP_INDEX_URL}" -r /tmp/requirements.txt; \
+      python -m pip install --no-cache-dir --timeout 120 --retries 10 --index-url "${MOVO_PIP_INDEX_URL}" -r /tmp/requirements.txt; \
     else \
       python -m pip install --no-cache-dir -r /tmp/requirements.txt; \
     fi

@@ -11,8 +11,13 @@ ENV VITE_BASE_PATH=${VITE_BASE_PATH} \
 
 COPY package*.json ./
 ARG MOVO_NPM_REGISTRY=
-RUN if [ -n "${MOVO_NPM_REGISTRY}" ]; then npm config set registry "${MOVO_NPM_REGISTRY}"; fi \
-    && npm ci --legacy-peer-deps
+RUN if [ -n "${MOVO_NPM_REGISTRY}" ]; then \
+        npm config set registry "${MOVO_NPM_REGISTRY}" \
+        && npm config set fetch-timeout 60000 \
+        && npm config set fetch-retries 5 \
+        && npm config set fetch-retry-maxtimeout 60000; \
+    fi \
+    && npm ci --legacy-peer-deps --fetch-timeout=60000 --fetch-retries=5 --fetch-retry-maxtimeout=60000
 
 COPY . .
 RUN npm run build
