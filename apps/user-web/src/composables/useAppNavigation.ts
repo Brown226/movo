@@ -2,7 +2,7 @@ import { watch, type Ref } from 'vue'
 import { entryVisibilityReady, viewEntryVisible } from './useEntryVisibility'
 import { t } from './i18n'
 
-export type AppView = 'chat' | 'skills' | 'plugins' | 'tools' | 'knowledge'
+export type AppView = 'chat' | 'skills' | 'plugins' | 'tools' | 'knowledge' | 'artifacts'
   | 'team-spaces' | 'skill-config' | 'composite-editor' | 'token-usage' | 'scheduled-tasks' | 'inbox' | 'portal'
 
 export function resolveViewFromPath(pathname: string): AppView {
@@ -13,6 +13,7 @@ export function resolveViewFromPath(pathname: string): AppView {
   if (path === '/plugins') return 'plugins'
   if (path === '/tools') return 'tools'
   if (path === '/knowledge') return 'knowledge'
+  if (path === '/artifacts') return 'artifacts'
   if (path === '/team-spaces') return 'team-spaces'
   if (path === '/scheduled-tasks') return 'scheduled-tasks'
   if (path === '/inbox') return 'inbox'
@@ -24,6 +25,7 @@ function routePathForView(view: AppView): string {
   if (view === 'token-usage') return '/usage'
   if (view === 'tools') return '/tools'
   if (view === 'knowledge') return '/knowledge'
+  if (view === 'artifacts') return '/artifacts'
   if (view === 'team-spaces') return '/team-spaces'
   if (view === 'scheduled-tasks') return '/scheduled-tasks'
   if (view === 'inbox') return '/inbox'

@@ -12,7 +12,7 @@ export function entryForView(view: AppView): UserEntry | undefined {
   if (view === 'skill-config' || view === 'composite-editor') return 'skills'
   if (view === 'team-spaces') return 'teamSpaces'
   if (view === 'scheduled-tasks') return 'scheduled'
-  if (['skills', 'plugins', 'tools', 'knowledge'].includes(view)) return view as UserEntry
+  if (['skills', 'plugins', 'tools', 'knowledge', 'artifacts'].includes(view)) return view === 'artifacts' ? 'knowledge' : view as UserEntry
 }
 
 export function viewEntryVisible(view: AppView): boolean {

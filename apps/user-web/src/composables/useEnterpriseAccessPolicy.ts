@@ -1,6 +1,9 @@
 import { computed, type Ref } from 'vue'
 import type { AgentCapabilityKey, AgentPolicySnapshot, TenantCandidate, UserProfile } from '../api/auth'
 
+// Knowledge base stays hidden until the next verified release; conversation artifacts replace its entry.
+export const KNOWLEDGE_BASE_VISIBLE = false
+
 export function agentCapabilityAllowed(profile: UserProfile | null, key: AgentCapabilityKey): boolean {
   return profile?.agentPolicy ? profile.agentPolicy.capabilities[key] !== false : true
 }
@@ -45,7 +48,7 @@ export function useEnterpriseAccessPolicy(profile: Ref<UserProfile | null>) {
   return {
     canUseCode: capabilityEnabled('code_generation'),
     canUseBrowser: capabilityEnabled('browser_automation'),
-    canUseKnowledge: capabilityEnabled('internal_knowledge'),
+    canUseKnowledge: computed(() => KNOWLEDGE_BASE_VISIBLE && agentCapabilityAllowed(profile.value, 'internal_knowledge')),
     canUseSkills,
     canUseTools,
     canAccessAdmin: tenantAdminAllowed,

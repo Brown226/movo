@@ -1,6 +1,7 @@
 import type { DesktopPrimarySection } from '../components/desktop/DesktopPrimaryNavigation.vue'
 import type { Ref } from 'vue'
 import type { AppView } from './useAppNavigation'
+import { KNOWLEDGE_BASE_VISIBLE } from './useEnterpriseAccessPolicy'
 
 type ScheduledTaskOptions = { prompt?: string; sessionId?: string | null; create?: boolean }
 
@@ -84,7 +85,7 @@ export function useAppFeatureActions(options: FeatureActionOptions) {
   }
 
   function openKnowledgePage() {
-    navigateTo('knowledge')
+    navigateTo(KNOWLEDGE_BASE_VISIBLE ? 'knowledge' : 'artifacts')
     void refreshPersonalKnowledgeCount()
   }
 

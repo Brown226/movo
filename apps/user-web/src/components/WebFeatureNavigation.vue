@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { entryVisible } from '../composables/useEntryVisibility'
+import { KNOWLEDGE_BASE_VISIBLE } from '../composables/useEnterpriseAccessPolicy'
 import { t } from '../composables/i18n'
 import type { AppView } from '../composables/useAppNavigation'
 
@@ -21,15 +22,19 @@ const hasTeamSpaces = computed(() => entryVisible('teamSpaces'))
 const capabilitiesVisible = computed(() =>
   (props.canUseSkills && entryVisible('skills')) || entryVisible('plugins') || (props.canUseTools && entryVisible('tools')),
 )
-const knowledgeVisible = computed(() => props.canUseTools && entryVisible('knowledge'))
+const knowledgeVisible = computed(() => KNOWLEDGE_BASE_VISIBLE && props.canUseTools && entryVisible('knowledge'))
+const artifactsVisible = computed(() => !KNOWLEDGE_BASE_VISIBLE && props.canUseTools && entryVisible('knowledge'))
+const knowledgeEntryVisible = computed(() => KNOWLEDGE_BASE_VISIBLE ? knowledgeVisible.value : artifactsVisible.value)
+const knowledgeEntryLabel = computed(() => KNOWLEDGE_BASE_VISIBLE ? t('knowledge.sidebar') : t('knowledge.conversation_artifacts'))
+const knowledgeActive = computed(() => KNOWLEDGE_BASE_VISIBLE ? props.currentView === 'knowledge' : props.currentView === 'artifacts')
 const isCapabilitiesActive = computed(() => ['skills', 'plugins', 'tools'].includes(props.currentView))
 const hasFeatureEntries = computed(() =>
   Boolean(props.portalVisible) || Boolean(props.scheduledVisible)
-  || capabilitiesVisible.value || knowledgeVisible.value || hasTeamSpaces.value,
+  || capabilitiesVisible.value || knowledgeEntryVisible.value || hasTeamSpaces.value,
 )
 
-const scheduledSpanClass = computed(() => (props.scheduledVisible && !knowledgeVisible.value ? 'col-span-2' : ''))
-const knowledgeSpanClass = computed(() => (knowledgeVisible.value && !props.scheduledVisible ? 'col-span-2' : ''))
+const scheduledSpanClass = computed(() => (props.scheduledVisible && !knowledgeEntryVisible.value ? 'col-span-2' : ''))
+const knowledgeSpanClass = computed(() => (knowledgeEntryVisible.value && !props.scheduledVisible ? 'col-span-2' : ''))
 
 function itemClass(active: boolean) {
   return active ? 'sidebar-feature-row is-active' : 'sidebar-feature-row'
@@ -69,12 +74,12 @@ function openCapabilities() {
       <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
     </button>
     <button
-      v-if="knowledgeVisible"
+      v-if="knowledgeEntryVisible"
       type="button"
       class="rail-nav-btn relative flex h-10 w-10 items-center justify-center rounded-xl"
-      :class="{ 'is-active': props.currentView === 'knowledge' }"
-      :aria-label="t('knowledge.sidebar')"
-      :title="t('knowledge.sidebar')"
+      :class="{ 'is-active': knowledgeActive }"
+      :aria-label="knowledgeEntryLabel"
+      :title="knowledgeEntryLabel"
       @click="emit('knowledge')"
     >
       <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
@@ -108,16 +113,16 @@ function openCapabilities() {
         <span class="truncate">{{ t('app.scheduledTasks') }}</span>
       </button>
       <button
-        v-if="knowledgeVisible"
+        v-if="knowledgeEntryVisible"
         type="button"
-        :class="[itemClass(props.currentView === 'knowledge'), knowledgeSpanClass]"
-        :title="t('knowledge.sidebar')"
+        :class="[itemClass(knowledgeActive), knowledgeSpanClass]"
+        :title="knowledgeEntryLabel"
         @click="emit('knowledge')"
       >
         <span class="sidebar-feature-icon">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
         </span>
-        <span class="truncate">{{ t('knowledge.sidebar') }}</span>
+        <span class="truncate">{{ knowledgeEntryLabel }}</span>
         <span v-if="props.personalKnowledgeUnreadCount > 0" class="sidebar-feature-badge">{{ props.personalKnowledgeUnreadCount > 99 ? '99+' : props.personalKnowledgeUnreadCount }}</span>
       </button>
       <button

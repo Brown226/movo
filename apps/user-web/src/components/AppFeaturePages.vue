@@ -111,6 +111,14 @@ const isCapabilityView = computed(() => props.currentView === 'skills' || props.
       </div>
     </div>
   </div>
+  <div v-else-if="currentView === 'artifacts'" class="flex-1 min-w-0 min-h-0 overflow-hidden">
+    <KnowledgePage
+      artifacts-only
+      :shared-unread-count="personalKnowledgeShareCount"
+      :unread-count="personalKnowledgeUnreadCount"
+      @viewed="emit('knowledgeViewed')"
+    />
+  </div>
   <div v-else-if="currentView === 'knowledge'" class="flex-1 min-w-0 min-h-0 overflow-hidden">
     <KnowledgePage
       :shared-unread-count="personalKnowledgeShareCount"

@@ -40,6 +40,7 @@ export function useAppViewState(options: Options) {
     if (view === 'tools') return t('app.sidebar.tools')
     if (view === 'team-spaces') return t('teamSpaces.sidebar')
     if (view === 'knowledge') return t('knowledge.sidebar')
+    if (view === 'artifacts') return t('knowledge.conversation_artifacts')
     if (view === 'scheduled-tasks') return t('app.scheduledTasks')
     if (view === 'token-usage') return t('app.account.usage')
     if (view === 'portal') return t('app.sidebar.portal')

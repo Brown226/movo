@@ -52,7 +52,7 @@ import { useChatWindowLifecycle } from './chat/useChatWindowLifecycle'
 import { useChatMessageProjection } from './chat/useChatMessageProjection'
 import { useChatArtifactActions } from './chat/useChatArtifactActions'
 import { resolveArtifactIcon } from '../registries'
-import { agentResourceFamilyAvailable } from '../composables/useEnterpriseAccessPolicy'
+import { agentResourceFamilyAvailable, KNOWLEDGE_BASE_VISIBLE } from '../composables/useEnterpriseAccessPolicy'
 import type { ForeignRun } from '../composables/sessionRunPresence'
 
 type ProjectPanelMode = 'changes' | 'files' | 'terminal' | 'file' | 'diff'
@@ -125,7 +125,7 @@ const props = defineProps<{
 const { locale } = useLocale()
 const allowCode = computed(() => props.agentPolicy?.capabilities.code_generation !== false)
 const allowBrowser = computed(() => !props.sideBranch && props.agentPolicy?.capabilities.browser_automation !== false)
-const allowKnowledge = computed(() => props.agentPolicy?.capabilities.internal_knowledge !== false)
+const allowKnowledge = computed(() => KNOWLEDGE_BASE_VISIBLE && props.agentPolicy?.capabilities.internal_knowledge !== false)
 const allowContent = computed(() => props.agentPolicy?.capabilities.content_generation !== false)
 const allowSkills = computed(() => {
   return agentResourceFamilyAvailable(props.agentPolicy, 'skill')
