@@ -114,7 +114,7 @@ export interface DshCodeSession {
   runtime_id: string
   kernel_session_id: string
   dsh_workspace_id: string
-  preset_id: 'code'
+  preset_id: 'code' | 'engineering'
   profile_version: string
   model_instance_id: string
   conversation_id: string

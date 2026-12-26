@@ -72,10 +72,11 @@ class DesktopCodeBindingService:
             or profile.model_instance_id != identity.model_instance_id
         ):
             raise ValueError("desktop Session does not match its published Runtime Profile")
-        if identity.preset_id not in {"code", "askai-desktop-native"}:
+        # [ENGINEERING-EDITION] Allow workspace-backed local engineering preset.
+        if identity.preset_id not in {"code", "askai-desktop-native", "engineering"}:
             raise ValueError(f"unsupported desktop preset: {identity.preset_id}")
-        if identity.preset_id == "code" and (not identity.dsh_workspace_id or not identity.source_workspace_id):
-            raise ValueError("Code Session requires workspace identifiers")
+        if identity.preset_id in {"code", "engineering"} and (not identity.dsh_workspace_id or not identity.source_workspace_id):
+            raise ValueError("Code/Engineering Session requires workspace identifiers")
         default_title = "Desktop task" if identity.preset_id == "askai-desktop-native" else "Code task"
         conversation = await self._conversations.create(
             tenant_id=tenant_id,

@@ -27,7 +27,7 @@ export async function admitSessionBody(input, seedSource, { trusted = false } = 
   } else {
     body = await resolveSessionSeed(seedSource, body)
   }
-  if (body.presetId === 'code') {
+  if (body.presetId === 'code' || body.presetId === 'engineering') { // [ENGINEERING-EDITION]
     if (body.workspaceId === undefined) throw new Error('Code Session requires a DSH workspaceId')
     Object.assign(body, codePermissionPolicy(body))
   } else if (body.presetId === ASKAI_DESKTOP_NATIVE_PRESET_ID) {

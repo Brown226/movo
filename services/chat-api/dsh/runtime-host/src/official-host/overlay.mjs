@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 
 import { buildDesktopNativeHostRows } from '../desktop-native/cua-platform-overlay.mjs'
 import { buildDesktopNativePresetRow } from '../desktop-native/desktop-native-preset.mjs'
+import { buildEngineeringPresetRow } from '../engineering/engineering-preset.mjs' // [ENGINEERING-EDITION]
 import { planOverlayRows } from './overlay-planner.mjs'
 import { NATIVE_COMPACTION_CONFIG } from './compaction-config.mjs'
 
@@ -66,7 +67,7 @@ function hostRows({
     }, buildDesktopNativePresetRow({
       askaiPresetRoot,
       windowsCua: nativeRows.some(row => row.id === 'cua-win32'),
-    })] : []),
+    }), buildEngineeringPresetRow({ askaiPresetRoot })] : []),
     ...(hostFeatures.subagentModelSelection
       ? [{
           id: 'subagent-model-selection-settings',

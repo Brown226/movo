@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { ASKAI_DESKTOP_NATIVE_PRESET_ID } from './desktop-native-preset.mjs'
 
 export function usesDesktopPermissionGovernance(presetId) {
-  return presetId === 'code' || presetId === ASKAI_DESKTOP_NATIVE_PRESET_ID
+  return presetId === 'code' || presetId === ASKAI_DESKTOP_NATIVE_PRESET_ID || presetId === 'engineering' // [ENGINEERING-EDITION]
 }
 
 export async function ensureDesktopSessionSandboxDir(storageRoot, sessionId) {

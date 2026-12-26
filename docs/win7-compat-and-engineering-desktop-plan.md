@@ -1209,3 +1209,43 @@ PY
 #   "$NODE" scripts/build.mjs   # 在 $REF 目录下执行；若 build/win-unpacked 因句柄锁报 EPERM，改输出子目录 lab-unpacked
 ```
 
+
+---
+
+## 附录 C：实施进展记录（2026-12-26）
+
+本规划已进入实际开发阶段，已完成以下第一批与第二批核心交付（全部经过实机或真实运行时验证）：
+
+### 1. 第一批：网页端 Win7 / Chrome 109 兼容（已提交并推送 `origin/main`）
+
+- **真 Chromium 109 实测纠正了早期纯静态猜测**：下载了真实 `Chromium 109.0.5414.46`（Playwright build 1041，存放于 `C:/Tools/chrome109`）在局域网非安全上下文 HTTP 下实测，确认：
+  - Chrome 109 原生具备 `Array.at`、`Object.hasOwn`、`structuredClone`、`AbortSignal.prototype.throwIfAborted` 和 CSS `:has()`；`Promise.withResolvers`、`Promise.try`、`URL.parse` 在 PDF.js 5.6 内嵌的 core-js 子集中已自动 polyfill。
+  - **PDF 在 Chrome 109 真正崩溃的根因是 `ReadableStream` 缺少异步迭代接口（`Symbol.asyncIterator`，Chrome 124 新增）**：调用 `getTextContent()` 时抛 `TypeError: ... is not async iterable`。补充该 polyfill 后，Worker 渲染与文字提取全部通过。
+- 落地实现：
+  - `user-web` 与 `admin-web` 构建目标从 `esnext`/默认改为 `chrome93`，引入 `core-js` 按需模块与幂等 `legacyBrowserPolyfills.ts`（`ReadableStream` 异步迭代 + `AbortSignal.any`）。
+  - 新增 `scripts/build-pdfjs-worker.mjs` 用 esbuild 将 polyfill 与 `pdf.worker.min.mjs` 打包成 `public/pdfjs/pdf.worker.compat.mjs`（构建脚本自动挂到 `build` 前，产物已加入 `.gitignore`）。
+  - `index.html` 增加 `X-UA-Compatible` / `renderer` meta 与 `public/browser-compat-check.js`（纯 ES5、`<head>` 同步阻塞执行，IE 兼容模式立即 `document.open/write/close` 输出中文切换极速模式指引并 `window.stop()` 阻断模块加载）；`deploy/docker/nginx.conf` 与两个应用的 nginx 配置补充 `X-UA-Compatible` 响应头和排除流式类型的静态 gzip。
+  - 修复 `admin-web` 内网 HTTP 下 `crypto.randomUUID()` 直调为已有 `createClientUuid` 兜底，以及 9 处剪贴板调用统一走带回退的 `copyTextToClipboard.ts`。
+- 实测与门禁结果：`user-web` `vue-tsc` 类型检查通过、`admin-web` 严格 `vue-tsc` 构建通过；产物门禁 `check-legacy-output.mjs` 全部通过；`verify-chrome109-e2e.mjs` 在真实 Chrome 109 非安全 HTTP 下 **9/9 全过**（Vue 挂载、polyfill 生效、PDF Worker 提取 `"Hello Win7 PDF"` + canvas 渲染成功、0 未捕获异常、IE 兼容模式正确拦截引导）。
+
+### 2. 第二批：工程执行内核 `apps/engineering-core` 与 `engineering` preset 四层打通（进行中）
+
+- 新建独立 TS 子包 `apps/engineering-core`（移植自 Reactor 已验证代码，Reactor 保持只读未动）：
+  - **常驻 Python Worker 池加固**：支持 `PYTHON_RUNTIME_DIR` 内置解释器定位、`-I -B -X utf8 -u`、UTF-8、`windowsHide`、父 PID 守护（0.5s `OpenProcess`/`GetExitCodeProcess`）+ Job Object 连坐回收 + stdin EOF 三重防残留；`exit()`/`sys.exit()` 安全拦截不杀进程不丢变量；同 key FIFO 串行、全局并发上限默认 4、超时先 interrupt 5s 后 SIGKILL 并返回 `worker_reset: true`。
+  - **排查并彻底解决了 Windows 下 `import numpy` 死锁（重要实战经验）**：现象是在 Node `spawn` 拉起的 Python 子进程中 `import numpy` 卡死在 `create_module`（DLL 加载阶段，可用 `faulthandler` 复现）。根因是 **Node/libuv 在 Windows 创建的是 `OVERLAPPED` 命名管道**（同步 `ReadFile(..., NULL)` 在该句柄上行为异常），而常规 `readline()`/`os.read(0)` 又触发 UCRT `fd 0` 文件锁与 Loader Lock 互锁。最终采用 **`PeekNamedPipe` 非阻塞轮询 + 有可读字节时才 `ReadFile` + `20ms` 休眠**方案，100% 避免阻塞锁，numpy 导入与连续脚本执行恢复正常。
+  - 移植 `mcp-link`（安装发现、PID 端口反查、`ComSoftwareLink`、`function_search`、诊断）并补齐 PKPM/SAUSG HTTP MCP 规格（`pkpmmcp` 默认 `-PMCAD`，PID 端口公式 `pid<=65535?pid:前4位` 优先探测 + 监听端口反查兜底）；`HttpMcpSession` 基于 `@modelcontextprotocol/sdk@1.31.0` 支持 JSON 与 SSE 响应。修复了移植源中 Python 宿主桥请求体嵌套字段不匹配导致注入桩调 MCP 失败的潜在 bug。
+  - 对外提供 7 个粗粒度工具（连接总览、连接软件、运行工程脚本、查 API 函数、验证脚本与证据评估、直接调用 HTTP MCP）。构建为**完全自包含的单文件 `engineering-mcp-server.mjs`（约 822 KB，SDK 内联，不依赖 runtime-host 的 `node_modules` 即可独立运行）**，由 `prepare-engineering-assets.mjs` 输出到 `runtime-host/src/engineering/generated/`（构建产物已 gitignore，`desktop-electron` 的 `build.mjs` 已在 stage 前自动调用生成）。
+  - 测试：`engineering-core` **24 项测试全部通过**（含 50 次并发 stdio JSON-RPC 纯净性校验、强杀 MCP 后 Python 由父 PID 守护自动退出 0 孤儿、以及用下述便携 Python 跑 `numpy` 不死锁 + `pydantic` 自定义模型 + `python-docx` 真实生成 `.docx` + 跨调用变量保留）。
+- 纯公开依赖便携 Python 3.12 运行时脚本 `apps/desktop-electron/scripts/prepare-python-runtime.mjs`：
+  - 组装标准 CPython 3.12.8 目录 + `requirements-runtime.txt`（`pydantic>=2.13`、pywin32、comtypes、pythonnet、`numpy==2.3.5`、`python-docx` 等）装至 `Lib/site-packages`，体积约 **169 MB**，零原厂二进制文件，实测全部核心库导入通过。
+  - 踩坑记录：uv 分发的 Python 带 PEP 668 `EXTERNALLY-MANAGED` 标记且 `ensurepip` 不认 `--break-system-packages`；解法是通过 `PYTHONPATH` 直接指向 `Lib/ensurepip/_bundled/pip-*.whl` 运行 `pip install --target`（`--target` 不受 PEP 668 限制）。同时 `requirements-runtime.txt` 必须保持**纯 ASCII**（中文 Windows 下 pip 默认按 cp936 读取要求文件，含中文注释会直接 `UnicodeDecodeError`）。
+- 本地运行时与服务端 `engineering` preset 打通：
+  - 新增 `runtime-host/src/engineering/`（`persona.mjs` 自有工程身份提示词、`engineering-preset.mjs` 声明式 preset、`engineering-mcp-provider.mjs` 按会话 `createScope` + `McpClient` stdio 挂载本机 MCP，`tools/pre-execute` 接原生审批 `ask`/`allow` 与硬危险命令拦截，system prompt 注入使用指引）。桌面会话权限治理（`usesDesktopPermissionGovernance`）与 `session-admission` 白名单均已包含 `engineering`；内嵌浏览器 provider 已对 `engineering` 开放（支持查规范）。宿主机测试 `engineering-preset.test.mjs` 5/5 通过。
+  - 服务端 `chat-api`：`desktop_binding.py`、`kernel.py`、`repository.py`、`desktop_rotation.py` 及 `dsh_chat.py` 放行 `engineering` preset（`/desktop/dsh/runtime-profile` 支持可选 `presetId`、`sessions/commit` 支持可选 `preset_id` 且默认 `code` 向后兼容，继续走 `code_generation` 权限与模型配额/ACL 网关）；原有 `test_desktop_binding` / `test_desktop_native_binding` **13 项 pytest 全部通过**。
+  - 桌面 `DesktopCodeRuntime` 增加可选 `sessionPreset` 参数（默认 `'code'` 完全兼容原调用），前端 `createDshCodeSession` 链路传递可选 `preset_id`（当 `VITE_DESKTOP_EDITION === 'engineering'` 时使用 `engineering`）。桌面新增 `src/main/engineering/`（内置 Python 定位与隔离探针 `python_runtime.ts`、防路径穿越的本地脚本库 `engineering_script_store.ts`、本机软件分级诊断 `engineering_diagnostics.ts` 与 `register_engineering_ipc.ts`），桌面端 `tsc` 类型检查与相关 12 项测试通过。
+
+### 下一步待推进（阶段 3/4 剩余）
+
+- 桌面版工程工作台 UI（本机软件连接总览卡片、脚本库与 `PythonCodeEditor.vue` 编辑器与本地试跑、权限档位与品牌独立化）与 `VITE_DESKTOP_EDITION=engineering` 构建切换。
+- 用本机已装的 **AutoCAD 2021 + WPS Office + Magpie 模型网关**做真实业务联调（AutoCAD 连接与 pyautocad 绘图、Word 计算书产物端到端验证）。
+- `electron-builder` 打包含 `python-runtime`（169MB）与 `engineering-skills` 的完整 Windows 安装包并做离线干净环境冒烟（需补装 Electron 二进制与代码签名/自签名处理）。

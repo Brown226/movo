@@ -21,8 +21,9 @@ async def rotate_desktop(service, bootstrap, *, tenant_id, user_id, conversation
         raise ValueError("Conversation is busy")
     preset = current.get("preset_id") or "code"
     await authorize(tenant_id, user_id, preset, None)
+    # [ENGINEERING-EDITION] engineering follows workspace-backed local binding rules like code.
     native = preset == "askai-desktop-native"
-    if (preset not in ("code", "askai-desktop-native") or
+    if (preset not in ("code", "askai-desktop-native", "engineering") or
             successor.kernel_session_id.startswith("dsh-native-") != native or
             bool(successor.workspace_id) == native):
         raise ValueError("Desktop execution boundary mismatch")

@@ -72,12 +72,15 @@ class SessionSpec(ContractModel):
     def validate_execution_boundary(self) -> "SessionSpec":
         if self.execution_location == "server" and self.workspace_id is not None:
             raise ValueError("server Session cannot reference a local Workspace")
-        if self.preset_id == "code" and self.execution_location == "server":
-            raise ValueError("code preset requires desktop or remote_sandbox execution")
+        # [ENGINEERING-EDITION] engineering preset runs only on desktop with a local workspace.
+        if self.preset_id in {"code", "engineering"} and self.execution_location == "server":
+            raise ValueError("code/engineering preset requires desktop or remote_sandbox execution")
         if self.preset_id == "askai-desktop-native" and self.execution_location != "desktop":
             raise ValueError("askai-desktop-native preset requires desktop execution")
-        if self.execution_location == "desktop" and self.preset_id == "code" and self.workspace_id is None:
-            raise ValueError("desktop code Session requires a DSH Workspace")
+        if self.preset_id == "engineering" and self.execution_location != "desktop":
+            raise ValueError("engineering preset requires desktop execution")
+        if self.execution_location == "desktop" and self.preset_id in {"code", "engineering"} and self.workspace_id is None:
+            raise ValueError("desktop code/engineering Session requires a DSH Workspace")
         if self.recover_side and not self.side:
             raise ValueError("Side recovery requires a side session")
         if self.side and (not self.seed_session_id or self.preset_id != "askai-enterprise" or self.execution_location != "server"):

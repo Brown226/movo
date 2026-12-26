@@ -1,0 +1,16 @@
+# Bundled Python runtime dependencies for the engineering desktop client.
+# Keep this file pure ASCII because pip on Chinese Windows reads it with cp936.
+pydantic>=2.13,<3
+pywin32>=312
+comtypes>=1.4,<2
+pythonnet>=3.1,<4
+# Pin numpy==2.3.5: numpy 2.4+ requires X86_V2 CPU instruction set by default.
+numpy==2.3.5
+Pillow>=11,<13
+python-docx>=1.2,<2
+lxml>=6.0,<7
+latex2mathml>=3.81,<4
+python-pptx>=1.0,<2
+openpyxl>=3.1,<4
+XlsxWriter>=3.2,<4
+pypdf>=6.19,<7

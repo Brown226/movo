@@ -263,6 +263,7 @@ export function useDshCodeRuntime(chat: ChatRuntimeBoundary) {
           workspace.workspace_id, state.draftId, text.trim().slice(0, 120) || 'Code task', modelId, state.worktree,
           state.sourceRef || 'HEAD',
           state.permissionMode,
+          import.meta.env.VITE_DESKTOP_EDITION === 'engineering' ? 'engineering' : 'code',
         )
       }
       const sessionId = state.session.kernel_session_id

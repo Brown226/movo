@@ -35,6 +35,11 @@ interface NativeWorkspace {
 }
 interface NativeRuntime { runtimeId: string; profileVersion: string }
 
+export type LocalWorkspacePresetId = 'code' | 'engineering'
+export function isLocalWorkspacePreset(value: string | undefined | null): value is LocalWorkspacePresetId {
+  return value === 'code' || value === 'engineering'
+}
+
 function publicWorkspace(value: NativeWorkspace): DshWorkspace {
   return {
     workspace_id: value.workspaceId, title: value.title, path: value.path, status: value.status,
@@ -113,7 +118,7 @@ export class DesktopCodeRuntime {
     const epoch = this.identityEpoch
     const binding = await this.bindings?.resolve(id)
     this.assertCurrentIdentity(epoch)
-    if (!binding || binding.preset_id !== 'code' || binding.conversation_id !== id) return null
+    if (!binding || !isLocalWorkspacePreset(binding.preset_id) || binding.conversation_id !== id) return null
     const sessionId = binding.kernel_session_id
     const changes = await this.taskChanges?.history(sessionId, taskIds) ?? []
     this.assertCurrentIdentity(epoch)
@@ -217,6 +222,7 @@ export class DesktopCodeRuntime {
     workspaceId: string, modelId?: string, draftId?: string, title = 'Code task', useWorktree = false,
     sourceRef = 'HEAD',
     permissionMode: CodePermissionMode = 'ask',
+    sessionPreset: LocalWorkspacePresetId = 'code',
   ): Promise<DshCodeSession> {
     const permissionPolicy = await resolveCodePermissionMode(permissionMode)
     const identityEpoch = this.identityEpoch
@@ -254,20 +260,20 @@ export class DesktopCodeRuntime {
         // Non-Git folders remain valid local Code projects.
       }
     }
-    const sessionId = `dsh-code-${stableDraft}`
+    const sessionId = `dsh-${sessionPreset}-${stableDraft}`
     let session: { sessionId: string; workspaceId: string; presetId: string }
     try {
       session = await this.api.request(
         `/v1/runtimes/${runtime.runtimeId}/sessions`,
         { method: 'POST', body: {
-          sessionId, workspaceId: sessionWorkspaceId, presetId: 'code', ...permissionPolicy,
+          sessionId, workspaceId: sessionWorkspaceId, presetId: sessionPreset, ...permissionPolicy,
         } },
       )
     } catch (error) {
       if (!String(error).includes('session already live')) throw error
       session = await this.api.request(`/v1/runtimes/${runtime.runtimeId}/sessions/${encodeURIComponent(sessionId)}`)
     }
-    if (session.sessionId !== sessionId || session.workspaceId !== sessionWorkspaceId || session.presetId !== 'code') {
+    if (session.sessionId !== sessionId || session.workspaceId !== sessionWorkspaceId || session.presetId !== sessionPreset) {
       throw new Error('DSH Runtime changed immutable Code Session identity')
     }
     if (identityEpoch !== this.identityEpoch) throw new Error('Desktop account changed while creating the project session')
@@ -276,7 +282,7 @@ export class DesktopCodeRuntime {
       runtime_id: runtime.runtimeId,
       kernel_session_id: sessionId,
       dsh_workspace_id: sessionWorkspaceId,
-      preset_id: 'code' as const,
+      preset_id: sessionPreset,
       profile_version: runtime.profile.profile_version,
       model_instance_id: runtime.profile.model_instance_id,
       source_workspace_id: workspaceId,
@@ -316,7 +322,7 @@ export class DesktopCodeRuntime {
       : await this.ensureRuntime(targetModel, undefined, prepare ? undefined : binding.profile_version)
     this.assertCurrentIdentity(identityEpoch)
     if (prepare && runtime.profile.profile_version !== binding.profile_version && this.catalog) {
-      if (binding.preset_id !== 'code') throw new Error('Unexpected desktop preset')
+      if (!isLocalWorkspacePreset(binding.preset_id)) throw new Error('Unexpected desktop preset')
       const device = await this.deviceIdentity.get()
       const isolation = 'desktop:' + createHash('sha256').update(device + ':' + binding.profile_version).digest('hex')
       const source = await this.resolveProject(runtime.runtimeId, binding.source_workspace_id)
@@ -343,7 +349,7 @@ export class DesktopCodeRuntime {
         { method: 'POST', body: {} },
       )
     }
-    if (native.workspaceId !== binding.dsh_workspace_id || native.presetId !== 'code') {
+    if (native.workspaceId !== binding.dsh_workspace_id || native.presetId !== binding.preset_id) {
       throw new Error('stored Code Session identity does not match DSH')
     }
     const listed = await this.api.request<{ workspaces: NativeWorkspace[] }>(
@@ -577,7 +583,7 @@ export class DesktopCodeRuntime {
     const id = this.reviewConversations.get(sessionId)
     const binding = id && await this.bindings?.resolve(id)
     this.assertCurrentIdentity(epoch)
-    if (!binding || binding.preset_id !== 'code' || binding.kernel_session_id !== sessionId ||
+    if (!binding || !isLocalWorkspacePreset(binding.preset_id) || binding.kernel_session_id !== sessionId ||
         binding.conversation_id !== id || !this.catalog) throw new Error('Project session unavailable')
     const root = binding.worktree
       ? await this.catalog.worktree('desktop:' + createHash('sha256').update(

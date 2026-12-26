@@ -29,7 +29,7 @@ interface ElectronApi {
     branches(workspaceId: string, modelId?: string): Promise<DshGitBranchSnapshot>
     switchBranch(workspaceId: string, fullRef: string, modelId?: string): Promise<DshGitBranchSnapshot>
     createBranch(workspaceId: string, name: string, sourceRef?: string, modelId?: string): Promise<DshGitBranchSnapshot>
-    createCodeSession(workspaceId: string, draftId: string, title: string, modelId?: string, useWorktree?: boolean, sourceRef?: string, permissionMode?: import('./types').CodePermissionMode): Promise<DshCodeSession>
+    createCodeSession(workspaceId: string, draftId: string, title: string, modelId?: string, useWorktree?: boolean, sourceRef?: string, permissionMode?: import('./types').CodePermissionMode, presetId?: 'code' | 'engineering'): Promise<DshCodeSession>
   }
   dshCodeSession: {
     openPresentedFile(sessionId: string, artifactId: string): Promise<{ opened: boolean }>
@@ -122,8 +122,8 @@ export const deleteDshWorkspace = (workspaceId: string, modelId?: string) => api
 export const listDshWorkspaceBranches = (workspaceId: string, modelId?: string) => api().dshWorkspace.branches(workspaceId, modelId)
 export const switchDshWorkspaceBranch = (workspaceId: string, fullRef: string, modelId?: string) => api().dshWorkspace.switchBranch(workspaceId, fullRef, modelId)
 export const createDshWorkspaceBranch = (workspaceId: string, name: string, sourceRef = 'HEAD', modelId?: string) => api().dshWorkspace.createBranch(workspaceId, name, sourceRef, modelId)
-export const createDshCodeSession = (workspaceId: string, draftId: string, title: string, modelId?: string, useWorktree?: boolean, sourceRef?: string, permissionMode?: import('./types').CodePermissionMode) =>
-  api().dshWorkspace.createCodeSession(workspaceId, draftId, title, modelId, useWorktree, sourceRef, permissionMode)
+export const createDshCodeSession = (workspaceId: string, draftId: string, title: string, modelId?: string, useWorktree?: boolean, sourceRef?: string, permissionMode?: import('./types').CodePermissionMode, presetId?: 'code' | 'engineering') =>
+  api().dshWorkspace.createCodeSession(workspaceId, draftId, title, modelId, useWorktree, sourceRef, permissionMode, presetId)
 export const sendDshCodeTurn = (sessionId: string, text: string, permissionMode?: import('./types').CodePermissionMode, selectedSkillId?: string, attachments?: Array<{ name: string; mediaType: string; data: Uint8Array }>, reasoningLevel?: string) => api().dshCodeSession.send(sessionId, text, permissionMode, selectedSkillId, attachments, reasoningLevel)
 export const openDshPresentedFile = (sessionId: string, artifactId: string) =>
   sessionId.startsWith('dsh-native-') && api().dshNativeSession

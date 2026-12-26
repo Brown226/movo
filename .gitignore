@@ -365,3 +365,8 @@ apps/desktop-electron/*.pem
 # Generated compatibility worker for PDF.js (built by scripts/build-pdfjs-worker.mjs)
 apps/user-web/public/pdfjs/
 apps/admin-web/public/pdfjs/
+
+# Engineering desktop generated artifacts
+apps/engineering-core/dist/
+services/chat-api/dsh/runtime-host/src/engineering/generated/
+apps/desktop-electron/build/python-runtime/

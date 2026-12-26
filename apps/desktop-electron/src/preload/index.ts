@@ -73,8 +73,19 @@ contextBridge.exposeInMainWorld('__ASKAI_ELECTRON__', {
       ipcRenderer.invoke('desktop:dsh-workspace-branch-switch', { workspace_id, full_ref, model_id }),
     createBranch: (workspace_id: string, name: string, source_ref = 'HEAD', model_id?: string): Promise<DshGitBranchSnapshot> =>
       ipcRenderer.invoke('desktop:dsh-workspace-branch-create', { workspace_id, name, source_ref, model_id }),
-    createCodeSession: (workspace_id: string, draft_id: string, title: string, model_id?: string, use_worktree?: boolean, source_ref?: string, permission_mode = 'ask'): Promise<DshCodeSession> =>
-      ipcRenderer.invoke('desktop:dsh-code-session-create', { workspace_id, draft_id, title, model_id, use_worktree, source_ref, permission_mode }),
+    createCodeSession: (workspace_id: string, draft_id: string, title: string, model_id?: string, use_worktree?: boolean, source_ref?: string, permission_mode = 'ask', preset_id?: 'code' | 'engineering'): Promise<DshCodeSession> =>
+      ipcRenderer.invoke('desktop:dsh-code-session-create', { workspace_id, draft_id, title, model_id, use_worktree, source_ref, permission_mode, preset_id }),
+  },
+  engineering: {
+    status: () => ipcRenderer.invoke('engineering:status'),
+    probePython: () => ipcRenderer.invoke('engineering:probe-python'),
+    diagnose: () => ipcRenderer.invoke('engineering:diagnose'),
+    scriptsList: () => ipcRenderer.invoke('engineering:scripts-list'),
+    scriptRead: (id: string) => ipcRenderer.invoke('engineering:script-read', { id }),
+    scriptCreate: (input: { name: string; server?: string; code?: string }) => ipcRenderer.invoke('engineering:script-create', input),
+    scriptUpdate: (input: { id: string; name?: string; server?: string; code?: string }) => ipcRenderer.invoke('engineering:script-update', input),
+    scriptDelete: (id: string) => ipcRenderer.invoke('engineering:script-delete', { id }),
+    openScriptsFolder: () => ipcRenderer.invoke('engineering:open-scripts-folder'),
   },
   dshCodeSession: {
     codeHistory: (id: string, tasks: string[]) => ipcRenderer.invoke('desktop:code-history', id, tasks),

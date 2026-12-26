@@ -36,7 +36,8 @@ function buildSessionWsEndpoint(endpointBaseUrl, token, sessionId) {
 
 function shouldAttachEmbeddedBrowser(agent, config) {
   if (!config?.endpointBaseUrl || !config?.token) return false
-  return agent?.session?.header?.agentPreset === ASKAI_DESKTOP_NATIVE_PRESET_ID
+  const presetId = agent?.session?.header?.agentPreset
+  return presetId === ASKAI_DESKTOP_NATIVE_PRESET_ID || presetId === 'engineering' // [ENGINEERING-EDITION]
 }
 
 export function apply(ctx, config = {}) {

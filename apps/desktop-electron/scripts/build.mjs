@@ -46,6 +46,8 @@ function runReleaseMetadata() {
   if (result.status !== 0) process.exit(result.status ?? 1)
 }
 
+// [ENGINEERING-EDITION] Build engineering-core into runtime-host/src/engineering/generated before staging
+run('node', ['scripts/prepare-engineering-assets.mjs'])
 run('npm', ['run', 'build:ui'])
 run('npm', ['run', 'compile'])
 run('node', [

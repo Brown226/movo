@@ -37,7 +37,18 @@ extraResources:
       - "!**/*.map"
       - "!**/*.{test,spec}.{js,cjs,mjs,ts,tsx,jsx}"
       - "!**/{test,tests,__tests__}/**/*"
-  - from: ${env.MOVO_SOURCE_DIR}/services/chat-api/dsh/runtime-host/node_modules
+  - from: build/python-runtime
+    to: python-runtime
+    filter:
+      - "**/*"
+      - "!**/__pycache__/**"
+      - "!**/*.pyc"
+  - from: build/engineering-skills-bundle
+    to: engineering-skills
+    filter:
+      - "**/*"
+      - "!**/__pycache__/**"
+    - from: ${env.MOVO_SOURCE_DIR}/services/chat-api/dsh/runtime-host/node_modules
     to: dsh-runtime-host/node_modules
     filter:
       - "**/*"

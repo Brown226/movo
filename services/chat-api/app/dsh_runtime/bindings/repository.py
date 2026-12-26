@@ -61,10 +61,13 @@ class KernelBindingRepository:
             raise ValueError("unsupported execution_location")
         if execution_location == "server" and dsh_workspace_id:
             raise ValueError("server bindings cannot reference a local DSH workspace")
-        if preset_id == "code" and execution_location == "server":
-            raise ValueError("code preset requires desktop or remote_sandbox execution")
+        # [ENGINEERING-EDITION] engineering preset runs only on desktop.
+        if preset_id in {"code", "engineering"} and execution_location == "server":
+            raise ValueError("code/engineering preset requires desktop or remote_sandbox execution")
         if preset_id == "askai-desktop-native" and execution_location != "desktop":
             raise ValueError("askai-desktop-native preset requires desktop execution")
+        if preset_id == "engineering" and execution_location != "desktop":
+            raise ValueError("engineering preset requires desktop execution")
         replacement_claimed = False
         if replaces_binding_id:
             replaced = await self._collection.update_one(

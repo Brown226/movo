@@ -138,9 +138,12 @@ class ChatPrewarmRequest(BaseModel):
 
 
 class DesktopRuntimeProfileRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
     local_workspace: bool = Field(default=False, alias="localWorkspace")
     model_id: str | None = Field(default=None, alias="modelId")
     profile_version: str | None = Field(default=None, alias="profileVersion", max_length=128)
+    preset_id: Literal["code", "askai-desktop-native", "engineering"] | None = Field(default=None, alias="presetId")
 
 
 class DesktopSessionCommitRequest(BaseModel):
@@ -159,6 +162,7 @@ class DesktopSessionCommitRequest(BaseModel):
     detached_head: bool = False
     execution_mode: Literal["local", "worktree"] = "local"
     worktree: bool = False
+    preset_id: Literal["code", "engineering"] = Field(default="code")  # [ENGINEERING-EDITION]
     title: str = Field(default="Code task", max_length=500)
 
 
@@ -432,13 +436,16 @@ async def desktop_runtime_profile(
 ) -> ApiResponse:
     """Issue an authenticated, short-lived Runtime Profile for Electron main only."""
     tenant_id, user_id, user = await _identity(authorization)
-    preset_id = "code" if payload.local_workspace else "askai-desktop-native"
+    # [ENGINEERING-EDITION] engineering sessions use code_generation capability gate like code.
+    preset_id = payload.preset_id or ("code" if payload.local_workspace else "askai-desktop-native")
+    if preset_id == "engineering" and not payload.local_workspace:
+        raise HTTPException(status_code=400, detail="engineering preset requires localWorkspace=true")
     await _require_desktop_preset_capability(tenant_id, user_id, preset_id, accept_language)
     await record_position_policy_event(
         tenant_id=tenant_id,
         user_id=user_id,
         action="capability.used",
-        target="code_generation" if payload.local_workspace else "browser_automation",
+        target="code_generation" if preset_id in {"code", "engineering"} else "browser_automation",
     )
     try:
         await assert_quota_available(tenant_id, user)
@@ -512,6 +519,7 @@ async def desktop_session_commit(
                 detached_head=payload.detached_head,
                 execution_mode=payload.execution_mode,
                 worktree=payload.worktree,
+                preset_id=payload.preset_id,  # [ENGINEERING-EDITION]
             ),
             title=payload.title,
         )
@@ -521,7 +529,7 @@ async def desktop_session_commit(
         "conversation_id": str(binding["conversation_id"]),
         "binding_id": str(binding["binding_id"]),
         "execution_location": "desktop",
-        "preset_id": "code",
+        "preset_id": payload.preset_id,
     })
 
 

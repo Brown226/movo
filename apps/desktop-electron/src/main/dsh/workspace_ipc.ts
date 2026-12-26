@@ -57,8 +57,8 @@ export function registerDshWorkspaceIpc(window: BrowserWindow, runtime: DesktopC
     runtime.switchWorkspaceBranch(input.workspace_id, input.full_ref, input.model_id))
   ipcMain.handle('desktop:dsh-workspace-branch-create', (_event, input: WorkspaceMutation & { name: string; source_ref?: string }) =>
     runtime.createWorkspaceBranch(input.workspace_id, input.name, input.source_ref || 'HEAD', input.model_id))
-  ipcMain.handle('desktop:dsh-code-session-create', (_event, input: WorkspaceMutation & { draft_id: string; title: string; use_worktree?: boolean; source_ref?: string; permission_mode?: CodePermissionMode }) =>
-    runtime.createSession(input.workspace_id, input.model_id, input.draft_id, input.title, input.use_worktree === true, input.source_ref || 'HEAD', input.permission_mode || 'ask'))
+  ipcMain.handle('desktop:dsh-code-session-create', (_event, input: WorkspaceMutation & { draft_id: string; title: string; use_worktree?: boolean; source_ref?: string; permission_mode?: CodePermissionMode; preset_id?: 'code' | 'engineering' }) =>
+    runtime.createSession(input.workspace_id, input.model_id, input.draft_id, input.title, input.use_worktree === true, input.source_ref || 'HEAD', input.permission_mode || 'ask', input.preset_id === 'engineering' ? 'engineering' : 'code'))
   ipcMain.handle('desktop:code-history', (_event, id: string, tasks: string[]) => runtime.codeHistory(id, tasks))
   ipcMain.handle('desktop:history-preset', (_event, id: string) => runtime.historyPreset(id))
   ipcMain.handle('desktop:dsh-code-session-attach', (_event, input: { conversation_id: string; model?: string; prepare?: boolean }) =>

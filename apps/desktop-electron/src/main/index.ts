@@ -10,6 +10,8 @@ import { DesktopRuntimeProfileClient } from './dsh/desktop_profile_client'
 import { DesktopCodeRuntime } from './dsh/desktop_code_runtime'
 import { DeviceIdentityStore } from './dsh/device_identity'
 import { registerDshWorkspaceIpc } from './dsh/workspace_ipc'
+import { registerEngineeringIpc } from './engineering/register_engineering_ipc' // [ENGINEERING-EDITION]
+import { configurePythonRuntimeEnv } from './engineering/python_runtime' // [ENGINEERING-EDITION]
 import { useDevelopmentBackend } from './settings/development_backend'
 import { ProjectTerminalManager } from './dsh/project_terminal_manager'
 import { DesktopBindingClient } from './dsh/desktop_binding_client'
@@ -98,6 +100,17 @@ if (!singleInstance.acquired) {
   const windowLifecycle = installApplicationWindowLifecycle(app, window)
   installSessionPolicy(session.fromPartition('persist:movo-internal'))
 
+  // [ENGINEERING-EDITION] Expose bundled Python runtime to local DSH host & MCP children.
+  configurePythonRuntimeEnv(process.env, {
+    resourcesPath: app.isPackaged ? process.resourcesPath : undefined,
+    appPath: app.getAppPath(),
+    repoRoot: resolve(app.getAppPath(), '../..'),
+  })
+  const engineeringSkillsDir = app.isPackaged
+    ? resolve(process.resourcesPath, 'engineering-skills')
+    : resolve(app.getAppPath(), 'build', 'engineering-skills')
+  if (!process.env.ENGINEERING_SKILLS_DIR) process.env.ENGINEERING_SKILLS_DIR = engineeringSkillsDir
+
   const dshRuntime = new DshRuntimeLauncher({
     startupTimeoutMs: process.platform === 'win32' ? 120_000 : 90_000,
     storageRoot: resolve(app.getPath('userData'), 'dsh-runtime', 'storage'),
@@ -122,6 +135,7 @@ if (!singleInstance.acquired) {
   )
   const projectTerminals = new ProjectTerminalManager(sessionId => desktopCodeRuntime.workspaceRoot(sessionId))
   const clearProjectAccountState = registerDshWorkspaceIpc(window, desktopCodeRuntime, projectTerminals, catalog)
+  registerEngineeringIpc(window, { userDataDir: app.getPath('userData'), pythonRuntimeDir: process.env.PYTHON_RUNTIME_DIR || null }) // [ENGINEERING-EDITION]
   const nativeAutomation = await bootstrapNativeAutomation({
     window,
     settings,

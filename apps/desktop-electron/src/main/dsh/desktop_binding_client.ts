@@ -17,7 +17,7 @@ type DesktopSessionCommitInput = Pick<DshCodeSession,
   'runtime_id' | 'kernel_session_id' | 'dsh_workspace_id' | 'profile_version' |
   'model_instance_id' | 'source_workspace_id' | 'git_branch' | 'source_ref' | 'base_commit' |
   'detached_head' | 'execution_mode' | 'worktree'
->
+> & { preset_id?: 'code' | 'engineering' }
 
 export class DesktopBindingClient {
   constructor(
@@ -49,6 +49,7 @@ export class DesktopBindingClient {
         detached_head: session.detached_head,
         execution_mode: session.execution_mode,
         worktree: session.worktree,
+        ...(session.preset_id === 'engineering' ? { preset_id: 'engineering' as const } : {}),
         title,
       }),
     })
