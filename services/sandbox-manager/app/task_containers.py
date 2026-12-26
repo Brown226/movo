@@ -19,6 +19,7 @@ from .settings_store import SettingsStore
 from .execution_scheduler import ExecutionScheduler
 from .task_locks import TaskLocks
 from .execution_timing import execution_phase
+from .resource_limits import task_cpus, task_memory_bytes, task_tmpfs_size
 
 
 IDENTIFIER = re.compile(r"^[0-9a-f]{32}$")
@@ -283,8 +284,8 @@ class TaskContainers:
                     # Chromium counts worker threads against the container PID limit.
                     "PidsLimit": 64 if digest else 128,
                     "Init": not digest,
-                    "Memory": 1024 * 1024 * 1024, "NanoCpus": 1_000_000_000,
-                    "Tmpfs": {"/tmp": "rw,nosuid,exec,size=64m"}, "Mounts": mounts,
+                    "Memory": task_memory_bytes(), "NanoCpus": task_cpus() * 1_000_000_000,
+                    "Tmpfs": {"/tmp": f"rw,nosuid,exec,size={task_tmpfs_size()}"}, "Mounts": mounts,
                 },
                 "Labels": {"movo.role": "script-task", "movo.task": task_id},
             })

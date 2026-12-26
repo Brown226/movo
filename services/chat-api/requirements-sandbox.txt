@@ -1,0 +1,16 @@
+# Additional document, chart and media libraries baked into the script sandbox.
+# Kept separate from requirements.txt so the chat-api image stays lean.
+matplotlib>=3.9,<4
+seaborn>=0.13,<1
+reportlab>=4.2,<5
+numpy>=2.0,<3
+scipy>=1.14,<1.16
+PyMuPDF>=1.24,<2
+XlsxWriter>=3.2,<4
+Jinja2>=3.1,<4
+Markdown>=3.7,<4
+odfpy>=1.4,<2
+pytesseract>=0.3.13,<1
+pdf2image>=1.17,<2
+plotly>=5.24,<7
+markdownify>=0.13,<2

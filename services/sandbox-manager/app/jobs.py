@@ -11,6 +11,7 @@ from .settings_store import SettingsStore
 from .execution_scheduler import ExecutionScheduler
 from .skill_environments import SkillEnvironments
 from .storage_paths import legacy_runtime_root, manager_state_root
+from .resource_limits import task_cpus, task_memory_bytes, task_tmpfs_size
 
 
 JOB_ID = re.compile(r"^[0-9a-f]{32}$")
@@ -92,9 +93,9 @@ class ScriptJobs:
                     # Chromium counts worker threads against the container PID limit.
                     "PidsLimit": 64 if skill_digest else 128,
                     "Init": not skill_digest,
-                    "Memory": 1024 * 1024 * 1024,
-                    "NanoCpus": 1_000_000_000,
-                    "Tmpfs": {"/tmp": "rw,nosuid,noexec,size=64m"},
+                    "Memory": task_memory_bytes(),
+                    "NanoCpus": task_cpus() * 1_000_000_000,
+                    "Tmpfs": {"/tmp": f"rw,nosuid,noexec,size={task_tmpfs_size()}"},
                     "Mounts": [{
                         "Type": "volume", "Source": self.volume, "Target": "/job",
                         "VolumeOptions": {"Subpath": job_id, "NoCopy": True},

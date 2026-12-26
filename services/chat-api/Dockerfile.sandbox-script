@@ -46,4 +46,22 @@ RUN python -m playwright install-deps chromium \
 RUN python -m playwright install chromium \
     && chmod -R a+rX /ms-playwright
 
+COPY requirements-sandbox.txt /tmp/requirements-sandbox.txt
+RUN if [ -n "${MOVO_PIP_INDEX_URL}" ]; then \
+      python -m pip install --no-cache-dir --timeout 120 --retries 10 --index-url "${MOVO_PIP_INDEX_URL}" -r /tmp/requirements-sandbox.txt; \
+    else \
+      python -m pip install --no-cache-dir -r /tmp/requirements-sandbox.txt; \
+    fi
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+      libreoffice-writer libreoffice-calc libreoffice-impress \
+      pandoc ffmpeg poppler-utils ghostscript qpdf imagemagick sqlite3 \
+      tesseract-ocr tesseract-ocr-chi-sim tesseract-ocr-eng \
+      fonts-noto-cjk fonts-dejavu-core fonts-liberation \
+    && fc-cache -f \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY sandbox_script /opt/movo-sandbox
+ENV MATPLOTLIBRC=/opt/movo-sandbox/matplotlibrc \
+    MPLCONFIGDIR=/tmp/mplconfig
