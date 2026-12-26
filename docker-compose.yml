@@ -6,6 +6,12 @@ x-python-healthcheck: &python-healthcheck
   retries: 20
   start_period: 30s
 
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   bootstrap:
     image: ${MOVO_ALPINE_IMAGE:-alpine:3.21}
@@ -93,6 +99,7 @@ services:
   mongo:
     image: ${MOVO_MONGO_IMAGE:-mongo:6.0.20}
     restart: unless-stopped
+    logging: *default-logging
     volumes:
       - mongo-data:/data/db
     networks:
@@ -107,6 +114,7 @@ services:
   redis:
     image: ${MOVO_REDIS_IMAGE:-redis:7.4.2-alpine}
     restart: unless-stopped
+    logging: *default-logging
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis-data:/data
@@ -121,6 +129,7 @@ services:
   weaviate:
     image: ${MOVO_WEAVIATE_IMAGE:-semitechnologies/weaviate:1.25.7}
     restart: unless-stopped
+    logging: *default-logging
     environment:
       QUERY_DEFAULTS_LIMIT: "25"
       AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: "true"
@@ -142,6 +151,7 @@ services:
   neo4j:
     image: ${MOVO_NEO4J_IMAGE:-neo4j:5.26.33-community}
     restart: unless-stopped
+    logging: *default-logging
     environment:
       NEO4J_AUTH_FILE: /run/askai-secrets/neo4j-auth
     volumes:
@@ -167,6 +177,7 @@ services:
     image: ${MOVO_IMAGE_PREFIX:-ghcr.io/himovo/movo}-dsh-runtime-host:${MOVO_VERSION:-latest}
     pull_policy: ${MOVO_PULL_POLICY:-missing}
     restart: unless-stopped
+    logging: *default-logging
     environment:
       MOVO_SANDBOX_MANAGER_URL: ${MOVO_SANDBOX_MANAGER_URL:-}
       MOVO_SANDBOX_PLUGIN_IDLE_SECONDS: ${MOVO_SANDBOX_PLUGIN_IDLE_SECONDS:-900}
@@ -200,13 +211,14 @@ services:
     image: ${MOVO_IMAGE_PREFIX:-ghcr.io/himovo/movo}-chat-api:${MOVO_VERSION:-latest}
     pull_policy: ${MOVO_PULL_POLICY:-missing}
     restart: unless-stopped
+    logging: *default-logging
     environment:
       MOVO_USAGE_BALANCE: ${MOVO_USAGE_BALANCE:-off}
       MOVO_APPLY_QUOTA_OVERRIDES: ${MOVO_APPLY_QUOTA_OVERRIDES:-0}
       OPENAI_API_KEY: ""
       MONGODB_URI: mongodb://mongo:27017
       MONGODB_DB: gragentic
-      ALLOWED_ORIGINS: http://localhost:${MOVO_PORT:-${ASKAI_PORT:-3000}}
+      ALLOWED_ORIGINS: ${PUBLIC_BASE_URL:-http://localhost:${MOVO_PORT:-${ASKAI_PORT:-3000}}}
       STORAGE_BACKEND: local
       LOCAL_STORAGE_PATH: /app/storage
       FILE_PUBLIC_PATH_PREFIX: /askai-api/api/files
@@ -229,6 +241,7 @@ services:
       MOVO_OFFLINE_PACKAGE_ROOT: /offline-packages
       MOVO_PLUGIN_UI_PORT: ${MOVO_PLUGIN_UI_PORT:-3100}
       MOVO_PLUGIN_UI_PUBLIC_ORIGIN: ${MOVO_PLUGIN_UI_PUBLIC_ORIGIN:-}
+      MOVO_USER_SPACE_MAX_BYTES: ${MOVO_USER_SPACE_MAX_BYTES:-2147483648}
       MOVO_PERSONAL_SPACE_MAX_BYTES: ${MOVO_PERSONAL_SPACE_MAX_BYTES:-2147483648}
     volumes:
       - deployment-secrets:/run/askai-secrets:ro
@@ -257,6 +270,7 @@ services:
     image: ${MOVO_IMAGE_PREFIX:-ghcr.io/himovo/movo}-sandbox-egress:${MOVO_VERSION:-latest}
     profiles: ["sandbox"]
     restart: unless-stopped
+    logging: *default-logging
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -276,6 +290,7 @@ services:
   deployment-observer:
     image: ${MOVO_IMAGE_PREFIX:-ghcr.io/himovo/movo}-sandbox-manager:${MOVO_VERSION:-latest}
     restart: unless-stopped
+    logging: *default-logging
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -309,6 +324,7 @@ services:
     image: ${MOVO_IMAGE_PREFIX:-ghcr.io/himovo/movo}-sandbox-manager:${MOVO_VERSION:-latest}
     profiles: ["sandbox"]
     restart: unless-stopped
+    logging: *default-logging
     read_only: true
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
@@ -327,6 +343,9 @@ services:
       MOVO_SANDBOX_MAX_PENDING: ${MOVO_SANDBOX_MAX_PENDING:-8}
       MOVO_SANDBOX_CLEAN_SLOTS: ${MOVO_SANDBOX_CLEAN_SLOTS:-0}
       MOVO_SANDBOX_MAX_TASKS: ${MOVO_SANDBOX_MAX_TASKS:-10}
+      MOVO_SANDBOX_TASK_MEMORY_MB: ${MOVO_SANDBOX_TASK_MEMORY_MB:-1024}
+      MOVO_SANDBOX_TASK_CPUS: ${MOVO_SANDBOX_TASK_CPUS:-1}
+      MOVO_SANDBOX_TASK_TMPFS_MB: ${MOVO_SANDBOX_TASK_TMPFS_MB:-64}
       MOVO_SANDBOX_RUNTIME_IMAGE: ${MOVO_IMAGE_PREFIX:-ghcr.io/himovo/movo}-dsh-runtime-host:${MOVO_VERSION:-latest}
       MOVO_SANDBOX_RUNTIME_VOLUME: ${MOVO_VOLUME_PREFIX:-movo}_dsh-runtime-data
       MOVO_SANDBOX_RUNTIME_ROOT: /runtime-data
@@ -364,6 +383,7 @@ services:
     image: ${MOVO_IMAGE_PREFIX:-ghcr.io/himovo/movo}-admin-api:${MOVO_VERSION:-latest}
     pull_policy: ${MOVO_PULL_POLICY:-missing}
     restart: unless-stopped
+    logging: *default-logging
     environment:
       MOVO_APPLY_QUOTA_OVERRIDES: ${MOVO_APPLY_QUOTA_OVERRIDES:-0}
       MOVO_DEPLOYMENT_STATUS_URL: http://deployment-observer:8400
@@ -383,12 +403,14 @@ services:
       ASKAI_ADMIN_GRAPH_NEO4J_USER: neo4j
       ASKAI_ADMIN_DOCUMENT_PROCESSING_BASE_URL: http://document-api:8200
       ASKAI_ADMIN_ADMIN_API_PUBLIC_BASE_URL: http://admin-api:8100
-      ASKAI_ADMIN_USER_PORTAL_BASE_URL: http://localhost:${MOVO_PORT:-${ASKAI_PORT:-3000}}
+      ASKAI_ADMIN_USER_PORTAL_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:${MOVO_PORT:-${ASKAI_PORT:-3000}}}
       ASKAI_ADMIN_KNOWLEDGE_STORAGE_TYPE: local
       ASKAI_ADMIN_KNOWLEDGE_LOCAL_STORAGE_DIR: /data/knowledge-documents
       ASKAI_ADMIN_ADMIN_STATIC_DIR: /data/admin-static
-      ASKAI_ADMIN_CORS_ORIGINS: '["http://localhost:${MOVO_PORT:-${ASKAI_PORT:-3000}}"]'
+      ASKAI_ADMIN_CORS_ORIGINS: '["${PUBLIC_BASE_URL:-http://localhost:${MOVO_PORT:-${ASKAI_PORT:-3000}}}"]'
+      MOVO_DEPARTMENT_SEED_FILE: ${MOVO_DEPARTMENT_SEED_FILE:-/app/seed/departments.xlsx}
     volumes:
+      - ./部门种子.xlsx:/app/seed/departments.xlsx:ro
       - deployment-secrets:/run/askai-secrets:ro
       - knowledge-storage:/data/knowledge-documents
       - admin-static:/data/admin-static
@@ -412,6 +434,7 @@ services:
     image: ${MOVO_DOCUMENT_API_IMAGE:-${MOVO_IMAGE_PREFIX:-ghcr.io/himovo/movo}-document-parser:${MOVO_VERSION:-latest}}
     pull_policy: ${MOVO_PULL_POLICY:-missing}
     restart: unless-stopped
+    logging: *default-logging
     command: ["api"]
     environment: &document-environment
       MOVO_DOC_PROCESSING_APP_ENV: production
@@ -455,7 +478,9 @@ services:
     image: ${MOVO_DOCUMENT_WORKER_IMAGE:-${MOVO_IMAGE_PREFIX:-ghcr.io/himovo/movo}-document-parser:${MOVO_VERSION:-latest}}
     pull_policy: ${MOVO_PULL_POLICY:-missing}
     restart: unless-stopped
+    logging: *default-logging
     command: ["worker"]
+    stop_grace_period: 60s
     healthcheck:
       test:
         - CMD-SHELL
@@ -467,7 +492,9 @@ services:
       timeout: 15s
       retries: 3
       start_period: 60s
-    environment: *document-environment
+    environment:
+      <<: *document-environment
+      MOVO_DOC_PROCESSING_WORKER_CONCURRENCY: ${MOVO_DOC_PROCESSING_WORKER_CONCURRENCY:-2}
     volumes:
       - deployment-secrets:/run/askai-secrets:ro
       - knowledge-storage:/data/knowledge-documents
@@ -490,6 +517,7 @@ services:
     image: ${MOVO_IMAGE_PREFIX:-ghcr.io/himovo/movo}-user-web:${MOVO_VERSION:-latest}
     pull_policy: ${MOVO_PULL_POLICY:-missing}
     restart: unless-stopped
+    logging: *default-logging
     networks:
       - public
     healthcheck:
@@ -502,6 +530,7 @@ services:
     image: ${MOVO_IMAGE_PREFIX:-ghcr.io/himovo/movo}-admin-web:${MOVO_VERSION:-latest}
     pull_policy: ${MOVO_PULL_POLICY:-missing}
     restart: unless-stopped
+    logging: *default-logging
     networks:
       - public
     healthcheck:
@@ -514,6 +543,7 @@ services:
     image: ${MOVO_IMAGE_PREFIX:-ghcr.io/himovo/movo}-gateway:${MOVO_VERSION:-latest}
     pull_policy: ${MOVO_PULL_POLICY:-missing}
     restart: unless-stopped
+    logging: *default-logging
     environment:
       MOVO_PLUGIN_UI_PORT: ${MOVO_PLUGIN_UI_PORT:-3100}
       NGINX_ENVSUBST_FILTER: "^MOVO_PLUGIN_UI_PORT$$"
