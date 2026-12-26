@@ -357,4 +357,8 @@ apps/desktop-electron/*.pem
 
 # Local deployment bundles and private operator assets
 /华数智能平台部署与更新/
+/华数智能平台更新/
+
+# Local third-party reference source (not part of this repo)
+/开源项目/
 
