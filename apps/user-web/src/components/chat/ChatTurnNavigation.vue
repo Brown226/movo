@@ -157,6 +157,7 @@ async function focusBookmark(index: number, event: KeyboardEvent) {
   scrollbar-width: thin;
 }
 .turn-navigation-button {
+  --turn-mark-color: var(--turn-line);
   --turn-mark-color: color-mix(in srgb, var(--turn-ink) 35%, var(--turn-surface));
   position: relative;
   display: flex;

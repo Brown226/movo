@@ -361,3 +361,7 @@ apps/desktop-electron/*.pem
 # Local third-party reference source (not part of this repo)
 /开源项目/
 
+
+# Generated compatibility worker for PDF.js (built by scripts/build-pdfjs-worker.mjs)
+apps/user-web/public/pdfjs/
+apps/admin-web/public/pdfjs/

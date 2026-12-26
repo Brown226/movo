@@ -1,6 +1,7 @@
 <template src="./ToolEditPageTemplate.html"></template>
 
 <script setup lang="ts">
+import { copyText } from '../../utils/copyTextToClipboard';
 import { createToolSchemaInference, type SchemaNode, type FlatInputNode, type SchemaType, type ParamLocation, type ResponseMode } from './toolSchemaInference';
 import { computed, defineComponent, h, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -354,7 +355,7 @@ function uid() {
 async function copyJson(value: unknown, successText: string) {
   const text = JSON.stringify(value || {}, null, 2);
   try {
-    await navigator.clipboard.writeText(text);
+    if (!(await copyText(text))) throw new Error('copy failed');
     message.success(successText);
   } catch {
     message.error(t('legacy.copy_failed'));

@@ -1,8 +1,9 @@
 import { apiClient } from './client';
+import { createClientUuid } from '../utils/clientUuid';
 
 export interface KnowledgeUsage { questionCount: number; viewCount: number }
 
-export async function recordKnowledgeView(kind: 'wiki' | 'graph', id: string, eventId = crypto.randomUUID()) {
+export async function recordKnowledgeView(kind: 'wiki' | 'graph', id: string, eventId = createClientUuid()) {
   const { data } = await apiClient.post<KnowledgeUsage>(`/api/knowledge/usage/${kind}/${encodeURIComponent(id)}/views`, { eventId });
   return data;
 }

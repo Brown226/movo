@@ -212,6 +212,7 @@
 </template>
 
 <script setup lang="ts">
+import { copyText as copyTextValue } from '../../../utils/copyTextToClipboard';
 import { computed, reactive, ref, watch, type InputHTMLAttributes } from 'vue';
 import {
   NAlert, NButton, NCheckbox, NDrawer, NDrawerContent, NForm, NFormItem,
@@ -353,8 +354,7 @@ function secretPlaceholder(field: ConnectorFieldSchema) {
 }
 
 async function copyText(val: string) {
-  await navigator.clipboard.writeText(val);
-  message.success(t('connectors.messages.copied'));
+  if (await copyTextValue(val)) message.success(t('connectors.messages.copied'));
 }
 
 watch(

@@ -872,7 +872,7 @@ async function renderPdf(blob: Blob) {
   try {
     const pdfjs = pdfjsLib = await loadPdfjs()
     const buffer = await blob.arrayBuffer()
-    const task = pdfjs.getDocument({ data: buffer })
+    const task = pdfjs.getDocument({ data: buffer, isEvalSupported: false })
     const pdf = await task.promise
     if (currentSeq !== renderSeq) {
       await pdf.destroy()

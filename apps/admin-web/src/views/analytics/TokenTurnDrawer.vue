@@ -116,6 +116,7 @@
 </template>
 
 <script setup lang="ts">
+import { copyText } from '../../utils/copyTextToClipboard';
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import { formatAdminDateTime } from '@/composables/adminTimezone';
@@ -169,7 +170,7 @@ function formatDuration(ms: number) {
 
 async function copyContent(id: string, text: string) {
   try {
-    await navigator.clipboard.writeText(text);
+    if (!(await copyText(text))) throw new Error('copy failed');
     copiedId.value = id;
     clearTimeout(copyTimer);
     copyTimer = setTimeout(() => {

@@ -85,6 +85,7 @@
 </template>
 
 <script setup lang="ts">
+import { copyText as copyTextValue } from '../../utils/copyTextToClipboard';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
@@ -337,7 +338,7 @@ async function submitSetup() {
 }
 
 async function copyText(value: string) {
-  try { await navigator.clipboard.writeText(value); message.success(t('legacy.copied')); }
+  try { if (!(await copyTextValue(value))) throw new Error('copy failed'); message.success(t('legacy.copied')); }
   catch { message.error(t('legacy.copy_failed_please_copy_manually')); }
 }
 

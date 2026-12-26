@@ -79,6 +79,7 @@ async function loadDocument() {
       rangeChunkSize: 256 * 1024,
       disableAutoFetch: true,
       disableStream: true,
+      isEvalSupported: false,
     })
     const document = await loadingTask.promise
     if (sequence !== loadSequence) {

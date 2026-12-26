@@ -12,6 +12,8 @@ export default defineConfig(({ command }) => ({
   // Keep the build safe even when a Docker/build environment omits the variable.
   base: process.env.VITE_BASE_PATH || (command === 'build' ? '/admin/' : '/'),
   plugins: [vue()],
+  build: { target: 'chrome93' },
+  optimizeDeps: { esbuildOptions: { target: 'chrome93' } },
   css: { postcss: { plugins: [adminDarkStyles()] } },
   resolve: {
     alias: {

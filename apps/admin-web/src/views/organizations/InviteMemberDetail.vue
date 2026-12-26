@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { copyText } from '../../utils/copyTextToClipboard';
 import { ref, watch } from 'vue';
 import { NAlert, NTable, useMessage } from 'naive-ui';
 import { fetchInviteMembers, type InviteHistoryItem, type InviteMemberItem } from '@/api/directory';
@@ -36,7 +37,7 @@ watch(page, () => { void load(); });
 function changePage(value: number) { page.value = value; }
 async function copy(value: string) {
   try {
-    await navigator.clipboard.writeText(value);
+    if (!(await copyText(value))) throw new Error('copy failed');
     message.success(t('inviteHistory.copied'));
   } catch { message.error(t('inviteHistory.copyFailed')); }
 }

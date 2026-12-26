@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { copyText } from '../../utils/copyTextToClipboard';
 import { ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import { fetchOrgInviteHistory, revokeOrgInvite, type InviteHistoryItem } from '@/api/directory';
@@ -54,7 +55,7 @@ function handleVisibility(value: boolean) {
 function changePage(value: number) { page.value = value; }
 async function copy(value: string) {
   try {
-    await navigator.clipboard.writeText(value);
+    if (!(await copyText(value))) throw new Error('copy failed');
     message.success(t('inviteHistory.copied'));
   } catch { message.error(t('inviteHistory.copyFailed')); }
 }

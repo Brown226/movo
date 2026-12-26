@@ -428,6 +428,7 @@
 </template>
 
 <script setup lang="ts">
+import { copyText } from '../../utils/copyTextToClipboard';
 import ReportSkeleton from '../../components/ReportSkeleton.vue';
 import type { DataTableColumns, SelectOption, TreeOption } from 'naive-ui';
 import { NIcon, NTag, useDialog, useMessage } from 'naive-ui';
@@ -1431,7 +1432,7 @@ async function generateInviteLink() {
 async function copyInviteUrl() {
   if (!inviteResult.value.inviteUrl) return;
   try {
-    await navigator.clipboard.writeText(inviteResult.value.inviteUrl);
+    if (!(await copyText(inviteResult.value.inviteUrl))) throw new Error('copy failed');
     message.success(t('legacy.invitation_link_copied'));
   } catch (_error) {
     message.warning(t('legacy.copy_failed_please_copy_manually'));
@@ -1441,7 +1442,7 @@ async function copyInviteUrl() {
 async function copyInviteCode() {
   if (!inviteResult.value.token) return;
   try {
-    await navigator.clipboard.writeText(inviteResult.value.token);
+    if (!(await copyText(inviteResult.value.token))) throw new Error('copy failed');
     message.success(t('legacy.invitation_code_copied'));
   } catch {
     message.warning(t('legacy.copy_failed_please_copy_manually'));

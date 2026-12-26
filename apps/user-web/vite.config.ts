@@ -19,11 +19,11 @@ export default defineConfig({
         },
     },
     build: {
-        target: 'esnext',
+        target: 'chrome93',
     },
     optimizeDeps: {
         esbuildOptions: {
-            target: 'esnext',
+            target: 'chrome93',
         },
     },
     server: {

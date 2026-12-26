@@ -501,6 +501,7 @@ async function openChunkSourceImage(chunk: KnowledgeDocumentChunkItem) {
       rangeChunkSize: 256 * 1024,
       disableAutoFetch: true,
       disableStream: true,
+      isEvalSupported: false,
     }).promise;
     try {
       const requestedPage = Number(chunk.pageNo || 1);

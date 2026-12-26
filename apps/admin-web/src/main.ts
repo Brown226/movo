@@ -1,3 +1,4 @@
+import './polyfills';
 import { bootstrap } from './bootstrap';
 import './styles.css';
 import './theme/content-states.css';
