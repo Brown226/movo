@@ -173,6 +173,18 @@ class ObjectStorageClient:
             resp.raise_for_status()
             return resp.content or b""
 
+    def delete_object(self, object_path: str) -> None:
+        path = str(object_path or "").strip()
+        if not path:
+            return
+        if self.storage_backend == "local":
+            file_path = self._local_file_path(path)
+            file_path.unlink(missing_ok=True)
+            file_path.with_suffix(file_path.suffix + ".meta").unlink(missing_ok=True)
+            return
+        assert self.bucket is not None
+        self.bucket.delete_object(path)
+
     def guess_content_type(self, object_path: str) -> str:
         path = str(object_path or "").strip()
         if self.storage_backend == "local":

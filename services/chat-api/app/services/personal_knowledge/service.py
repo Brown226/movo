@@ -73,6 +73,7 @@ class PersonalKnowledgeService:
     async def list_resources(
         self, *, main_id: str, user_id: str, view: str, directory_id: str = "",
         keyword: str = "", page: int = 1, page_size: int = 12,
+        exclude_conversation_artifacts: bool = False,
     ) -> dict[str, Any]:
         db, tenant_id = get_db(), resolve_main_id(main_id)
         offset = (page - 1) * page_size
@@ -108,10 +109,15 @@ class PersonalKnowledgeService:
             total = len(views)
             views = views[offset:offset + page_size]
             await self._attach_people(tenant_id, views)
+            await self._attach_file_sizes(views)
             personal_knowledge_feedback_summary_service.attach(views, feedback)
             return {"items": views, "total": total, "page": page, "pageSize": page_size}
         query: dict[str, Any] = {"main_id": tenant_id, "owner_user_id": str(user_id), "deleted_at": None}
-        if directory_id != "all":
+        if exclude_conversation_artifacts:
+            artifact_dir_id = f"{tenant_id}:{CONVERSATION_ARTIFACT_DIRECTORY_KEY}:{user_id}"
+            query["source"] = {"$ne": "conversation"}
+            query["directory_id"] = {"$nin": [artifact_dir_id]}
+        elif directory_id != "all":
             query["directory_id"] = str(directory_id or "")
         if keyword.strip():
             query["$or"] = [
@@ -140,9 +146,21 @@ class PersonalKnowledgeService:
             rows.extend(regular_rows)
         views = [self.resource_view(row) for row in rows]
         await self._attach_people(tenant_id, views)
+        await self._attach_file_sizes(views)
         personal_knowledge_feedback_summary_service.attach(views, feedback)
         await attach_share_summary(db=db, main_id=tenant_id, items=views)
         return {"items": views, "total": total, "page": page, "pageSize": page_size}
+
+    async def _attach_file_sizes(self, items: list[dict[str, Any]]) -> None:
+        doc_ids = [str(item.get("activeDocumentId") or "") for item in items if item.get("activeDocumentId")]
+        if not doc_ids:
+            return
+        rows = await get_db().knowledge_documents.find(
+            {"_id": {"$in": list(dict.fromkeys(doc_ids))}}, {"_id": 1, "file_size": 1},
+        ).to_list(length=len(doc_ids))
+        sizes = {str(row.get("_id") or ""): int(row.get("file_size") or 0) for row in rows}
+        for item in items:
+            item["fileSize"] = sizes.get(str(item.get("activeDocumentId") or ""), 0)
 
     async def _attach_people(self, main_id: str, items: list[dict[str, Any]]) -> None:
         from app.services.skill_sharing.member_directory import member_id_candidates
@@ -251,4 +269,5 @@ class PersonalKnowledgeService:
             "source": str(row.get("source") or ""),
             "sourceObjectPath": str(row.get("source_object_path") or ""),
             "fileExt": _file_ext(str(row.get("source_object_path") or "") or str(row.get("name") or "")),
+            "fileSize": 0,
         }

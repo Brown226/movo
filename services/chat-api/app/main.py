@@ -167,6 +167,7 @@ from app.api.endpoints import (
     sandbox_audit_internal,
     resource_feedback,
     personal_knowledge,
+    user_space,
     sso_connectors,
     token_usage,
 )
@@ -213,6 +214,7 @@ app.include_router(context_usage.router, prefix="/api")
 app.include_router(image_edits.router, prefix="/api")
 app.include_router(resource_feedback.router, prefix="/api")
 app.include_router(personal_knowledge.router, prefix="/api")
+app.include_router(user_space.router, prefix="/api")
 app.include_router(site_profiles.router, prefix="/api")
 app.include_router(token_usage.router, prefix="/api")
 app.include_router(quota.router, prefix="/api")

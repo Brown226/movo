@@ -12,6 +12,7 @@ from app.knowledge_references.models import KnowledgeReference
 
 import logging
 import os
+from datetime import datetime, timezone
 from typing import Any, Literal
 
 from bson import ObjectId
@@ -30,6 +31,7 @@ from app.core.config import get_settings
 from app.core.db import get_db
 from app.core.quota_policy import QuotaExceededError, assert_quota_available
 from app.core.tenant import resolve_main_id
+from app.services import user_space_service
 from app.dsh_runtime.application import dsh_runtime_application
 from app.dsh_runtime.chat_service import ConversationBusyError, STREAM_HEARTBEAT_SECONDS
 from app.dsh_runtime.conversation import ConversationRepository
@@ -884,11 +886,15 @@ async def upload_chat_image(
     file: UploadFile = File(...),
     authorization: str | None = Header(default=None),
 ) -> ApiResponse:
-    _, authenticated_user_id, _ = await _identity(authorization)
+    tenant_id, authenticated_user_id, _ = await _identity(authorization)
     if not (file.content_type or "").startswith("image/"):
         raise HTTPException(status_code=400, detail="Only image uploads are supported")
     settings = get_settings()
     content = await read_upload_with_limit(file, max_bytes=settings.MAX_UPLOAD_IMAGE_BYTES, label="Image upload")
+    try:
+        await user_space_service.enforce_user_space_quota(tenant_id, authenticated_user_id, len(content))
+    except user_space_service.UserSpaceFullError as exc:
+        raise HTTPException(status_code=413, detail="user_space_full") from exc
     uploader = AliyunOSSUploader()
     url, object_path = uploader.upload_bytes_with_path(
         content,
@@ -896,6 +902,16 @@ async def upload_chat_image(
         file_name=file.filename or "chat_image.bin",
         unique_upload=True,
         content_type=file.content_type,
+    )
+    await get_db().chat_uploads.update_one(
+        {"_id": object_path},
+        {"$set": {
+            "user_id": authenticated_user_id, "main_id": tenant_id,
+            "filename": file.filename or "chat_image.bin",
+            "content_type": file.content_type or "", "size": len(content),
+            "kind": "image", "created_at": datetime.now(timezone.utc),
+        }},
+        upsert=True,
     )
     return ApiResponse(code=0, message="success", data={
         "object_path": object_path,
@@ -921,6 +937,10 @@ async def upload_chat_document(
         raise HTTPException(status_code=400, detail="Unsupported document type")
     settings = get_settings()
     content = await read_upload_with_limit(file, max_bytes=settings.MAX_UPLOAD_DOCUMENT_BYTES, label="Document upload")
+    try:
+        await user_space_service.enforce_user_space_quota(tenant_id, authenticated_user_id, len(content))
+    except user_space_service.UserSpaceFullError as exc:
+        raise HTTPException(status_code=413, detail="user_space_full") from exc
     uploader = AliyunOSSUploader()
     url, object_path = uploader.upload_bytes_with_path(
         content,
@@ -931,7 +951,11 @@ async def upload_chat_document(
     )
     await get_db().chat_uploads.update_one(
         {"_id": object_path},
-        {"$set": {"user_id": authenticated_user_id, "main_id": tenant_id, "filename": filename}},
+        {"$set": {
+            "user_id": authenticated_user_id, "main_id": tenant_id, "filename": filename,
+            "content_type": file.content_type or "", "size": len(content),
+            "kind": "document", "created_at": datetime.now(timezone.utc),
+        }},
         upsert=True,
     )
     return ApiResponse(code=0, message="success", data={

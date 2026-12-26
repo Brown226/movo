@@ -1284,7 +1284,19 @@ async def delete_session(
         await db.execution_logs.delete_many(add_main_scope({"session_id": str(oid)}, main_id))
     except Exception as exc:
         log_print(f"[sessions] delete execution_logs failed: {exc}", flush=True)
-    await SessionParticipantsRepository(db).delete_for_conversation(str(oid), tenant_id=main_id)
+    participants_repo = SessionParticipantsRepository(db)
+    try:
+        participant_rows = await participants_repo.list(str(oid), tenant_id=main_id, include_removed=True)
+    except Exception as exc:
+        log_print(f"[sessions] list participants for cleanup failed: {exc}", flush=True)
+        participant_rows = []
+    await participants_repo.delete_for_conversation(str(oid), tenant_id=main_id)
+    try:
+        from app.services.user_space_service import remove_conversation_space
+        for uid in {str(user_id), *(str(row.get("user_id") or "") for row in participant_rows if row.get("user_id"))}:
+            remove_conversation_space(main_id, uid, str(oid))
+    except Exception as exc:
+        log_print(f"[sessions] personal space cleanup failed: {exc}", flush=True)
 
     return ApiResponse(
         code=0,

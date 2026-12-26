@@ -24,8 +24,25 @@ def conversation_space_key(conversation_id: str) -> str:
     return hashlib.sha256(conversation_id.encode()).hexdigest()
 
 
-def ensure_personal_capacity(personal_root: Path, additional_bytes: int) -> None:
-    limit = int(os.environ.get("MOVO_PERSONAL_SPACE_MAX_BYTES", str(2 * 1024 * 1024 * 1024)))
+DEFAULT_USER_SPACE_LIMIT_BYTES = 2 * 1024 * 1024 * 1024
+
+
+def user_space_limit_bytes() -> int:
+    configured = os.environ.get("MOVO_USER_SPACE_MAX_BYTES") or os.environ.get("MOVO_PERSONAL_SPACE_MAX_BYTES")
+    try:
+        limit = int(configured) if configured else DEFAULT_USER_SPACE_LIMIT_BYTES
+    except ValueError:
+        limit = DEFAULT_USER_SPACE_LIMIT_BYTES
+    return max(limit, 1024 * 1024)
+
+
+def personal_space_root(tenant_id: str, user_id: str) -> Path:
+    root = Path(os.environ.get("MOVO_SANDBOX_WORKSPACE_ROOT", "/workspaces"))
+    return root / "personal" / personal_space_key(tenant_id, user_id)
+
+
+def ensure_personal_capacity(personal_root: Path, additional_bytes: int, *, limit: int | None = None) -> None:
+    limit = user_space_limit_bytes() if limit is None else max(0, int(limit))
     used = sum(path.stat().st_size for path in personal_root.rglob("*")
                if not path.is_symlink() and path.is_file()) if personal_root.is_dir() else 0
     if additional_bytes < 0 or used + additional_bytes > limit:

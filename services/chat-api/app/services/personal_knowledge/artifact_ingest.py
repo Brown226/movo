@@ -14,6 +14,7 @@ from app.core.db import get_db
 from app.core.tenant import resolve_main_id
 from app.services.personal_knowledge.access import RESOURCE_COLLECTION
 from app.services.personal_knowledge.lifecycle_client import knowledge_lifecycle_client
+from app.services import user_space_service
 from app.services.personal_knowledge.service import (
     CONVERSATION_ARTIFACT_DIRECTORY_KEY,
     DIRECTORY_COLLECTION,
@@ -107,6 +108,11 @@ async def ingest_turn_artifacts(
             try:
                 data = storage.read_bytes(path)
                 if not data or len(data) > MAX_ARTIFACT_BYTES:
+                    continue
+                try:
+                    await user_space_service.enforce_user_space_quota(tenant_id, user_id, len(data))
+                except user_space_service.UserSpaceFullError:
+                    logger.warning("user space full; skipping artifact archive for %s", path)
                     continue
                 name = Path(str(document.get("filename") or "")).name or Path(path).name
                 if not Path(name).suffix:

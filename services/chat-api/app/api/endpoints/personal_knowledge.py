@@ -14,6 +14,7 @@ from app.services.personal_knowledge.lifecycle_client import knowledge_lifecycle
 from app.services.personal_knowledge.inactive_access import PersonalKnowledgeInactiveAccessService
 from app.services.personal_knowledge.document_selection import search_selectable_documents, selectable_document
 from app.services.personal_knowledge.service import DIRECTORY_COLLECTION, PersonalKnowledgeService
+from app.services import user_space_service
 
 
 router = APIRouter(dependencies=[Depends(require_end_user_principal)])
@@ -144,6 +145,11 @@ async def list_resources(
 async def upload_resources(files: list[UploadFile] = File(...), directoryId: str = Form(default=""), tags: str = Form(default=""), principal: ApiPrincipal = Depends(require_end_user_principal)):
     if len(files) > 50:
         raise HTTPException(status_code=400, detail="knowledge_too_many_files")
+    total_size = sum(int(getattr(file, "size", 0) or 0) for file in files)
+    try:
+        await user_space_service.enforce_user_space_quota(principal.main_id, principal.user_id, total_size)
+    except user_space_service.UserSpaceFullError as exc:
+        raise HTTPException(status_code=413, detail="user_space_full") from exc
     tag_list = [item.strip() for item in tags.replace("，", ",").split(",") if item.strip()]
     results = []
     for file in files:
@@ -240,6 +246,9 @@ async def delete_resource(resource_id: str, principal: ApiPrincipal = Depends(re
     now = datetime.datetime.now(datetime.timezone.utc)
     await get_db().knowledge_resources.update_one({"_id": resource_id}, {"$set": {"status": "deleted", "deleted_at": now, "updated_at": now}})
     await get_db()[GRANT_COLLECTION].update_many({"main_id": principal.main_id, "resource_type": "personal_knowledge", "resource_id": resource_id, "status": "active"}, {"$set": {"status": "revoked", "revoke_reason": "source_deleted", "revoked_by_user_id": principal.user_id, "revoked_at": now, "seen_at": None, "updated_at": now}})
+    resource = await get_db().knowledge_resources.find_one({"_id": resource_id})
+    if resource and str(resource.get("source") or "") == "conversation":
+        await user_space_service.cleanup_artifact_source(principal.main_id, principal.user_id, resource)
     return _response({"id": resource_id})
 
 
@@ -285,6 +294,10 @@ async def relearn(resource_id: str, principal: ApiPrincipal = Depends(require_en
 async def replace_resource(resource_id: str, file: UploadFile = File(...), principal: ApiPrincipal = Depends(require_end_user_principal)):
     try:
         access = await service.access.require_owner(main_id=principal.main_id, user_id=principal.user_id, resource_id=resource_id)
+        try:
+            await user_space_service.enforce_user_space_quota(principal.main_id, principal.user_id, int(getattr(file, "size", 0) or 0))
+        except user_space_service.UserSpaceFullError as exc:
+            raise HTTPException(status_code=413, detail="user_space_full") from exc
         document = await knowledge_lifecycle_client.upload(
             main_id=principal.main_id, owner_user_id=principal.user_id, resource_id=resource_id,
             file=file, name=str(access.resource.get("name") or ""),

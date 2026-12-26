@@ -14,6 +14,7 @@ from app.execution_isolation.personal_space import (
 )
 from app.execution_isolation.personal_files import atomic_personal_copy, require_personal_parent
 from app.execution_isolation.script_backend import container_backend_enabled, task_key
+from app.services import user_space_service
 from app.utils.oss_uploader import AliyunOSSUploader
 
 
@@ -28,7 +29,7 @@ def _safe_name(value: str, index: int) -> str:
 
 
 def _stage(binding: dict[str, Any], message_id: str,
-           attachments: list[dict[str, Any]]) -> list[dict[str, Any]]:
+           attachments: list[dict[str, Any]], personal_limit: int | None = None) -> list[dict[str, Any]]:
     if len(attachments) > 20:
         raise ValueError("Too many attachments for a personal workspace turn")
     owner = str(binding["user_id"])
@@ -57,7 +58,7 @@ def _stage(binding: dict[str, Any], message_id: str,
         name = _safe_name(str(item.get("filename") or ""), index)
         target = destination / name
         previous_size = target.stat().st_size if target.is_file() and not target.is_symlink() else 0
-        ensure_personal_capacity(personal_root, max(0, len(content) - previous_size))
+        ensure_personal_capacity(personal_root, max(0, len(content) - previous_size), limit=personal_limit)
         atomic_personal_copy(personal_root, target, io.BytesIO(content))
         staged.append({
             **item,
@@ -70,4 +71,8 @@ async def stage_personal_inputs(binding: dict[str, Any], message_id: str,
                                 attachments: list[dict[str, Any]]) -> list[dict[str, Any]]:
     if binding.get("execution_location") != "server" or not container_backend_enabled():
         return attachments
-    return await asyncio.to_thread(_stage, binding, message_id, attachments)
+    overview = await user_space_service.build_overview(str(binding["tenant_id"]), str(binding["user_id"]))
+    execution = next((row for row in overview["categories"] if row["key"] == "execution"), {"bytes": 0})
+    other_used = int(overview["usedBytes"]) - int(execution.get("bytes") or 0)
+    personal_limit = max(0, int(overview["limitBytes"]) - other_used)
+    return await asyncio.to_thread(_stage, binding, message_id, attachments, personal_limit)
