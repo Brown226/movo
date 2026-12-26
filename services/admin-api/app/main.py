@@ -94,6 +94,8 @@ def create_app() -> FastAPI:
         from app.services.usage_store import ensure_usage_indexes
         await ensure_usage_indexes()
         await ensure_knowledge_directory_indexes()
+        from app.services.department_seed import seed_all_tenants
+        await seed_all_tenants()
         for callback in get_admin_product_extension().startup:
             result = callback()
             if hasattr(result, "__await__"):

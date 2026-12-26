@@ -463,6 +463,8 @@ async def setup_initialize(payload: SetupInitRequest) -> dict[str, Any]:
             admin_username=payload.adminUsername.strip(),
             employee_username=payload.employeeUsername.strip(),
         )
+        from app.services.department_seed import seed_departments_for_tenant
+        await seed_departments_for_tenant(main_id)
     except Exception as exc:
         await cleanup_failed_setup(main_id)
         if isinstance(exc, SetupModelError):
