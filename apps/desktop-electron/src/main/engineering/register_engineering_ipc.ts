@@ -2,6 +2,7 @@ import { ipcMain, shell, type BrowserWindow } from 'electron'
 import { EngineeringScriptStore } from './engineering_script_store'
 import { probePythonRuntime } from './python_runtime'
 import { collectEngineeringDiagnostics } from './engineering_diagnostics'
+import { EngineeringScriptRunner } from './script_runner'
 
 export interface EngineeringIpcOptions {
   userDataDir: string
@@ -36,6 +37,12 @@ export function registerEngineeringIpc(window: BrowserWindow, options: Engineeri
   ipcMain.handle('engineering:script-update', (_e, input: { id: string; name?: string; server?: string; code?: string }) =>
     store.update(input?.id, { name: input?.name, server: input?.server, code: input?.code }))
   ipcMain.handle('engineering:script-delete', (_e, input: { id: string }) => store.delete(input?.id))
+  const scriptRunner = new EngineeringScriptRunner(() => pythonDir, store.getStorageDir())
+  ipcMain.handle('engineering:run-script', (_e, input: { code: string; timeoutMs?: number }) =>
+    scriptRunner.start(input || { code: '' }, {
+      onEvent: (event) => { if (!window.isDestroyed()) window.webContents.send('engineering:script-output', event) },
+    }))
+  ipcMain.handle('engineering:cancel-script', (_e, input: { runId: string }) => scriptRunner.cancel(String(input?.runId || '')))
   ipcMain.handle('engineering:open-scripts-folder', () => shell.openPath(store.getStorageDir()))
 
   return () => {
@@ -43,10 +50,11 @@ export function registerEngineeringIpc(window: BrowserWindow, options: Engineeri
       'engineering:status', 'engineering:probe-python', 'engineering:set-python-dir',
       'engineering:diagnose', 'engineering:scripts-list', 'engineering:script-read',
       'engineering:script-create', 'engineering:script-update', 'engineering:script-delete',
-      'engineering:open-scripts-folder',
+      'engineering:open-scripts-folder', 'engineering:run-script', 'engineering:cancel-script',
     ]) {
       ipcMain.removeHandler(ch)
     }
+    scriptRunner.cancelAll()
     void window
   }
 }

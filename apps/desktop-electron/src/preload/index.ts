@@ -86,6 +86,13 @@ contextBridge.exposeInMainWorld('__ASKAI_ELECTRON__', {
     scriptUpdate: (input: { id: string; name?: string; server?: string; code?: string }) => ipcRenderer.invoke('engineering:script-update', input),
     scriptDelete: (id: string) => ipcRenderer.invoke('engineering:script-delete', { id }),
     openScriptsFolder: () => ipcRenderer.invoke('engineering:open-scripts-folder'),
+    runScript: (input: { code: string; timeoutMs?: number }) => ipcRenderer.invoke('engineering:run-script', input),
+    cancelScript: (runId: string) => ipcRenderer.invoke('engineering:cancel-script', { runId }),
+    onScriptOutput: (listener: (event: { runId: string; type: 'stdout' | 'stderr' | 'exit'; data?: string; exitCode?: number | null; error?: string }) => void) => {
+      const handler = (_event: unknown, data: Parameters<typeof listener>[0]) => listener(data)
+      ipcRenderer.on('engineering:script-output', handler)
+      return () => ipcRenderer.removeListener('engineering:script-output', handler)
+    },
   },
   dshCodeSession: {
     codeHistory: (id: string, tasks: string[]) => ipcRenderer.invoke('desktop:code-history', id, tasks),

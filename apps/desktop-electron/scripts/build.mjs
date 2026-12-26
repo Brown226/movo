@@ -40,6 +40,17 @@ function run(command, args, cwd = root, env = process.env) {
   if (result.status !== 0) process.exit(result.status ?? 1)
 }
 
+// [ENGINEERING-EDITION] When building the engineering desktop edition, inject product UI extension
+// and edition flags so user-web and main runtime compile the engineering experience by default.
+const isEngineeringEdition = (process.env.MOVO_DESKTOP_EDITION || process.env.VITE_DESKTOP_EDITION) === 'engineering'
+if (isEngineeringEdition) {
+  process.env.VITE_DESKTOP_EDITION = 'engineering'
+  process.env.MOVO_DESKTOP_EDITION = 'engineering'
+  if (!process.env.MOVO_PRODUCT_UI_EXTENSION) {
+    process.env.MOVO_PRODUCT_UI_EXTENSION = resolve(root, '../../apps/user-web/src/product/engineering/index.ts')
+  }
+}
+
 function runReleaseMetadata() {
   const result = spawnSync(process.execPath, ['scripts/write-desktop-release.mjs'], { cwd: root, stdio: 'inherit' })
   if (result.error) throw result.error
@@ -58,7 +69,8 @@ run('node', [
 if (windowsBuild && process.platform === 'win32') run('node', ['scripts/smoke-windows-dsh-console.mjs'])
 const stagingName = windowsBuild ? 'movo-windows-package' : `movo-${targetPlatform}-${targetArch}-package`
 const packagedMovoSource = resolve(root, 'build', stagingName)
-run('npx', ['electron-builder', '--config', 'electron-builder.yml', ...builderArgs], root, {
+const builderConfig = isEngineeringEdition ? 'electron-builder.engineering.yml' : 'electron-builder.yml'
+run('npx', ['electron-builder', '--config', builderConfig, ...builderArgs], root, {
   ...process.env,
   CSC_IDENTITY_AUTO_DISCOVERY: 'false',
   MOVO_SOURCE_DIR: relative(root, packagedMovoSource),
