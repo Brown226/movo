@@ -12,7 +12,7 @@ export interface PersonalKnowledge {
   seen: boolean; sharedAt: string; createdAt: string; updatedAt: string; deleted?: boolean; deletedAt?: string; isOwner?: boolean; canShare?: boolean
   feedback?: { unreadCount: number; latestUnreadAt: string }
   share?: { shared: boolean; recipientCount: number }
-  source?: string; sourceObjectPath?: string; fileExt?: string
+  source?: string; sourceObjectPath?: string; fileExt?: string; fileSize?: number
 }
 export interface KnowledgeGrant { userId: string; user?: { displayName?: string; username?: string }; grantedByUserId: string; grantedBy?: { displayName?: string; username?: string }; canReshare: boolean; status: string }
 

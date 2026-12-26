@@ -572,7 +572,7 @@ function createGroupSession(groupId: string): void {
 }
 
 watch([isMobile, currentView], ([mobile, view]) => {
-  if (mobile && view !== 'chat' && view !== 'portal') {
+  if (mobile && view !== 'chat' && view !== 'portal' && view !== 'artifacts') {
     currentView.value = 'chat'
   }
   if (!mobile) {

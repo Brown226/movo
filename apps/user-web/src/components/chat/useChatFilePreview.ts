@@ -4,6 +4,7 @@ import { fetchChatFilePreviewText, prepareChatFilePreview, prepareDraftFilePrevi
 import { uploadChatDocument } from '../../api/chat'
 import { previewDshWorkspaceFile, readDshPresentedText } from '../../platform'
 import type { DocumentInfo, PendingDocument } from './types'
+import { t } from '../../composables/i18n'
 
 export function useChatFilePreview(getSessionId: () => string | undefined, getUserId: () => string | undefined, getToken: () => string | undefined, localOnly = () => false) {
   const open = ref(false)
@@ -98,7 +99,8 @@ export function useChatFilePreview(getSessionId: () => string | undefined, getUs
       if (draft && !draft.uploaded) draft.uploadPromise = undefined
       if (current === generation) {
         state.value = { kind: 'unsupported', status: 'failed', filename: selected.filename || '' }
-        error.value = cause instanceof Error ? cause.message : String(cause)
+        const detail = (cause as any)?.response?.data?.detail
+        error.value = detail === 'user_space_full' ? t('userSpace.full_upload_hint') : (cause instanceof Error ? cause.message : String(cause))
       }
     } finally {
       if (current === generation) busy.value = false

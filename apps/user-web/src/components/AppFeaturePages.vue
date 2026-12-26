@@ -11,6 +11,7 @@ const SkillsPage = defineAsyncComponent(() => import('./MySkillsPage.vue'))
 const PluginsPage = defineAsyncComponent(() => import('./MyPluginsPage.vue'))
 const ToolsPage = defineAsyncComponent(() => import('./MyToolsPage.vue'))
 const KnowledgePage = defineAsyncComponent(() => import('./MyKnowledgePage.vue'))
+const UserSpacePage = defineAsyncComponent(() => import('./UserSpacePage.vue'))
 const SkillConfigPage = defineAsyncComponent(() => import('./MySkillConfigPage.vue'))
 const CompositeSkillEditor = defineAsyncComponent(() => import('./CompositeSkillEditor.vue'))
 const ScheduledTaskPage = defineAsyncComponent(() => import('./scheduled-tasks/ScheduledTaskPage.vue'))
@@ -112,8 +113,7 @@ const isCapabilityView = computed(() => props.currentView === 'skills' || props.
     </div>
   </div>
   <div v-else-if="currentView === 'artifacts'" class="flex-1 min-w-0 min-h-0 overflow-hidden">
-    <KnowledgePage
-      artifacts-only
+    <UserSpacePage
       :shared-unread-count="personalKnowledgeShareCount"
       :unread-count="personalKnowledgeUnreadCount"
       @viewed="emit('knowledgeViewed')"

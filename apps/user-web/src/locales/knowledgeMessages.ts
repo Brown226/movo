@@ -26,6 +26,7 @@ export const knowledgeMessages = {
   'knowledge.move': { zh: '移动', en: 'Move' },
   'knowledge.delete': { zh: '删除', en: 'Delete' },
   'knowledge.empty_mine': { zh: '当前目录暂无知识', en: 'No knowledge in this directory' },
+  'knowledge.empty_artifacts': { zh: '暂无对话产物', en: 'No conversation outputs yet' },
   'knowledge.empty_shared': { zh: '暂未收到分享的知识', en: 'No shared knowledge yet' },
   'knowledge.total': { zh: '共 {count} 条', en: '{count} total' },
   'knowledge.new_share_feedback': { zh: '新分享的知识，并有 {count} 条新的评论或点赞', en: 'Newly shared, with {count} new comments or likes' },

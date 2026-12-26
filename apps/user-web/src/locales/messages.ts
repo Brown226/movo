@@ -6,6 +6,7 @@ import { additionalMessages } from './additionalMessages';
 import { uncoveredMessages } from './uncoveredMessages'
 import { paRuntimeMessages } from './paRuntimeMessages'
 import { knowledgeMessages } from './knowledgeMessages'
+import { userSpaceMessages } from './userSpaceMessages'
 import { shortcutMessages } from './shortcutMessages'
 import { reviewWorkflowMessages } from './reviewWorkflowMessages'
 import { skillWorkflowEditorMessages } from './skillWorkflowEditorMessages'
@@ -37,6 +38,7 @@ export type MessageValue = string | Record<Locale, string>
 
 export const messages = {
   ...notificationMessages,
+  ...userSpaceMessages,
   'teamSpaces.sidebar': { zh: '团队空间', en: 'Team spaces' },
   ...passwordMessages,
   ...ssoMessages,

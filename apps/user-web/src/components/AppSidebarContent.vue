@@ -49,7 +49,7 @@ const portalInFeatures = computed(() => Boolean(
       </SessionHistorySidebar>
     </template>
     <template #features>
-      <WebFeatureNavigation v-if="bindings.showFeatures && !bindings.layout.mobile" v-bind="bindings.features" />
+      <WebFeatureNavigation v-if="bindings.showFeatures" v-bind="bindings.features" />
       <PluginShortcutNavigation v-if="!bindings.layout.desktop && !bindings.layout.mobile" v-bind="bindings.pluginShortcuts" />
     </template>
     <template #account-menu>

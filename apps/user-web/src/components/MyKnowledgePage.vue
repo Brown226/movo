@@ -1,9 +1,9 @@
 <template>
-  <div class="page-stack knowledge-page resource-page">
+  <div class="page-stack knowledge-page resource-page" :class="{ embedded }">
     <div class="body">
       <KnowledgeDirectoryTree v-if="!artifactsOnly" :model-value="directoryId" :shared-active="view==='shared'" :shared-unread-count="sharedUnreadCount" :items="directories" :root-count="rootCount" @update:model-value="selectDirectory" @select-shared="selectShared" @create="createDirectory" @rename="renameDirectory" @move="showMoveDirectory" @remove="removeDirectory" />
       <main class="content" @dragover.prevent="dragActive=true" @dragleave.self="dragActive=false" @drop.prevent="pageDrop">
-          <header class="resource-header">
+          <header v-if="!hideTitle" class="resource-header">
             <div>
               <h1 class="resource-title">{{ t(artifactsOnly ? 'knowledge.conversation_artifacts' : 'resource.knowledge.title') }}</h1>
               <p v-if="!artifactsOnly" class="resource-subtitle">{{ t('resource.knowledge.subtitle') }}</p>
@@ -19,7 +19,7 @@
             <n-spin :show="loading">
               <div v-if="items.length" class="knowledge-list" :class="{ 'artifacts-mode': artifactsOnly }">
                 <div class="list-head">
-                  <span>{{ t('knowledge.name') }}</span><span v-if="!artifactsOnly">{{ t('knowledge.status') }}</span><span v-if="!artifactsOnly" class="context-column">{{ t(view === 'mine' ? 'knowledge.directory_column' : 'knowledge.share_source') }}</span><span>{{ t('knowledge.updated_at') }}</span><span v-if="!artifactsOnly" class="actions-column">{{ t('knowledge.actions') }}</span>
+                  <span>{{ t('knowledge.name') }}</span><span v-if="artifactsOnly">{{ t('userSpace.size') }}</span><span v-if="!artifactsOnly">{{ t('knowledge.status') }}</span><span v-if="!artifactsOnly" class="context-column">{{ t(view === 'mine' ? 'knowledge.directory_column' : 'knowledge.share_source') }}</span><span>{{ t('knowledge.updated_at') }}</span><span class="actions-column">{{ t('knowledge.actions') }}</span>
                 </div>
                 <article v-for="item in items" :key="item.id" class="knowledge-row" :class="{ revoked: item.accessStatus === 'revoked' || item.accessStatus === 'deleted' }" @click="open(item)">
                   <div class="knowledge-main">
@@ -37,15 +37,16 @@
                     <span :title="item.description || t('knowledge.no_description')">{{ item.description || t('knowledge.no_description') }}</span>
                     <div v-if="item.tags.length" class="row-tags"><n-tag v-for="tag in item.tags" :key="tag" size="tiny" :bordered="false">{{ tag }}</n-tag></div>
                   </div>
+                  <span v-if="artifactsOnly" class="artifact-size">{{ formatBytes(item.fileSize || 0) }}</span>
                   <div v-if="!artifactsOnly"><KnowledgeLearningStatus :status="item.status" :revoked="item.accessStatus==='revoked'" :deleted="item.accessStatus==='deleted'" :retryable="view==='mine'" @retry="retryFromStatus(item)" /></div>
                   <div v-if="!artifactsOnly" class="context-column context-text">
                     <template v-if="view === 'shared'">{{ item.grantedBy?.displayName || item.grantedBy?.username || t('knowledge.colleague') }} · {{ t(item.canReshare ? 'knowledge.can_reshare' : 'knowledge.cannot_reshare') }}</template>
                     <template v-else>{{ directoryName(item.directoryId) }}</template>
                   </div>
                   <time>{{ formatTime(item.updatedAt) }}</time>
-                  <div v-if="!artifactsOnly" class="row-actions" @click.stop>
+                  <div class="row-actions" @click.stop>
                     <component :is="productUiExtension.personalKnowledgeActions" v-if="view==='mine' && productUiExtension.personalKnowledgeActions" :item="item" />
-                    <n-button v-if="view==='mine'" text @click="showMoveKnowledge(item)"><template #icon><n-icon><MoveOutline /></n-icon></template>{{ t('knowledge.move') }}</n-button>
+                    <n-button v-if="view==='mine'&&!artifactsOnly" text @click="showMoveKnowledge(item)"><template #icon><n-icon><MoveOutline /></n-icon></template>{{ t('knowledge.move') }}</n-button>
                     <n-button v-if="view==='mine'" text type="error" @click="remove(item)"><template #icon><n-icon><TrashOutline /></n-icon></template>{{ t('knowledge.delete') }}</n-button>
                     <n-button v-if="view==='shared'&&item.accessStatus==='deleted'" text type="error" @click="dismissDeleted(item)"><template #icon><n-icon><TrashOutline /></n-icon></template>{{ t('knowledge.dismiss_deleted') }}</n-button>
                   </div>
@@ -53,7 +54,7 @@
               </div>
               <div v-else-if="!loading" class="empty-state">
                 <div class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6l2 2h8v11H4V7z" /><path d="M4 7V5h6l2 2" /></svg></div>
-                <div class="empty-title">{{ t(view==='mine'?'knowledge.empty_mine':'knowledge.empty_shared') }}</div>
+                <div class="empty-title">{{ t(artifactsOnly ? 'knowledge.empty_artifacts' : (view==='mine'?'knowledge.empty_mine':'knowledge.empty_shared')) }}</div>
                 <div v-if="view==='mine'&&!artifactsOnly" class="empty-desc">{{ t('resource.knowledge.subtitle') }}</div>
               </div>
             </n-spin>
@@ -86,13 +87,14 @@ import KnowledgeDetail from './knowledge/KnowledgeDetail.vue'
 import KnowledgeLearningStatus from './knowledge/KnowledgeLearningStatus.vue'
 import { isKnowledgeProcessingStatus } from './knowledge/knowledgeStatus'
 import { resolveArtifactIcon } from '../registries'
+import { formatBytes } from '../utils/formatBytes'
 
 const KNOWN_FILE_EXTS = new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'xlsm', 'ppt', 'pptx', 'md', 'html', 'htm'])
 function fileIcon(item: PersonalKnowledge) {
   const ext = String(item.fileExt || '').toLowerCase()
   return KNOWN_FILE_EXTS.has(ext) ? resolveArtifactIcon(ext) : ''
 }
-const props=defineProps<{sharedUnreadCount:number;unreadCount:number;artifactsOnly?:boolean}>()
+const props=defineProps<{sharedUnreadCount:number;unreadCount:number;artifactsOnly?:boolean;embedded?:boolean;hideTitle?:boolean}>()
 const emit=defineEmits<{viewed:[]}>(),message=useMessage(),dialog=useDialog(),view=ref<'mine'|'shared'>('mine'),directoryId=ref('all'),directories=ref<KnowledgeDirectory[]>([]),rootCount=ref(0),items=ref<PersonalKnowledge[]>([]),keyword=ref(''),page=ref(1),pageSize=ref(12),total=ref(0),loading=ref(false),uploadOpen=ref(false),directoryMoveOpen=ref(false),movingDirectory=ref<KnowledgeDirectory|null>(null),resourceMoveOpen=ref(false),movingResource=ref<PersonalKnowledge|null>(null),detailOpen=ref(false),selected=ref<PersonalKnowledge|null>(null),dragActive=ref(false)
 const flatDirectories=computed(()=>{const out:Array<KnowledgeDirectory&{depth:number}>=[];const walk=(rows:KnowledgeDirectory[],depth=0)=>rows.forEach(row=>{out.push({...row,depth});walk(row.children||[],depth+1)});walk(directories.value);return out})
 function directoryName(id:string){return id ? flatDirectories.value.find(row=>row.id===id)?.name || t('knowledge.directory') : t('knowledge.uncategorized')}
@@ -136,5 +138,5 @@ onMounted(loadAll)
 </script>
 <style scoped>
 .knowledge-page{box-sizing:border-box;height:100%;max-height:100%;min-height:0;padding:12px;overflow:hidden;background:#f6f8fc}.body{display:flex;width:100%;height:100%;min-height:0;gap:12px;overflow:hidden}.content{position:relative;display:flex;min-width:0;min-height:0;flex:1;flex-direction:column;padding:18px;overflow:hidden;border:1px solid #e6ebf5;border-radius:14px;background:#fff;box-shadow:0 6px 20px rgba(16,38,84,.05)}.breadcrumb,.toolbar,.pagination{flex:0 0 auto}.breadcrumb{margin-bottom:10px;color:#7a8699;font-size:12px}.toolbar{display:flex;gap:10px;margin-bottom:16px}.toolbar .n-input{flex:1}.list-scroll{min-height:0;flex:1;overflow:auto;padding-right:4px;scrollbar-gutter:stable}.list-scroll :deep(.n-spin-container),.list-scroll :deep(.n-spin-content){height:100%;min-height:100%}.empty-state{width:100%;height:100%;display:grid;place-items:center}.pagination{display:flex;align-items:center;justify-content:space-between;padding-top:14px;color:#7a8699;font-size:12px}.knowledge-list{width:max(100%,1392px);overflow:visible;border:1px solid #e5e9f1;border-radius:10px}.list-head,.knowledge-row{display:grid;grid-template-columns:548px 190px 180px 200px minmax(210px,1fr);gap:16px;align-items:center;padding:0}.list-head{min-height:40px;background:#f7f9fc;color:#8791a2;font-size:12px;font-weight:600}.list-head>span:first-child{position:sticky;z-index:3;left:0;display:flex;height:100%;box-sizing:border-box;align-items:center;padding:0 14px;background:#f7f9fc;box-shadow:10px 0 14px -14px rgba(45,55,72,.55)}.knowledge-row{min-height:96px;border-top:1px solid #edf0f5;background:#fff;cursor:pointer;transition:background .15s ease}.knowledge-row:hover{background:#f8faff}.knowledge-row.revoked{opacity:.65}.knowledge-main{position:sticky;z-index:2;left:0;display:flex;height:100%;min-width:0;box-sizing:border-box;justify-content:center;flex-direction:column;gap:4px;padding:12px 14px;background:#fff;box-shadow:10px 0 14px -14px rgba(45,55,72,.55);transition:background .15s ease}.knowledge-row:hover .knowledge-main{background:#f8faff}.knowledge-title{display:flex;min-width:0;align-items:center;gap:8px}.knowledge-title strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.knowledge-file-icon{width:30px;height:30px;flex:0 0 30px;object-fit:contain}.knowledge-file-ext{color:#7a8699;font-weight:500}.shared-tag{flex:0 0 auto}.unread-comment-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:#e5484d}.knowledge-main strong,.knowledge-main>span,.context-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.knowledge-main strong{color:#252b37;font-size:14px}.knowledge-main>span,.context-text,.knowledge-row time{color:#7a8699;font-size:12px}.knowledge-row time{white-space:nowrap}.row-tags{display:flex;min-width:0;gap:4px;overflow:hidden}.row-actions{display:flex;min-width:max-content;justify-content:flex-end;gap:12px;padding-right:14px;white-space:nowrap}.actions-column{padding-right:14px;text-align:right}.drop-mask{position:absolute;z-index:3;inset:10px;display:grid;place-items:center;border:2px dashed #2459e8;border-radius:12px;background:rgba(238,243,255,.94);color:#2459e8;font-size:18px;font-weight:700}
-.artifacts-mode{width:100%}.artifacts-mode .list-head,.artifacts-mode .knowledge-row{grid-template-columns:minmax(0,1fr) 200px}
+.artifacts-mode{width:100%}.artifacts-mode .list-head,.artifacts-mode .knowledge-row{grid-template-columns:minmax(0,1fr) 110px 170px 96px}.artifact-size{color:#667085;font-size:12px;white-space:nowrap}.knowledge-page.embedded{padding:0;background:transparent}.knowledge-page.embedded>.body>.content{border:0;border-radius:0;box-shadow:none;padding:14px}
 </style>

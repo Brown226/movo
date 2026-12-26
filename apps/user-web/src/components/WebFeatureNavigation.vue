@@ -15,17 +15,18 @@ const props = defineProps<{
   portalVisible?: boolean
   portalActive?: boolean
   scheduledVisible?: boolean
+  mobile?: boolean
 }>()
 const emit = defineEmits<{ skills: []; plugins: []; tools: []; knowledge: []; teamSpaces: []; portal: []; scheduled: [] }>()
 
-const hasTeamSpaces = computed(() => entryVisible('teamSpaces'))
+const hasTeamSpaces = computed(() => !props.mobile && entryVisible('teamSpaces'))
 const capabilitiesVisible = computed(() =>
-  (props.canUseSkills && entryVisible('skills')) || entryVisible('plugins') || (props.canUseTools && entryVisible('tools')),
+  !props.mobile && ((props.canUseSkills && entryVisible('skills')) || entryVisible('plugins') || (props.canUseTools && entryVisible('tools'))),
 )
 const knowledgeVisible = computed(() => KNOWLEDGE_BASE_VISIBLE && props.canUseTools && entryVisible('knowledge'))
 const artifactsVisible = computed(() => !KNOWLEDGE_BASE_VISIBLE && props.canUseTools && entryVisible('knowledge'))
 const knowledgeEntryVisible = computed(() => KNOWLEDGE_BASE_VISIBLE ? knowledgeVisible.value : artifactsVisible.value)
-const knowledgeEntryLabel = computed(() => KNOWLEDGE_BASE_VISIBLE ? t('knowledge.sidebar') : t('knowledge.conversation_artifacts'))
+const knowledgeEntryLabel = computed(() => KNOWLEDGE_BASE_VISIBLE ? t('knowledge.sidebar') : t('userSpace.title'))
 const knowledgeActive = computed(() => KNOWLEDGE_BASE_VISIBLE ? props.currentView === 'knowledge' : props.currentView === 'artifacts')
 const isCapabilitiesActive = computed(() => ['skills', 'plugins', 'tools'].includes(props.currentView))
 const hasFeatureEntries = computed(() =>

@@ -749,10 +749,15 @@ async function sendMessage(key: string, input: SendInput, callbacks: RuntimeCall
   } catch (uploadErr) {
     if (pane.operationId !== operationId) return
     input.onRejected?.()
+    const uploadDetail = (uploadErr as any)?.response?.data?.detail
+    const uploadCode = typeof uploadDetail === 'object' ? uploadDetail?.code : uploadDetail
+    const uploadMessage = uploadCode === 'user_space_full'
+      ? chatRuntimeMessages.userSpaceFull[input.locale]
+      : `${chatRuntimeMessages.uploadFailed[input.locale]}: ${uploadErr}`
     pane.messages.push({
       _id: nextMessageId(),
       role: 'assistant',
-      content: `[Error: ${chatRuntimeMessages.uploadFailed[input.locale]}: ${uploadErr}]`,
+      content: `[Error: ${uploadMessage}]`,
     })
     setPaneRunning(pane, false)
     pane.activeAuthToken = null

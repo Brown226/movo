@@ -8,6 +8,10 @@ export const chatRuntimeMessages = {
     en: 'Your complimentary personal allocation is exhausted. Upgrade or switch to a space with available balance.',
   },
   uploadFailed: { zh: '附件上传失败', en: 'Failed to upload attachments' },
+  userSpaceFull: {
+    zh: '用户空间已满，请到「用户空间」清理后再上传。',
+    en: 'User space is full. Clean it up in "User space" before uploading.',
+  },
   recovering: { zh: '连接中断，正在恢复进度', en: 'Connection interrupted, recovering progress' },
   admissionDenied: {
     zh: '当前任务被准入规则拦截，请联系管理员。',
