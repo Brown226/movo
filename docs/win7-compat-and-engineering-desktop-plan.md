@@ -1246,6 +1246,15 @@ PY
 
 ### 下一步待推进（阶段 3/4 剩余）
 
-- 桌面版工程工作台 UI（本机软件连接总览卡片、脚本库与 `PythonCodeEditor.vue` 编辑器与本地试跑、权限档位与品牌独立化）与 `VITE_DESKTOP_EDITION=engineering` 构建切换。
-- 用本机已装的 **AutoCAD 2021 + WPS Office + Magpie 模型网关**做真实业务联调（AutoCAD 连接与 pyautocad 绘图、Word 计算书产物端到端验证）。
-- `electron-builder` 打包含 `python-runtime`（169MB）与 `engineering-skills` 的完整 Windows 安装包并做离线干净环境冒烟（需补装 Electron 二进制与代码签名/自签名处理）。
+- ~~桌面版工程工作台 UI 基础版与 `VITE_DESKTOP_EDITION=engineering` 构建切换~~（已在第三批完成，见下节；后续补充品牌 Logo/登录弹窗专属视觉与权限三档快捷选择器）。
+- ~~用本机 Office/WPS 计算书与 AutoCAD 环境做首轮联调~~（已在第三批完成 Office 全绿与 AutoCAD COM 授权边界定位，见下节；AutoCAD 完成授权确认后可跑完整绘图回读）。
+- `electron-builder` 打包含 `python-runtime`（169MB）与 `engineering-skills` 的完整 Windows 安装包并做离线干净环境冒烟（需补装 Electron 二进制、本地 DSH runtime-host 的 `node_modules` 打包依赖以及代码签名/自签名处理）。
+
+### 第三批补充记录：工程工作台 UI、独立打包配置与本机业务联调（2026-12-26，已推送 `origin/main`）
+
+- 工程工作台 UI（`apps/user-web/src/components/engineering/` 与 `src/product/engineering/index.ts`）：
+  - 100% 复用官方 `sidebarActions`（侧栏快捷按钮“工程工作台”）与 `inboxPage`（主区整页工作台）插槽，**默认网页版构建完全不携带工程视图代码**；工程版通过 `MOVO_DESKTOP_EDITION=engineering`（或 `VITE_DESKTOP_EDITION=engineering`）在桌面打包时自动注入 `MOVO_PRODUCT_UI_EXTENSION` 与 `VITE_DESKTOP_EDITION`，并使用独立打包配置 `electron-builder.engineering.yml`（独立 `appId: com.huashu.engineering`、独立 `productName` 与输出目录 `release-engineering`，与官方包互不覆盖）。
+  - 工作台包含：内置 Python 与本机软件分级状态卡片（运行中绿 / 已安装未运行蓝 / 未安装灰，符合分级诊断规范）、脚本库（增删改查、搜索、CodeMirror Python 编辑器）、本地独立进程试跑（实时 stdout/stderr 流式输出、超时与取消控制，最多并发 2 个）、一键复制 AI 执行提示词。两个应用 `vue-tsc` 类型检查与工程版 UI 独立 Vite 构建均已实测通过。
+- 本机业务联调（`apps/engineering-core/scripts/verify-local-business.py`，用 169 MB 纯公开便携 Python 3.12 实测）：
+  - **Office 计算书链路通过**：生成 37 KB `.docx`（含标题、三线表、表格单元格 `KL-1` 读回一致、`latex2mathml` 公式解析、原生 Word OMML `oMath` 公式节点写入并通过 XML 断言验证）。
+  - **AutoCAD 2021 COM 链路边界实测**：本机已装 AutoCAD 2021（ProgID `AutoCAD.Application` 注册正常），`pywin32` 能成功拉起 AutoCAD 进程；但当前本机 AutoCAD 尚未完成首次启动的 Autodesk 许可/条款确认，OLE 自动化 `ActiveDocument` 因模态授权窗口阻塞返回 `<unknown>.Name` 错误。测试脚本的安全兜底（只按 PID 差集清理本测试新拉起的 `acad.exe`，绝不动已有进程）已实测生效。后续在已登录授权的工程师电脑上直接复用此脚本即可完成绘图与长度回读验证。
