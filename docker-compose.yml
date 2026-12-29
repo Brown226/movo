@@ -78,7 +78,7 @@ services:
         graph_auth_file=/run/askai-secrets/neo4j-auth
         printf 'neo4j/%s\n' "$$graph_password" > "$${graph_auth_file}.tmp"
         chmod 0444 "$${graph_auth_file}.tmp"
-        mv "$${graph_auth_file}.tmp" "$${graph_auth_file}"
+        mv "$${graph_auth_file}.tmp" "$$graph_auth_file"
         admin_backend_service_token="$$(sed -n 's/^ADMIN_BACKEND_SERVICE_TOKEN=//p' "$$secret_file" | head -n 1)"
         if [ -z "$$admin_backend_service_token" ]; then
           admin_backend_service_token="$$(sed -n 's/^ASKAI_ADMIN_BACKEND_SERVICE_TOKEN=//p' "$$secret_file" | head -n 1)"
@@ -300,7 +300,7 @@ services:
     environment:
       MOVO_SANDBOX_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-movo}
       MOVO_SANDBOX_SCRIPT_IMAGE: ${MOVO_SANDBOX_SCRIPT_IMAGE:-${MOVO_IMAGE_PREFIX:-ghcr.io/himovo/movo}-sandbox-script:${MOVO_VERSION:-latest}}
-      MOVO_SANDBOX_RUNTIME_IMAGE: ${MOVO_SANDBOX_RUNTIME_IMAGE:-${MOVO_IMAGE_PREFIX:-ghcr.io/himovo/movo}-dsh-runtime-host:${MOVO_VERSION:-latest}}
+      MOVO_SANDBOX_RUNTIME_IMAGE: ${MOVO_IMAGE_PREFIX:-ghcr.io/himovo/movo}-dsh-runtime-host:${MOVO_VERSION:-latest}
       MOVO_SANDBOX_WORKSPACE_ROOT: /workspaces
     volumes:
       - deployment-secrets:/run/askai-secrets:ro
@@ -348,7 +348,7 @@ services:
       MOVO_SANDBOX_TASK_MEMORY_MB: ${MOVO_SANDBOX_TASK_MEMORY_MB:-1024}
       MOVO_SANDBOX_TASK_CPUS: ${MOVO_SANDBOX_TASK_CPUS:-1}
       MOVO_SANDBOX_TASK_TMPFS_MB: ${MOVO_SANDBOX_TASK_TMPFS_MB:-64}
-      MOVO_SANDBOX_RUNTIME_IMAGE: ${MOVO_SANDBOX_RUNTIME_IMAGE:-${MOVO_IMAGE_PREFIX:-ghcr.io/himovo/movo}-dsh-runtime-host:${MOVO_VERSION:-latest}}
+      MOVO_SANDBOX_RUNTIME_IMAGE: ${MOVO_IMAGE_PREFIX:-ghcr.io/himovo/movo}-dsh-runtime-host:${MOVO_VERSION:-latest}
       MOVO_SANDBOX_RUNTIME_VOLUME: ${MOVO_VOLUME_PREFIX:-movo}_dsh-runtime-data
       MOVO_SANDBOX_RUNTIME_ROOT: /runtime-data
       MOVO_PIP_INDEX_URL: ${MOVO_PIP_INDEX_URL:-}

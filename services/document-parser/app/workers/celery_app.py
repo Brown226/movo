@@ -36,31 +36,26 @@ _hard_time_limit = max(_soft_time_limit + 1, int(settings.task_hard_time_limit_s
 _visibility_timeout = max(_hard_time_limit + 300, int(settings.broker_visibility_timeout_seconds))
 
 celery_app = Celery(
-    "document_processing",
+    "askai_document_processing",
     broker=settings.redis_url,
     backend=settings.redis_url,
-    include=[
-        "app.tasks.document_parsing",
-        "app.tasks.document_indexing",
-        "app.tasks.preview_conversion",
-        "app.tasks.wiki_generation",
-        "app.tasks.graph_generation",
-    ],
+    include=["app.tasks.preview_conversion", "app.tasks.document_parsing", "app.tasks.document_indexing", "app.tasks.wiki_generation", "app.tasks.graph_generation"],
 )
 
 celery_app.conf.update(
+    task_default_queue=settings.celery_queue,
     task_serializer="json",
     accept_content=["json"],
     result_serializer="json",
-    timezone="Asia/Shanghai",
+    timezone="UTC",
     enable_utc=True,
+    broker_connection_retry_on_startup=True,
     task_acks_late=True,
     worker_prefetch_multiplier=1,
     # With task_acks_late=True, defaults requeue forever after worker-lost (e.g. OOM SIGKILL)
     # or hard time-limit SIGKILL. Disable both to stop crash/requeue loops.
     task_reject_on_worker_lost=False,
     task_acks_on_timeout=True,
-    task_default_queue=_primary_queue,
     task_queues=tuple(Queue(name) for name in _queue_names),
     task_routes={name: {"queue": resolve_task_queue(name)} for name in (PARSE_TASK_NAMES | BACKGROUND_TASK_NAMES)},
     task_soft_time_limit=_soft_time_limit,
