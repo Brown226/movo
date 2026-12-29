@@ -23,4 +23,9 @@ def docling_runtime_status() -> tuple[bool, str]:
 def pdf_pipeline_options() -> Any:
     from docling.datamodel.pipeline_options import PdfPipelineOptions
 
-    return PdfPipelineOptions(artifacts_path=artifacts_path())
+    from app.core.config import settings
+
+    options = PdfPipelineOptions(artifacts_path=artifacts_path())
+    if getattr(options, "accelerator_options", None) is not None:
+        options.accelerator_options.num_threads = max(1, int(settings.ocr_intra_op_threads))
+    return options

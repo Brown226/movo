@@ -25,6 +25,18 @@ class Settings(BaseSettings):
     max_concurrent_jobs: int = 2
     redis_url: str = "redis://127.0.0.1:6379/0"
     celery_queue: str = "document_processing"
+    background_celery_queue: str = ""
+    ocr_intra_op_threads: int = 2
+    ocr_inter_op_threads: int = 1
+    pdf_ocr_min_image_pixels: int = 200000
+    pdf_ocr_min_image_side: int = 1200
+    sync_parse_max_concurrency: int = 1
+    sync_parse_acquire_timeout_seconds: int = 60
+    task_soft_time_limit_seconds: int = 3600
+    task_hard_time_limit_seconds: int = 3900
+    broker_visibility_timeout_seconds: int = 4200
+    worker_max_tasks_per_child: int = 10
+    worker_max_memory_per_child_kb: int = 2097152
     mongodb_uri: str = ""
     mongodb_db: str = ""
     jobs_collection: str = "document_jobs"
@@ -106,6 +118,17 @@ def _apply_legacy_env_prefix(current_settings: Settings) -> None:
                 setattr(current_settings, field_name, int(raw_value))
             except ValueError:
                 continue
+        elif annotation is float:
+            try:
+                setattr(current_settings, field_name, float(raw_value))
+            except ValueError:
+                continue
+        elif annotation is bool:
+            lowered = raw_value.strip().lower()
+            if lowered in {"true", "1", "yes", "on"}:
+                setattr(current_settings, field_name, True)
+            elif lowered in {"false", "0", "no", "off"}:
+                setattr(current_settings, field_name, False)
         else:
             setattr(current_settings, field_name, raw_value)
 

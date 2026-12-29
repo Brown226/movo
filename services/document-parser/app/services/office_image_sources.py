@@ -6,6 +6,7 @@ import posixpath
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Iterator
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
@@ -54,6 +55,50 @@ def inspect_office_images(path: Path) -> OfficeImageInventory:
             page_no = next(iter(page_numbers)) if len(page_numbers) == 1 else None
             output.append(EmbeddedImage(name, archive.read(entry), locations, page_no))
         return OfficeImageInventory(output, unsupported)
+
+
+@dataclass(frozen=True)
+class OfficeImageRef:
+    media_path: str
+    locations: tuple[str, ...]
+    page_no: int | None
+
+
+@dataclass(frozen=True)
+class OfficeImagePlan:
+    images: list[OfficeImageRef]
+    unsupported_media_paths: list[str]
+
+
+def plan_office_images(path: Path) -> OfficeImagePlan:
+    """List referenced raster images without reading their bytes into memory."""
+    with ZipFile(path) as archive:
+        parents = _relationship_parents(archive)
+        output: list[OfficeImageRef] = []
+        unsupported: list[str] = []
+        for entry in archive.infolist():
+            name = entry.filename
+            if not _is_media_part(name) or name not in parents:
+                continue
+            if Path(name).suffix.lower() in OTHER_IMAGE_EXTENSIONS:
+                unsupported.append(name)
+                continue
+            if not _is_media_image(name):
+                continue
+            locations = tuple(sorted(_locations(name, parents)))
+            page_numbers = {int(match.group(1)) for item in locations if (match := _SLIDE.fullmatch(item))}
+            page_no = next(iter(page_numbers)) if len(page_numbers) == 1 else None
+            output.append(OfficeImageRef(name, locations, page_no))
+        return OfficeImagePlan(output, unsupported)
+
+
+def iter_office_image_data(path: Path, refs: list[OfficeImageRef]) -> Iterator[tuple[OfficeImageRef, bytes]]:
+    """Yield one image payload at a time so callers never hold the whole archive in RAM."""
+    if not refs:
+        return
+    with ZipFile(path) as archive:
+        for ref in refs:
+            yield ref, archive.read(ref.media_path)
 
 
 def _is_media_image(name: str) -> bool:

@@ -8,6 +8,9 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from app.core.config import settings
+from app.services.pdf_image_filter import should_run_secondary_ocr
+
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +20,7 @@ def supplement_pdf_chunks(path: Path, chunks: list[dict[str, Any]]) -> tuple[lis
 
     pages = PdfReader(str(path)).pages
     report: list[dict[str, Any]] = []
+    ocr_skipped_pages: list[int] = []
     for page_no, page in enumerate(pages, start=1):
         try:
             native_text = (page.extract_text() or "").strip()
@@ -35,15 +39,27 @@ def supplement_pdf_chunks(path: Path, chunks: list[dict[str, Any]]) -> tuple[lis
         except Exception:
             has_images = False
         if has_images:
-            ocr_attempted = True
             try:
-                from app.services.pdf_page_ocr import extract_page_ocr_text
-
-                ocr_text = extract_page_ocr_text(path, page_no)
-                ocr_missing = _missing_lines(ocr_text, "\n".join([native_text, parsed_text]))
+                run_ocr = should_run_secondary_ocr(
+                    page,
+                    min_pixels=settings.pdf_ocr_min_image_pixels,
+                    min_side=settings.pdf_ocr_min_image_side,
+                )
             except Exception:
-                ocr_failed = True
-                logger.exception("PDF page OCR failed for page %s", page_no)
+                run_ocr = True
+            if run_ocr:
+                ocr_attempted = True
+                try:
+                    from app.services.pdf_page_ocr import extract_page_ocr_text
+
+                    ocr_text = extract_page_ocr_text(path, page_no)
+                    ocr_missing = _missing_lines(ocr_text, "\n".join([native_text, parsed_text]))
+                except Exception:
+                    ocr_failed = True
+                    logger.exception("PDF page OCR failed for page %s", page_no)
+            else:
+                ocr_skipped_pages.append(page_no)
+                logger.info("Skipping decorative-only PDF secondary OCR for page %s", page_no)
         missing_lines = list(dict.fromkeys([*native_missing, *ocr_missing]))
         missing_chars = sum(_characters(line).total() for line in missing_lines)
         recovered = bool(missing_lines)
@@ -72,6 +88,7 @@ def supplement_pdf_chunks(path: Path, chunks: list[dict[str, Any]]) -> tuple[lis
         "pageCount": len(pages), "pages": report,
         "recoveredPages": [item["pageNo"] for item in report if item["nativeTextRecovered"]],
         "reviewPages": [item["pageNo"] for item in report if item["needsReview"]],
+        "ocrSkippedSmallImagePages": ocr_skipped_pages,
     }
 
 

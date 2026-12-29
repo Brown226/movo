@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-from functools import lru_cache
 from pathlib import Path
 import re
 
 
-@lru_cache(maxsize=1)
 def _ocr_engine():
-    from rapidocr import RapidOCR
+    from app.services.ocr_runtime import shared_ocr_engine
 
-    return RapidOCR()
+    return shared_ocr_engine()
 
 
 def extract_page_ocr_text(path: Path, page_no: int) -> str:

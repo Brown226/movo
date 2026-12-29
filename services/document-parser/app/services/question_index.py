@@ -46,8 +46,12 @@ def index_questions(chunks: list[dict[str, Any]], config: dict[str, Any], chunk_
             })
     if not aliases:
         return 0
-    vectors = embed_texts([str(alias["text"]) for alias in aliases], config)
-    store.upsert_chunks(aliases, vectors)
+    # Bound peak memory and embedding request size: embed and upsert in small batches.
+    batch_size = 64
+    for start in range(0, len(aliases), batch_size):
+        batch = aliases[start:start + batch_size]
+        vectors = embed_texts([str(alias["text"]) for alias in batch], config)
+        store.upsert_chunks(batch, vectors)
     return len(aliases)
 
 

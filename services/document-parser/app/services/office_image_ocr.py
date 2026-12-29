@@ -5,12 +5,16 @@ from __future__ import annotations
 import logging
 import hashlib
 import re
-from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from app.services.office_image_sources import EmbeddedImage, inspect_office_images, location_title
+from app.services.office_image_sources import (
+    EmbeddedImage,
+    iter_office_image_data,
+    location_title,
+    plan_office_images,
+)
 
 if TYPE_CHECKING:
     from app.services.document_parsing_service import ParsedDocument
@@ -22,21 +26,20 @@ _MAX_OCR_SIDE = 3500
 _MAX_CHUNK_CHARS = 850
 
 
-@lru_cache(maxsize=1)
 def _ocr_engine():
-    from rapidocr import RapidOCR
+    from app.services.ocr_runtime import shared_ocr_engine
 
-    return RapidOCR()
+    return shared_ocr_engine()
 
 
 def add_office_image_ocr(parsed: ParsedDocument, path: Path, ext: str) -> ParsedDocument:
     """OCR unique embedded images and append their text as normal raw chunks."""
-    inventory = inspect_office_images(path)
-    images = sorted(
-        inventory.images,
-        key=lambda image: (image.page_no is None, image.page_no or 0, image.media_path),
+    plan = plan_office_images(path)
+    refs = sorted(
+        plan.images,
+        key=lambda ref: (ref.page_no is None, ref.page_no or 0, ref.media_path),
     )
-    if not images and not inventory.unsupported_media_paths:
+    if not refs and not plan.unsupported_media_paths:
         return parsed
     base_text = "\n".join([parsed.markdown, *(str(item.get("text") or "") for item in parsed.raw_chunks or [])])
     known_lines = {_normalize(line) for line in base_text.splitlines() if _normalize(line)}
@@ -45,11 +48,12 @@ def add_office_image_ocr(parsed: ParsedDocument, path: Path, ext: str) -> Parsed
     recognized = 0
     unreadable: list[str] = []
     seen_images: set[str] = set()
-    for image in images:
-        digest = hashlib.sha256(image.data).hexdigest()
+    for ref, data in iter_office_image_data(path, refs):
+        digest = hashlib.sha256(data).hexdigest()
         if digest in seen_images:
             continue
         seen_images.add(digest)
+        image = EmbeddedImage(ref.media_path, data, ref.locations, ref.page_no)
         try:
             lines = _new_ocr_lines(image, known_lines)
         except Exception as exc:
@@ -87,10 +91,10 @@ def add_office_image_ocr(parsed: ParsedDocument, path: Path, ext: str) -> Parsed
     if markdown_parts:
         parsed.markdown = "\n\n".join([parsed.markdown, *markdown_parts]).strip()
     parsed.raw["movoOfficeImageOcr"] = {
-        "embeddedImageCount": len(images),
+        "embeddedImageCount": len(refs),
         "recognizedImageCount": recognized,
         "unreadableImageParts": unreadable,
-        "unsupportedImageParts": inventory.unsupported_media_paths,
+        "unsupportedImageParts": list(plan.unsupported_media_paths),
     }
     return parsed
 

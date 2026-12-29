@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import json
 import logging
 import re
-import sys
 import tempfile
 from importlib import util as importlib_util
 from dataclasses import dataclass
@@ -20,6 +18,9 @@ from app.services.office_image_ocr import add_office_image_ocr
 from app.services.rag_chunk_optimizer import RagChunkOptions, build_rag_chunks
 from app.services.chunk_identifiers import extract_identifiers
 from app.services.parent_child_chunks import attach_parent_chunks
+from app.services.artifact_writer import write_json_artifact, write_text_artifact
+from app.services.docling_converter_cache import docling_convert_lock, get_docling_converter
+from app.services.ocr_runtime import shared_ocr_engine
 
 logger = logging.getLogger(__name__)
 
@@ -135,7 +136,8 @@ def parse_document(path: Path, filename: str) -> ParsedDocument:
         pdf_ocr_policy = inspect_pdf_ocr_policy(path) if ext == "pdf" else None
         converter = _build_docling_converter(ext, pdf_ocr_policy=pdf_ocr_policy)
         try:
-            result = converter.convert(str(path))
+            with docling_convert_lock():
+                result = converter.convert(str(path))
         except Exception as exc:
             if ext in TEXT_EXTENSIONS:
                 return parse_plain_text(path, ext)
@@ -164,48 +166,7 @@ def parse_document(path: Path, filename: str) -> ParsedDocument:
 
 
 def _build_docling_converter(ext: str, *, pdf_ocr_policy: PdfOcrPolicy | None = None) -> Any:
-    if ext != "pdf":
-        from docling.document_converter import DocumentConverter  # type: ignore
-
-        return DocumentConverter()
-
-    if importlib_util.find_spec("onnxruntime") is None:
-        from docling.document_converter import DocumentConverter  # type: ignore
-
-        logger.warning(
-            "onnxruntime is not installed in %s; using Docling default OCR for PDF parsing",
-            sys.executable,
-        )
-        return DocumentConverter()
-
-    try:
-        from docling.datamodel.base_models import InputFormat  # type: ignore
-        from docling.datamodel.pipeline_options import RapidOcrOptions  # type: ignore
-        from docling.document_converter import DocumentConverter, PdfFormatOption  # type: ignore
-        from app.services.docling_runtime import pdf_pipeline_options
-    except Exception:
-        from docling.document_converter import DocumentConverter  # type: ignore
-
-        return DocumentConverter()
-
-    pipeline_options = pdf_pipeline_options()
-    pipeline_options.do_ocr = True
-    pipeline_options.ocr_options = RapidOcrOptions(
-        force_full_page_ocr=bool(pdf_ocr_policy and pdf_ocr_policy.force_full_page_ocr),
-        lang=["chinese", "english"],
-        backend="onnxruntime",
-    )
-    logger.info(
-        "Using RapidOCR/onnxruntime for PDF parsing (force_full_page_ocr=%s, pages=%s, image_ocr_pages=%s)",
-        bool(pdf_ocr_policy and pdf_ocr_policy.force_full_page_ocr),
-        pdf_ocr_policy.page_count if pdf_ocr_policy else 0,
-        sorted(pdf_ocr_policy.image_ocr_pages) if pdf_ocr_policy else [],
-    )
-    return DocumentConverter(
-        format_options={
-            InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options),
-        }
-    )
+    return get_docling_converter(ext, pdf_ocr_policy=pdf_ocr_policy)
 
 
 def chunk_docling_document(document: Any, *, image_ocr_pages: set[int] | None = None) -> list[dict[str, Any]]:
@@ -771,7 +732,7 @@ def parse_image_with_ocr(path: Path, ext: str) -> ParsedDocument:
             raw_chunks=[],
         )
     try:
-        from rapidocr import RapidOCR  # type: ignore
+        engine = shared_ocr_engine()
     except Exception as exc:
         return ParsedDocument(
             markdown="",
@@ -779,7 +740,7 @@ def parse_image_with_ocr(path: Path, ext: str) -> ParsedDocument:
             raw_chunks=[],
         )
 
-    result = RapidOCR()(path)
+    result = engine(str(path))
     texts = [str(item).strip() for item in getattr(result, "txts", ()) or () if str(item).strip()]
     raw_scores = getattr(result, "scores", None)
     raw_boxes = getattr(result, "boxes", None)
@@ -945,15 +906,11 @@ def _tail_text_by_lines(text: str, limit: int) -> str:
 
 
 def _write_text_artifact(storage: Any, storage_key: str, text: str) -> None:
-    with tempfile.NamedTemporaryFile("w+b") as temp:
-        temp.write(text.encode("utf-8"))
-        temp.seek(0)
-        storage.put_file(temp, storage_key)
+    write_text_artifact(storage, storage_key, text)
 
 
 def _write_json_artifact(storage: Any, storage_key: str, payload: dict[str, Any]) -> None:
-    content = json.dumps(payload, ensure_ascii=False, indent=2)
-    _write_text_artifact(storage, storage_key, content)
+    write_json_artifact(storage, storage_key, payload)
 
 
 def post_parse_failure_callback(job_id: str, request: ParseDocumentJobRequest, error: str) -> None:
