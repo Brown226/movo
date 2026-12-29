@@ -9,6 +9,7 @@ from app.services.wiki_tree import plan_tree, reconcile_tree
 from app.services.wiki_tree_job_status import set_status as set_tree_job_status
 from app.services.model_request_error import retryable_generation_error
 from app.workers.celery_app import celery_app
+from celery.exceptions import SoftTimeLimitExceeded
 
 
 @celery_app.task(name="wiki.generate", bind=True, max_retries=2)
@@ -24,6 +25,9 @@ def wiki_generation_task(self, main_id: str, document_id: str, generation_id: st
     try:
         count = generate_wiki(main_id, document_id, generation_id, config)
         db["knowledge_documents"].update_one({"_id": document_id, "main_id": main_id}, {"$set": {"wiki_page_count": count}})
+    except SoftTimeLimitExceeded:
+        db["knowledge_documents"].update_one({"_id": document_id, "main_id": main_id}, {"$set": {"wiki_status": "failed", "wiki_stage": "failed", "wiki_error": "Wiki generation exceeded the soft time limit", "wiki_updated_at": datetime.now(timezone.utc)}})
+        raise
     except Exception as exc:
         if self.request.retries < self.max_retries and retryable_generation_error(exc):
             db["knowledge_documents"].update_one({"_id": document_id, "main_id": main_id}, {"$set": {"wiki_status": "queued", "wiki_stage": "retrying", "wiki_progress": 0, "wiki_error": str(exc)[:1200], "wiki_updated_at": datetime.now(timezone.utc)}})
@@ -53,6 +57,9 @@ def wiki_tree_rebuild_task(self, main_id: str, config: dict) -> None:
         set_tree_job_status(main_id, self.request.id, "running", "linking")
         rebuild_links(main_id)
         set_tree_job_status(main_id, self.request.id, "ready", "ready")
+    except SoftTimeLimitExceeded:
+        set_tree_job_status(main_id, self.request.id, "failed", "failed", "Wiki tree rebuild exceeded the soft time limit")
+        raise
     except Exception as exc:
         if self.request.retries < self.max_retries and retryable_generation_error(exc):
             set_tree_job_status(main_id, self.request.id, "queued", "retrying", str(exc)[:1200])

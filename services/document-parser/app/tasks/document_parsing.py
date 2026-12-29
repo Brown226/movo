@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from celery.exceptions import SoftTimeLimitExceeded
+
+from app.core.config import settings
 from app.domain.jobs import ParseDocumentJobRequest
 from app.repositories.job_repository import mark_job_failed, mark_job_running
 from app.services.document_parsing_service import post_parse_failure_callback, run_document_parse
@@ -12,6 +15,11 @@ def document_parse_task(self, job_id: str, payload: dict) -> None:
     try:
         mark_job_running(job_id)
         run_document_parse(job_id, request)
+    except SoftTimeLimitExceeded:
+        message = f"Document parse exceeded soft time limit ({settings.task_soft_time_limit_seconds}s)"
+        mark_job_failed(job_id, message)
+        post_parse_failure_callback(job_id, request, message)
+        raise
     except Exception as exc:
         message = str(exc)
         if self.request.retries < self.max_retries:

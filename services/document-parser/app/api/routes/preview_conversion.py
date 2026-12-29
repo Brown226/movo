@@ -5,11 +5,11 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from app.api.error_locale import localize_detail
-from app.core.config import settings
 from app.core.security import verify_service_token
 from app.domain.jobs import PreviewConvertJobRequest, PreviewConvertJobResponse
 from app.repositories.job_repository import create_job, get_job, mark_job_failed
 from app.tasks.preview_conversion import preview_convert_task
+from app.workers.celery_app import resolve_task_queue
 
 router = APIRouter()
 
@@ -26,7 +26,7 @@ async def create_preview_convert_job(
         preview_convert_task.apply_async(
             args=[job_id, job_payload],
             task_id=job_id,
-            queue=settings.celery_queue,
+            queue=resolve_task_queue(preview_convert_task.name),
         )
     except Exception as exc:
         mark_job_failed(job_id, str(exc))

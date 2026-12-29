@@ -5,9 +5,9 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 
-from app.core.config import settings
 from app.core.security import verify_service_token
 from app.tasks.wiki_generation import wiki_generation_task, wiki_tree_rebuild_task
+from app.workers.celery_app import resolve_task_queue
 
 router = APIRouter()
 
@@ -25,7 +25,7 @@ async def submit_wiki_job(payload: WikiJobRequest, _: None = Depends(verify_serv
         raise HTTPException(status_code=400, detail="Wiki is disabled")
     job_id = f"wiki_{uuid4().hex}"
     try:
-        wiki_generation_task.apply_async(args=[payload.mainId, payload.documentId, payload.generationId, payload.config], task_id=job_id, queue=settings.celery_queue)
+        wiki_generation_task.apply_async(args=[payload.mainId, payload.documentId, payload.generationId, payload.config], task_id=job_id, queue=resolve_task_queue(wiki_generation_task.name))
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Wiki job queue unavailable") from exc
     return {"jobId": job_id, "status": "queued"}
@@ -42,7 +42,7 @@ async def submit_wiki_tree_job(payload: WikiTreeJobRequest, _: None = Depends(ve
         raise HTTPException(status_code=400, detail="Wiki is disabled")
     job_id = f"wiki_tree_{uuid4().hex}"
     try:
-        wiki_tree_rebuild_task.apply_async(args=[payload.mainId, payload.config], task_id=job_id, queue=settings.celery_queue)
+        wiki_tree_rebuild_task.apply_async(args=[payload.mainId, payload.config], task_id=job_id, queue=resolve_task_queue(wiki_tree_rebuild_task.name))
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Wiki job queue unavailable") from exc
     return {"jobId": job_id, "status": "queued"}

@@ -13,10 +13,36 @@ load_runtime_secrets() {
 
 load_runtime_secrets
 
+apply_thread_defaults() {
+  local intra="${MOVO_DOC_PROCESSING_OCR_INTRA_OP_THREADS:-2}"
+  export OMP_NUM_THREADS="${OMP_NUM_THREADS:-${intra}}"
+  export OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS:-${intra}}"
+  export MKL_NUM_THREADS="${MKL_NUM_THREADS:-${intra}}"
+  export NUMEXPR_NUM_THREADS="${NUMEXPR_NUM_THREADS:-${intra}}"
+  export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
+}
+
+worker_queues() {
+  local explicit="${MOVO_DOC_PROCESSING_WORKER_QUEUES:-}"
+  if [[ -n "${explicit}" ]]; then
+    printf '%s' "${explicit}"
+    return
+  fi
+  local primary="${MOVO_DOC_PROCESSING_CELERY_QUEUE:-${ASKAI_DOC_PROCESSING_CELERY_QUEUE:-document_processing}}"
+  local background="${MOVO_DOC_PROCESSING_BACKGROUND_CELERY_QUEUE:-}"
+  if [[ -n "${background}" ]]; then
+    printf '%s,%s' "${primary}" "${background}"
+  else
+    printf '%s' "${primary}"
+  fi
+}
+
+apply_thread_defaults
+
 start_worker() {
   celery -A app.workers.celery_app:celery_app worker \
     --loglevel="${CELERY_LOG_LEVEL:-info}" \
-    --queues="${MOVO_DOC_PROCESSING_CELERY_QUEUE:-${ASKAI_DOC_PROCESSING_CELERY_QUEUE:-document_processing}}" \
+    --queues="$(worker_queues)" \
     --concurrency="${MOVO_DOC_PROCESSING_WORKER_CONCURRENCY:-${ASKAI_DOC_PROCESSING_WORKER_CONCURRENCY:-2}}"
 }
 

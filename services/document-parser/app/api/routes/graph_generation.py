@@ -5,9 +5,9 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 
-from app.core.config import settings
 from app.core.security import verify_service_token
 from app.tasks.graph_generation import graph_generation_task, graph_remove_task
+from app.workers.celery_app import resolve_task_queue
 
 router = APIRouter()
 
@@ -26,7 +26,7 @@ async def submit_graph_job(payload: GraphJobRequest, _: None = Depends(verify_se
     job_id = f"graph_{uuid4().hex}"
     try:
         graph_generation_task.apply_async(args=[payload.mainId, payload.documentId, payload.generationId, payload.config],
-                                          task_id=job_id, queue=settings.celery_queue)
+                                          task_id=job_id, queue=resolve_task_queue(graph_generation_task.name))
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Graph job queue unavailable") from exc
     return {"jobId": job_id, "status": "queued"}
@@ -42,7 +42,7 @@ async def submit_graph_removal(payload: GraphRemoveRequest, _: None = Depends(ve
     job_id = f"graph_remove_{uuid4().hex}"
     try:
         graph_remove_task.apply_async(args=[payload.mainId, payload.documentId], task_id=job_id,
-                                      queue=settings.celery_queue)
+                                      queue=resolve_task_queue(graph_remove_task.name))
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Graph removal queue unavailable") from exc
     return {"jobId": job_id, "status": "queued"}

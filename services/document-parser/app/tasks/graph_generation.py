@@ -10,6 +10,7 @@ from app.services.wiki_document import generation_filter, load_chunks
 from app.services.model_request_error import retryable_generation_error
 from app.services.generation_retention import protected_generations
 from app.workers.celery_app import celery_app
+from celery.exceptions import SoftTimeLimitExceeded
 
 
 def _status(main_id: str, document_id: str, active_generation_id: str, **fields) -> None:
@@ -60,6 +61,9 @@ def graph_generation_task(self, main_id: str, document_id: str, generation_id: s
                 prune_document(driver, main_id, document_id, generation_id)
         _status(main_id, document_id, generation_id, status="ready", stage="ready", progress=100,
                 generation_id=generation_id, extraction_version=EXTRACTION_VERSION, node_count=node_count, fact_count=fact_count, error="")
+    except SoftTimeLimitExceeded:
+        _status(main_id, document_id, generation_id, status="failed", stage="failed", error="Graph generation exceeded the soft time limit")
+        raise
     except Exception as exc:
         if self.request.retries < self.max_retries and retryable_generation_error(exc):
             _status(main_id, document_id, generation_id, status="queued", stage="retrying", progress=0, error=str(exc)[:1200])
@@ -77,6 +81,12 @@ def graph_remove_task(self, main_id: str, document_id: str) -> None:
             {"_id": document_id, "main_id": main_id},
             {"$set": {"graph_cleanup_status": "succeeded", "graph_cleanup_error": ""}},
         )
+    except SoftTimeLimitExceeded:
+        get_db().knowledge_documents.update_one(
+            {"_id": document_id, "main_id": main_id},
+            {"$set": {"graph_cleanup_status": "failed", "graph_cleanup_error": "Graph cleanup exceeded the soft time limit"}},
+        )
+        raise
     except Exception as exc:
         if self.request.retries < self.max_retries:
             raise self.retry(exc=exc, countdown=30 * (self.request.retries + 1))

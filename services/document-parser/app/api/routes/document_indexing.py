@@ -4,11 +4,11 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.core.config import settings
 from app.core.security import verify_service_token
 from app.domain.jobs import IndexDocumentJobRequest, IndexDocumentJobResponse
 from app.repositories.job_repository import create_job, mark_job_failed
 from app.tasks.document_indexing import document_index_task
+from app.workers.celery_app import resolve_task_queue
 
 router = APIRouter()
 
@@ -25,7 +25,7 @@ async def create_document_index_job(
         document_index_task.apply_async(
             args=[job_id, job_payload],
             task_id=job_id,
-            queue=settings.celery_queue,
+            queue=resolve_task_queue(document_index_task.name),
         )
     except Exception as exc:
         mark_job_failed(job_id, str(exc))

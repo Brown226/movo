@@ -2,6 +2,8 @@
 
 from urllib.error import HTTPError
 
+from celery.exceptions import SoftTimeLimitExceeded
+
 
 class ModelRequestError(RuntimeError):
     def __init__(self, status_code: int):
@@ -15,5 +17,7 @@ class ModelRequestError(RuntimeError):
 
 
 def retryable_generation_error(error: Exception) -> bool:
+    if isinstance(error, SoftTimeLimitExceeded):
+        return False
     status = error.status_code if isinstance(error, ModelRequestError) else error.code if isinstance(error, HTTPError) else None
     return status is None or status in {408, 409, 425, 429} or status >= 500
