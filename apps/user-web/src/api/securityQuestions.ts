@@ -98,7 +98,7 @@ export async function registerSelfService(payload: {
   mobile?: string
   departmentId: string
   password: string
-  securityQuestions: SecurityQuestionPair[]
+  securityQuestions?: SecurityQuestionPair[]
 }): Promise<{ loginName: string; mainId: string }> {
   const response = await fetch(`${BASE_URL}/register`, {
     method: 'POST',

@@ -8,7 +8,8 @@ import {
   securityErrorText,
   type RegistrationDepartment,
 } from '../../api/securityQuestions'
-import { createSecurityFormState, validateSecurityForm, type SecurityFormState } from '../../utils/securityQuestions'
+import { createSecurityFormState, validateSecurityForm, type SecurityFormState, type SecurityQuestionPair } from '../../utils/securityQuestions'
+import { fetchEmailRecoveryEnabled } from '../../api/passwordEmailRecovery'
 import DepartmentSelect from './DepartmentSelect.vue'
 import SecurityQuestionsFields from './SecurityQuestionsFields.vue'
 
@@ -38,6 +39,8 @@ const departments = ref<RegistrationDepartment[]>([])
 const departmentsLoading = ref(false)
 const departmentsError = ref('')
 const secForm = ref<SecurityFormState>(createSecurityFormState())
+const emailEnabled = ref(false)
+const optionsLoading = ref(false)
 const error = ref('')
 const notice = ref('')
 const submitting = ref(false)
@@ -67,10 +70,21 @@ watch(
     departmentsLoading.value = false
     departmentsError.value = ''
     secForm.value = createSecurityFormState()
+    emailEnabled.value = false
+    optionsLoading.value = false
     error.value = ''
     notice.value = ''
     submitting.value = false
     submitStage.value = ''
+    const token = seq.value
+    optionsLoading.value = true
+    void fetchEmailRecoveryEnabled(true).then((enabled) => {
+      if (token !== seq.value || !props.open) return
+      emailEnabled.value = enabled
+      optionsLoading.value = false
+    }).catch(() => {
+      if (token === seq.value) optionsLoading.value = false
+    })
     if (mode.value === 'self') void loadDepartments()
   },
 )
@@ -173,11 +187,11 @@ async function submit() {
     error.value = '两次输入的密码不一致'
     return
   }
-  if (!trimmedEmail) {
+  if (emailEnabled.value && !trimmedEmail) {
     error.value = '请填写邮箱（用于接收密码找回验证码）'
     return
   }
-  if (trimmedEmail.length > 128 || !/^[^@\s]{1,64}@[^@\s]{1,62}$/.test(trimmedEmail)) {
+  if (trimmedEmail && (trimmedEmail.length > 128 || !/^[^@\s]{1,64}@[^@\s]{1,62}$/.test(trimmedEmail))) {
     error.value = '邮箱格式不正确，请检查后重试'
     return
   }
@@ -189,10 +203,14 @@ async function submit() {
     error.value = departmentsError.value || '请选择所属部门'
     return
   }
-  const secCheck = validateSecurityForm(secForm.value)
-  if ('message' in secCheck) {
-    error.value = secCheck.message
-    return
+  let securityQuestions: SecurityQuestionPair[] | undefined
+  if (!emailEnabled.value) {
+    const secCheck = validateSecurityForm(secForm.value)
+    if ('message' in secCheck) {
+      error.value = secCheck.message
+      return
+    }
+    securityQuestions = secCheck.payload
   }
 
   const token = ++seq.value
@@ -206,7 +224,7 @@ async function submit() {
         name: trimmedName,
         email: trimmedEmail,
         password: password.value,
-        securityQuestions: secCheck.payload,
+        securityQuestions,
       })
       if (token !== seq.value || !props.open) return
       emit('registered', { loginName: trimmedLogin, message: '邀请注册成功！请使用新账号登录' })
@@ -219,7 +237,7 @@ async function submit() {
       email: trimmedEmail,
       departmentId: departmentId.value,
       password: password.value,
-      securityQuestions: secCheck.payload,
+      securityQuestions,
     })
     if (token !== seq.value || !props.open) return
 
@@ -357,7 +375,11 @@ async function submit() {
           />
 
           <div>
-            <label for="sr-email" class="mb-1.5 block text-sm font-medium text-gray-700">邮箱 <span class="text-rose-500">*</span></label>
+            <label for="sr-email" class="mb-1.5 block text-sm font-medium text-gray-700">
+              邮箱
+              <span v-if="emailEnabled" class="text-rose-500">*</span>
+              <span v-else class="ml-1 text-xs font-normal text-slate-400">（选填）</span>
+            </label>
             <input
               id="sr-email"
               v-model="email"
@@ -365,7 +387,7 @@ async function submit() {
               inputmode="email"
               maxlength="128"
               autocomplete="email"
-              placeholder="用于找回密码，支持内网邮箱"
+              :placeholder="emailEnabled ? '用于找回密码，支持内网邮箱' : '选填，留空不影响注册'"
               :disabled="submitting"
               class="sr-input w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 outline-none focus:border-transparent focus:ring-2 focus:ring-[#0066cc]"
               @input="error = ''"
@@ -403,14 +425,14 @@ async function submit() {
             </div>
           </div>
 
-          <SecurityQuestionsFields v-model="secForm" :disabled="submitting" id-prefix="sr-sec" />
+          <SecurityQuestionsFields v-if="!emailEnabled" v-model="secForm" :disabled="submitting" id-prefix="sr-sec" />
 
           <p v-if="error" role="alert" class="rounded-xl bg-red-50 px-3.5 py-2.5 text-sm leading-relaxed text-red-600">{{ error }}</p>
           <p v-if="notice" role="status" class="rounded-xl bg-green-50 px-3.5 py-2.5 text-sm text-green-700">{{ notice }}</p>
 
           <button
             type="submit"
-            :disabled="submitting"
+            :disabled="submitting || optionsLoading"
             class="w-full rounded-xl bg-[#0066cc] px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-[#0066cc]/25 transition-all hover:bg-[#0052a3] disabled:cursor-not-allowed disabled:opacity-60"
           >
             <span v-if="submitStage === 'registering'">正在注册…</span>

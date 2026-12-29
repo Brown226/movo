@@ -84,7 +84,16 @@ async def test_security_answers_hashed_and_normalized():
     assert "石家庄" not in raw
     user = {"security_questions": docs}
     assert await verify_security_answers(user, ["  实验第一小学 ", "石家庄"]) is True
-    assert await verify_security_answers(user, ["错答案", "石家庄"]) is False
+    # 规则更新：2 个密保只需答对任意 1 个，另一题可留空。
+    assert await verify_security_answers(user, ["错答案", "石家庄"]) is True
+    assert await verify_security_answers(user, ["实验第一小学", "错答案"]) is True
+    assert await verify_security_answers(user, ["", "石家庄"]) is True
+    assert await verify_security_answers(user, ["  实验第一小学 ", "   "]) is True
+    assert await verify_security_answers(user, ["石家庄"]) is False  # 按位置对齐第 1 题，张冠李戴不算对
+    assert await verify_security_answers(user, ["实验第一小学"]) is True
+    assert await verify_security_answers(user, ["错答案", "错答案二"]) is False
+    assert await verify_security_answers(user, ["", ""]) is False
+    assert await verify_security_answers(user, []) is False
     case_docs = build_security_question_docs([
         {"question": "First pet?", "answer": "Bingo"},
         {"question": "Birth city?", "answer": "Shijiazhuang"},
@@ -354,8 +363,16 @@ async def test_public_departments_return_ordered_tree_for_registration():
     assert departments[3]["path"] == ["企业总部", "河北分公司", "设计管理部", "数字化管理科"]
 
 
-@async_test
-async def test_self_registration_rejects_duplicates_and_reserved_admin_and_rolls_back():
+def test_self_registration_rejects_duplicates_and_reserved_admin_and_rolls_back(monkeypatch):
+    async def _scenario():
+        await _run_duplicates_checks(monkeypatch)
+    asyncio.run(_scenario())
+
+
+async def _run_duplicates_checks(monkeypatch):
+    monkeypatch.setattr(
+        "app.services.password_email_recovery.is_email_recovery_enabled", AsyncMock(return_value=True)
+    )
     db = fake_self_register_db()
     with pytest.raises(HTTPException) as err:
         await register_end_user(db, name="A", login_name="admin", password="long-password-123", security_questions=PAIRS)
@@ -387,6 +404,58 @@ async def test_self_registration_rejects_duplicates_and_reserved_admin_and_rolls
     assert len(db["_state"]["users"]) == count_before
 
 
+def test_self_registration_follows_email_service_switch(monkeypatch):
+    asyncio.run(_follows_email_service_switch_scenario(monkeypatch))
+
+
+async def _follows_email_service_switch_scenario(monkeypatch):
+    enabled_mock = AsyncMock(return_value=True)
+    monkeypatch.setattr("app.services.password_email_recovery.is_email_recovery_enabled", enabled_mock)
+
+    # 邮件服务已启用：邮箱必填、密保可完全不传（隐藏密保字段）
+    db = fake_self_register_db()
+    result = await register_end_user(
+        db, name="邮箱用户", login_name="mailuser1", password="password-12345", email="mail1@example.com"
+    )
+    assert result["loginName"] == "mailuser1"
+    saved = db["_state"]["users"][0]
+    assert saved["security_questions"] == [] and saved["email"] == "mail1@example.com"
+
+    with pytest.raises(HTTPException) as err:
+        await register_end_user(
+            db, name="无邮箱", login_name="mailuser2", password="password-12345", email=""
+        )
+    assert err.value.detail == "email_required"
+
+    # 邮件服务未启用：密保必填（自定义问题同样支持）、邮箱选填且空邮箱不参与唯一性查重
+    enabled_mock.return_value = False
+    with pytest.raises(HTTPException) as err:
+        await register_end_user(
+            db, name="无密保", login_name="secuser1", password="password-12345", security_questions=None, email=""
+        )
+    assert err.value.detail == "security_questions_count"
+
+    custom_pairs = [
+        {"question": "您就读的大学名称是？", "answer": "汕头大学"},
+        {"question": "您的生日是几月几日？", "answer": "12月13日"},
+    ]
+    r1 = await register_end_user(
+        db, name="员工一", login_name="secuser1", password="password-12345", security_questions=custom_pairs, email=""
+    )
+    r2 = await register_end_user(
+        db, name="员工二", login_name="secuser2", password="password-12345", security_questions=custom_pairs, email=""
+    )
+    assert r1["loginName"] != r2["loginName"]
+    assert db["_state"]["users"][-1]["email"] == ""
+    assert db["_state"]["users"][-1]["security_questions"][0]["question"] == "您就读的大学名称是？"
+
+    with pytest.raises(HTTPException) as err:
+        await register_end_user(
+            db, name="错邮箱", login_name="secuser3", password="password-12345", security_questions=custom_pairs, email="not-an-email"
+        )
+    assert err.value.detail == "email_invalid"
+
+
 def test_endpoint_validation_and_auth_boundaries(monkeypatch):
     patch_registration_mode(monkeypatch)
     app = FastAPI()
@@ -396,7 +465,7 @@ def test_endpoint_validation_and_auth_boundaries(monkeypatch):
         assert client.post("/auth/register", json={**base, "mainId": "evil"}).status_code == 422
         assert client.post("/auth/register", json={**base, "password": "short"}).status_code == 422
         assert client.post("/auth/register", json={**base, "securityQuestions": PAIRS[:1]}).status_code == 422
-        assert client.post("/auth/register", json={k: v for k, v in base.items() if k != "email"}).status_code == 422
+        assert client.post("/auth/register", json={k: v for k, v in base.items() if k != "name"}).status_code == 422
         assert client.get("/auth/security-questions").status_code == 401
         assert client.put("/auth/security-questions", json={"currentPassword": "x", "securityQuestions": PAIRS}).status_code == 401
 

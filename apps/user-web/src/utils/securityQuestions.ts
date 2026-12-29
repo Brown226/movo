@@ -15,8 +15,8 @@ export interface SecurityQuestionPair {
 export const CUSTOM_QUESTION_VALUE = '__custom__'
 
 export const PRESET_SECURITY_QUESTIONS = [
-  '您母亲的姓名是？',
-  '您父亲的姓名是？',
+  '您就读的大学名称是？',
+  '您的生日是几月几日？',
   '您的出生地（城市或县）是？',
   '您就读的第一所小学名称是？',
   '您的第一份工作单位名称是？',

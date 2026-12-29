@@ -41,10 +41,10 @@ class SelfRegisterRequest(BaseModel):
     name: str = Field(min_length=1, max_length=64)
     loginName: str = Field(min_length=3, max_length=64)
     password: str = Field(min_length=10, max_length=128)
-    email: str = Field(min_length=1, max_length=128)
+    email: str = Field(default="", max_length=128)
     mobile: str = Field(default="", max_length=32)
     departmentId: str = Field(default="", max_length=64)
-    securityQuestions: list[SecurityQuestionPair] = Field(min_length=2, max_length=2)
+    securityQuestions: list[SecurityQuestionPair] | None = Field(default=None, min_length=2, max_length=2)
 
 
 class ForgotPasswordQuestionsRequest(BaseModel):
@@ -56,7 +56,7 @@ class ForgotPasswordResetRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     loginName: str = Field(min_length=1, max_length=64)
     mainId: str = Field(default="", max_length=64)
-    answers: list[str] = Field(min_length=2, max_length=2)
+    answers: list[str] = Field(min_length=1, max_length=2)
     newPassword: str = Field(min_length=10, max_length=128)
 
 
@@ -75,7 +75,7 @@ async def self_register(payload: SelfRegisterRequest, request: Request) -> dict:
         name=payload.name,
         login_name=payload.loginName,
         password=payload.password,
-        security_questions=[item.model_dump() for item in payload.securityQuestions],
+        security_questions=[item.model_dump() for item in (payload.securityQuestions or [])],
         email=payload.email,
         mobile=payload.mobile,
         department_id=payload.departmentId,

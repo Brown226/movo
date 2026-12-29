@@ -101,31 +101,12 @@ watch(
 
 onBeforeUnmount(stopCountdown)
 
-function resetInputsKeepAccount() {
-  emailCode.value = ''
-  answer1.value = ''
-  answer2.value = ''
-  newPassword.value = ''
-  confirmPassword.value = ''
-  userInfo.value = null
-  error.value = ''
-  notice.value = ''
-}
-
 function requestClose() {
   seq.value += 1
   stopCountdown()
   loading.value = false
   sendingCode.value = false
   emit('close')
-}
-
-function switchMode(next: 'email' | 'security') {
-  if (loading.value || sendingCode.value || mode.value === next) return
-  mode.value = next
-  emailStep.value = 'account'
-  secStep.value = 'account'
-  resetInputsKeepAccount()
 }
 
 function backEmailAccount() {
@@ -269,8 +250,14 @@ async function submitSecReset() {
     return
   }
   error.value = ''
-  if (answer1.value.trim().length < 2 || answer2.value.trim().length < 2) {
-    error.value = '请填写两个密保问题的答案'
+  const first = answer1.value.trim()
+  const second = answer2.value.trim()
+  if (!first && !second) {
+    error.value = '请至少填写 1 个密保答案（答对任意 1 题即可重置密码）'
+    return
+  }
+  if ((first && first.length < 2) || (second && second.length < 2)) {
+    error.value = '密保答案需为 2–64 个字符；不想作答的那题请留空'
     return
   }
   if (!validateNewPassword()) return
@@ -280,7 +267,7 @@ async function submitSecReset() {
     await resetPasswordBySecurityAnswers({
       loginName: info.loginName,
       mainId: info.mainId,
-      answers: [answer1.value.trim(), answer2.value.trim()],
+      answers: [first, second],
       newPassword: newPassword.value,
     })
     if (token !== seq.value || !props.open) return
@@ -352,7 +339,7 @@ async function submitSecReset() {
           </div>
           <p v-if="error" role="alert" class="rounded-xl bg-red-50 px-3.5 py-2.5 text-sm leading-relaxed text-red-600">{{ error }}</p>
           <div class="rounded-xl bg-blue-50/70 px-3.5 py-3 text-xs leading-relaxed text-slate-600">
-            提示：验证码将发送到该账号绑定的邮箱，有效期 10 分钟。若未绑定邮箱，可点击下方“使用密保问题找回”或联系管理员。
+            提示：验证码将发送到该账号绑定的邮箱，有效期 10 分钟。若提示未绑定邮箱或收不到邮件，请联系管理员处理。
           </div>
           <button
             type="submit"
@@ -489,6 +476,10 @@ async function submitSecReset() {
             <span v-if="userInfo?.orgName" class="ml-1 text-slate-500">（{{ userInfo?.orgName }}）</span>
           </div>
 
+          <div class="rounded-xl bg-blue-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-slate-600">
+            以下 2 个密保问题<strong>答对任意 1 个</strong>即可重置密码，不会答的那题直接留空即可（连续错误 5 次将锁定 10 分钟）。
+          </div>
+
           <div v-for="(q, idx) in userInfo?.questions || []" :key="idx" class="space-y-1.5">
             <label :for="`fp-answer-${idx}`" class="block text-sm font-medium text-gray-700">密保问题 {{ idx + 1 }}：{{ q }}</label>
             <input
@@ -497,7 +488,7 @@ async function submitSecReset() {
               type="text"
               autocomplete="off"
               maxlength="64"
-              placeholder="请输入密保答案"
+              placeholder="请输入密保答案（答不出可留空）"
               class="fp-input w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900 outline-none focus:border-transparent focus:ring-2 focus:ring-[#0066cc]"
               @input="idx === 0 ? (answer1 = ($event.target as HTMLInputElement).value) : (answer2 = ($event.target as HTMLInputElement).value); error = ''"
             />
@@ -557,23 +548,6 @@ async function submitSecReset() {
           </div>
         </form>
 
-        <!-- 模式切换入口 -->
-        <div v-if="emailAvailable || emailStep === 'account'" class="mt-4 text-center">
-          <button
-            v-if="mode === 'email'"
-            type="button"
-            :disabled="loading || sendingCode"
-            class="text-xs font-medium text-[#0066cc] hover:underline disabled:opacity-50"
-            @click="switchMode('security')"
-          >未绑定邮箱？使用密保问题找回</button>
-          <button
-            v-else-if="emailAvailable"
-            type="button"
-            :disabled="loading"
-            class="text-xs font-medium text-[#0066cc] hover:underline disabled:opacity-50"
-            @click="switchMode('email')"
-          >使用邮箱验证码找回</button>
-        </div>
       </div>
     </div>
   </Teleport>
