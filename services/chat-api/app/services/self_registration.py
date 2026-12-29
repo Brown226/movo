@@ -151,7 +151,7 @@ async def register_end_user(
     name: str,
     login_name: str,
     password: str,
-    security_questions: list[dict[str, str]],
+    security_questions: list[dict[str, str]] | None = None,
     email: str = "",
     mobile: str = "",
     department_id: str = "",
@@ -168,10 +168,18 @@ async def register_end_user(
         raise HTTPException(status_code=400, detail="login_name_invalid")
     if not 10 <= len(password or "") <= 128:
         raise HTTPException(status_code=400, detail="password_length_invalid")
-    try:
-        question_docs = await asyncio.to_thread(build_security_question_docs, security_questions)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    # 与登录页公开开关一致：邮件服务已启用则邮箱必填、密保可选；未启用则密保必填、邮箱选填。
+    # 延迟 import 避免与 password_email_recovery 循环依赖。
+    from app.services.password_email_recovery import is_email_recovery_enabled
+
+    email_enabled = await is_email_recovery_enabled(db)
+    if email_enabled and not security_questions:
+        question_docs: list[dict[str, str]] = []
+    else:
+        try:
+            question_docs = await asyncio.to_thread(build_security_question_docs, security_questions or [])
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     main_id, org_name = await _resolve_tenant(db)
     duplicate = await db["end_users"].find_one({"main_id": main_id, "login_name": normalized_login}, {"_id": 1})
@@ -183,14 +191,16 @@ async def register_end_user(
     if reserved_admin is not None:
         raise HTTPException(status_code=409, detail="login_name_reserved")
     if not normalized_email:
-        raise HTTPException(status_code=400, detail="email_required")
-    if not is_valid_email(normalized_email):
-        raise HTTPException(status_code=400, detail="email_invalid")
-    email_owner = await db["end_users"].find_one(
-        {"main_id": main_id, "email": re.compile("^" + re.escape(normalized_email) + "$", re.I)}, {"_id": 1},
-    )
-    if email_owner is not None:
-        raise HTTPException(status_code=409, detail="email_taken")
+        if email_enabled:
+            raise HTTPException(status_code=400, detail="email_required")
+    else:
+        if not is_valid_email(normalized_email):
+            raise HTTPException(status_code=400, detail="email_invalid")
+        email_owner = await db["end_users"].find_one(
+            {"main_id": main_id, "email": re.compile("^" + re.escape(normalized_email) + "$", re.I)}, {"_id": 1},
+        )
+        if email_owner is not None:
+            raise HTTPException(status_code=409, detail="email_taken")
 
     primary_department_id = await _resolve_department_id(db, main_id, department_id)
     role_id = await _ensure_default_member_role_id(db, main_id)
@@ -212,7 +222,7 @@ async def register_end_user(
         "password_hash": password_hash,
         "password_salt": password_salt,
         "security_questions": question_docs,
-        "security_questions_updated_at": now,
+        "security_questions_updated_at": now if question_docs else None,
         "password_reset_failures": 0,
         "created_at": now,
         "updated_at": now,

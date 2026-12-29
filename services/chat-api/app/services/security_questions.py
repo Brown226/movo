@@ -50,9 +50,16 @@ def build_security_question_docs(pairs: Iterable[dict[str, str]]) -> list[dict[s
 
 
 async def verify_security_answers(user: dict[str, Any], answers: list[str]) -> bool:
-    """Verify answers against stored hashes without exposing which item failed."""
+    """Verify whether any submitted non-empty answer matches its question; never reveals which item matched."""
     stored = list(user.get("security_questions") or [])
-    if len(stored) != len(answers) or len(stored) != SECURITY_QUESTION_COUNT:
+    if len(stored) != SECURITY_QUESTION_COUNT or not (1 <= len(answers) <= SECURITY_QUESTION_COUNT):
+        return False
+    candidates = [
+        (item, answer)
+        for item, answer in zip(stored, answers)
+        if normalize_security_answer(answer)
+    ]
+    if not candidates:
         return False
     checks = await asyncio.gather(
         *(
@@ -62,7 +69,7 @@ async def verify_security_answers(user: dict[str, Any], answers: list[str]) -> b
                 str(item.get("answer_hash") or ""),
                 str(item.get("answer_salt") or ""),
             )
-            for item, answer in zip(stored, answers)
+            for item, answer in candidates
         )
     )
-    return all(checks)
+    return any(checks)

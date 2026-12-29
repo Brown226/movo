@@ -54,7 +54,7 @@ _DECOY_QUESTIONS = (
     "您第一只宠物的名字是？",
     "您少年时期最好的朋友叫什么？",
     "您最喜欢的食物是什么？",
-    "您母亲的名字是？",
+    "您就读的大学名称是？",
     "您第一次旅行的城市是哪里？",
     "您就读过的第一所中学名称是？",
 )
@@ -117,7 +117,7 @@ async def reset_password_with_security_answers(
     answers: list[str],
     new_password: str,
 ) -> None:
-    """Reset password after verifying all security answers; revoke active sessions."""
+    """Reset password after verifying at least one security answer; revoke active sessions."""
     now = datetime.utcnow()
     questions = list(user.get("security_questions") or [])
     locked_until = _as_utc_naive(user.get("password_reset_locked_until"))

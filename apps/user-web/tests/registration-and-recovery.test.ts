@@ -73,6 +73,17 @@ async function run() {
   assert.equal(JSON.parse(String(calls[0].init?.body)).email, 'zhangsan@corp.local')
   assert.deepEqual(registered, { loginName: 'zhangsan', mainId: 'tenant-1' })
 
+  // 邮件服务启用时注册不提交密保字段、邮箱可为空字符串以外的普通值
+  calls = []
+  await registerSelfService({
+    name: '李四',
+    loginName: 'lisi',
+    email: 'lisi@corp.local',
+    departmentId: 'd1',
+    password: 'StrongPass123',
+  })
+  assert.equal('securityQuestions' in JSON.parse(String(calls[0].init?.body)), false)
+
   const {
     sendEmailResetCode,
     resetPasswordByEmailCode,
@@ -85,6 +96,12 @@ async function run() {
   calls = []
   nextResponse = () => ({ status: 200, body: { emailRecoveryEnabled: true } })
   assert.equal(await fetchEmailRecoveryEnabled(), true)
+  calls = []
+  nextResponse = () => ({ status: 200, body: { emailRecoveryEnabled: false } })
+  assert.equal(await fetchEmailRecoveryEnabled(), true, 'non-forced call should reuse 30s cache')
+  assert.equal(calls.length, 0)
+  assert.equal(await fetchEmailRecoveryEnabled(true), false, 'forceRefresh should bypass cache')
+  assert.equal(calls.length, 1)
 
   calls = []
   nextResponse = () => ({ status: 200, body: { code: 0, data: { sent: true, maskedEmail: 'z***g@corp.local', expiresIn: 600, resendAfter: 60 } } })

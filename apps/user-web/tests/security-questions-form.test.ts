@@ -5,8 +5,10 @@ import {
   validateSecurityForm,
 } from '../src/utils/securityQuestions'
 
-// 默认预填两道不同预设问题，答案为空时应提示填答案
+// 默认预填大学、生日两道不同预设问题，答案为空时应提示填答案
 const empty = createSecurityFormState()
+assert.equal(empty.q1, '您就读的大学名称是？')
+assert.equal(empty.q2, '您的生日是几月几日？')
 assert.notEqual(empty.q1, empty.q2, 'default preset questions must differ')
 const emptyResult = validateSecurityForm(empty)
 assert.equal(emptyResult.ok, false)

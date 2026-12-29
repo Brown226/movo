@@ -72,8 +72,8 @@ export function emailRecoveryErrorText(cause: unknown, fallback = '操作失败�
   return raw
 }
 
-export async function fetchEmailRecoveryEnabled(): Promise<boolean> {
-  if (cachedEnabled && Date.now() - cachedEnabled.at < 30_000) return cachedEnabled.value
+export async function fetchEmailRecoveryEnabled(forceRefresh = false): Promise<boolean> {
+  if (!forceRefresh && cachedEnabled && Date.now() - cachedEnabled.at < 30_000) return cachedEnabled.value
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 8000)
   try {

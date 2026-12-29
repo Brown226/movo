@@ -303,7 +303,7 @@ class OrgInviteCreatePayload(BaseModel):
 class InviteAcceptPayload(BaseModel):
     name: str = Field(min_length=1, max_length=64)
     mobile: str = Field(default="", max_length=32)
-    email: str = Field(min_length=1, max_length=128)
+    email: str = Field(default="", max_length=128)
     loginName: str = Field(default="", max_length=64)
     password: str = Field(min_length=10, max_length=128)
     securityQuestions: list[SecurityQuestionItem] | None = Field(default=None, min_length=2, max_length=2)
@@ -1047,10 +1047,30 @@ async def accept_invite_link(token: str, payload: InviteAcceptPayload, request: 
         if not payload.name.strip():
             raise HTTPException(status_code=400, detail="请填写姓名")
         email_normalized = normalize_email(payload.email)
-        if not email_normalized:
+        mail_doc = await db["mail_settings"].find_one({"main_id": main_id})
+        if mail_doc is None:
+            enabled_mail_docs = await db["mail_settings"].find({"enabled": True}).limit(2).to_list(length=2)
+            if len(enabled_mail_docs) == 1 and enabled_mail_docs[0].get("main_id"):
+                org = await db["system_bootstrap"].find_one({"_id": "singleton"})
+                if not org or str(org.get("main_id") or "") == str(enabled_mail_docs[0]["main_id"]):
+                    mail_doc = enabled_mail_docs[0]
+        mail_enabled = bool(
+            mail_doc
+            and mail_doc.get("enabled") is True
+            and str(mail_doc.get("host") or "").strip()
+            and is_valid_email(str(mail_doc.get("from_email") or ""))
+        )
+        if mail_enabled and not email_normalized:
             raise HTTPException(status_code=400, detail="请填写邮箱")
-        await _assert_email_available(db, main_id, email_normalized, exclude_user_id=user_oid)
-        security_updates = build_security_question_updates(payload.securityQuestions)
+        if email_normalized:
+            await _assert_email_available(db, main_id, email_normalized, exclude_user_id=user_oid)
+        if not mail_enabled and not payload.securityQuestions:
+            raise HTTPException(status_code=400, detail="请设置 2 个密保问题")
+        security_updates = (
+            {"security_questions": []}
+            if mail_enabled and not payload.securityQuestions
+            else build_security_question_updates(payload.securityQuestions)
+        )
         password_hash, password_salt = hash_password(payload.password)
         if user is None:
             await assert_member_capacity(main_id)
