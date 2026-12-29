@@ -16,11 +16,6 @@ __pycache__/
 # Distribution / packaging
 .Python
 build/
-!apps/desktop-electron/build/
-apps/desktop-electron/build/*
-!apps/desktop-electron/build/icon.png
-!apps/desktop-electron/build/icon.icns
-!apps/desktop-electron/build/icon.ico
 develop-eggs/
 dist/
 downloads/
@@ -346,14 +341,6 @@ outputs/*
 /apps/admin-web/.askai-vite-*.config.mjs
 /apps/user-web/.askai-vite-*.config.mjs
 
-# Optional desktop build outputs and signing material
-apps/desktop-electron/release/
-apps/desktop-electron/*.p12
-apps/desktop-electron/*.p8
-apps/desktop-electron/*.pem
-
-!.github/workflows/desktop-checks.yml
-
 # Local deployment bundles and private operator assets
 /华数智能平台部署与更新/
 /华数智能平台更新/
@@ -369,4 +356,3 @@ apps/admin-web/public/pdfjs/
 # Engineering desktop generated artifacts
 apps/engineering-core/dist/
 services/chat-api/dsh/runtime-host/src/engineering/generated/
-apps/desktop-electron/build/python-runtime/

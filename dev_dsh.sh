@@ -5,20 +5,14 @@ set -e
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 HOST_DIR="$ROOT_DIR/services/chat-api/dsh/runtime-host"
 HOST_ENTRY="$HOST_DIR/src/host.mjs"
-DESKTOP_DIR="$ROOT_DIR/apps/desktop-electron"
 DSH_PORT="${DSH_PORT:-8101}"
 BACKEND_PORT="${BACKEND_PORT:-8000}"
 DSH_STORAGE_ROOT="${DSH_STORAGE_ROOT:-$ROOT_DIR/services/chat-api/dsh/storage}"
 DSH_LOG_PATH="${DSH_LOG_PATH:-$ROOT_DIR/services/chat-api/dsh/runtime-host.log}"
 PLATFORM_PID=""
 DSH_PID=""
-DESKTOP_PID=""
-START_DESKTOP=false
-
-if [ "${1:-}" = "--desktop" ]; then
-    START_DESKTOP=true
-elif [ -n "${1:-}" ]; then
-    echo "Usage: ./dev_dsh.sh [--desktop]"
+if [ -n "${1:-}" ]; then
+    echo "Usage: ./dev_dsh.sh"
     exit 2
 fi
 
@@ -63,10 +57,6 @@ cleanup() {
     trap - SIGINT SIGTERM EXIT
     echo ""
     echo "Stopping ASKAI DSH development stack..."
-    if [ -n "$DESKTOP_PID" ]; then
-        kill "$DESKTOP_PID" 2>/dev/null || true
-        wait "$DESKTOP_PID" 2>/dev/null || true
-    fi
     if [ -n "$PLATFORM_PID" ]; then
         kill "$PLATFORM_PID" 2>/dev/null || true
         wait "$PLATFORM_PID" 2>/dev/null || true
@@ -137,11 +127,4 @@ echo "DSH Runtime Host is healthy: http://127.0.0.1:$DSH_PORT/health"
 cd "$ROOT_DIR"
 ./dev.sh &
 PLATFORM_PID=$!
-if [ "$START_DESKTOP" = true ]; then
-    echo "Starting Electron desktop after the Web development server is ready..."
-    cd "$DESKTOP_DIR"
-    npm run dev &
-    DESKTOP_PID=$!
-    cd "$ROOT_DIR"
-fi
 wait "$PLATFORM_PID"

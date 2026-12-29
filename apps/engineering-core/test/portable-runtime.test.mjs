@@ -8,10 +8,9 @@ import test from 'node:test'
 
 const coreRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '..')
 const repoRoot = resolve(coreRoot, '..', '..')
-const defaultPyDir = resolve(repoRoot, 'apps', 'desktop-electron', 'build', 'python-runtime')
-const pyDir = process.env.MOVO_PYTHON_RUNTIME_DIR || defaultPyDir
+const pyDir = process.env.MOVO_PYTHON_RUNTIME_DIR || ''
 const serverEntry = resolve(coreRoot, 'dist', 'engineering-mcp-server.mjs')
-const canRun = existsSync(join(pyDir, 'python.exe')) && existsSync(serverEntry)
+const canRun = Boolean(pyDir) && existsSync(join(pyDir, 'python.exe')) && existsSync(serverEntry)
 
 test('engineering MCP server executes cross-turn scripts with bundled portable Python 3.12 (incl. numpy import under concurrent fd0 reader)', { skip: !canRun, timeout: 90000 }, async () => {
   const workDir = mkdtempSync(join(tmpdir(), 'eng-portable-test-'))

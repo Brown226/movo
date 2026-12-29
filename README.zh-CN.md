@@ -137,22 +137,7 @@ http://localhost:3000/admin/setup
 - 支持自行配置模型服务；
 - 数据和运行服务保留在部署者自己的环境中。
 
-本仓库包括用户工作台、管理后台、桌面客户端（`apps/desktop-electron/`）、对话与 Agent API、DSH Runtime Host、文档解析与检索服务，以及完整的 Docker 部署配置。
-
-### 浏览器 Agent 与 Code Agent
-
-私有化部署的 Web 工作台支持对话、研究、知识、文件和内容生成。如需使用**浏览器 Agent** 或 **Code Agent**，请下载安装 [MOVO Desktop](https://www.himovo.com/download.html)（或从本仓库 [`apps/desktop-electron`](apps/desktop-electron) 自行构建），并将它连接到你自行部署的 MOVO 服务。
-
-MOVO Desktop 为这些能力提供本地浏览器会话、代码工作区、项目终端和 Git 集成。桌面客户端源码已随社区版一并开源在本仓库 [`apps/desktop-electron`](apps/desktop-electron) 目录中，适用相同的 [MOVO Community License](LICENSE)；它不会随服务端 Docker 命令一起构建或安装，可参考 [`apps/desktop-electron/BUILDING.md`](apps/desktop-electron/BUILDING.md) 进行本地开发与打包。
-
-| 能力 | 私有化 Web 端 | MOVO Desktop |
-| --- | :---: | :---: |
-| 对话、研究与企业知识 | ✓ | ✓ |
-| 文档理解与内容生成 | ✓ | ✓ |
-| 浏览器 Agent | — | ✓ |
-| Code Agent、本地项目、终端与 Git | — | ✓ |
-| 是否需要私有化部署 MOVO 服务 | ✓ | ✓，连接该服务 |
-| 源码是否包含在本仓库 | ✓ | ✓（`apps/desktop-electron`） |
+本仓库包括用户工作台、管理后台、对话与 Agent API、DSH Runtime Host、文档解析与检索服务，以及完整的 Docker 部署配置。
 
 ## 系统架构
 
@@ -267,7 +252,6 @@ PUBLIC_BASE_URL=https://movo.example.com
 | --- | --- |
 | `apps/user-web/` | Vue 3 用户工作台 |
 | `apps/admin-web/` | Vue 3 初始化与管理后台 |
-| `apps/desktop-electron/` | Electron 桌面客户端（浏览器 Agent 与 Code Agent） |
 | `services/chat-api/` | FastAPI 对话、任务、Agent、Skill 和 DSH 网关 |
 | `services/chat-api/dsh/runtime-host/` | Node.js DSH Runtime Host |
 | `services/admin-api/` | FastAPI 组织、用户、模型和平台管理 API |
@@ -304,7 +288,3 @@ python3 scripts/check_open_source_hygiene.py
 MOVO 依据 [MOVO Community License v1.0](LICENSE) 提供源码。该许可证以 Apache License 2.0 为基础并附加了额外条件：未经书面授权，不允许运营托管式多租户 SaaS 或面向多客户的商业代托管云服务，不允许移除、替换或修改前端、桌面客户端中的 MOVO Logo、应用图标、版权声明以及智能体中的 MOVO 名称与身份标识，也不得将 MOVO 或其衍生版本作为主要产品，以 OEM、White-label（白标）或重新品牌的企业 Agent 平台向第三方商业销售。
 
 由于存在这些附加限制，MOVO Community License 并非未经修改的 Apache License 2.0，也不应被描述为 OSI 认可的开源许可证。如需商业授权、多租户 SaaS 授权、OEM/白标分发或替换品牌，请联系 `support@himovo.com`。
-
-## 可选桌面客户端
-
-桌面客户端源码位于 [`apps/desktop-electron`](apps/desktop-electron)，不会随服务端 Docker 或部署命令一起构建和安装。如需本地开发或打包分发，请进入该目录并参考 [`BUILDING.md`](apps/desktop-electron/BUILDING.md)。自定义构建需自行配置代码签名、公证与分发渠道，MOVO 不为用户自构建提供官方签名或凭证；包括桌面安装包在内，MOVO 的 Logo、应用图标、版权声明及智能体中的 MOVO 名称仍受本仓库许可证保护。

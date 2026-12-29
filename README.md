@@ -137,22 +137,7 @@ A tenant created by the self-hosted setup flow is marked as `community`:
 - Self-managed model connections are enabled;
 - Data and runtime services remain in your own deployment.
 
-The repository includes the Web user workspace, administration console, desktop application (`apps/desktop-electron/`), conversation and Agent APIs, DSH Runtime Host, document parser and retrieval services, and Docker deployment configuration.
-
-### Browser Agent and Code Agent
-
-The self-hosted Web workspace supports chat, research, knowledge, files and content generation. To use **Browser Agent** or **Code Agent**, install [MOVO Desktop](https://www.himovo.com/en/download.html) (or build it from [`apps/desktop-electron`](apps/desktop-electron)) and connect it to your self-hosted MOVO service.
-
-MOVO Desktop provides the local browser session, code workspace, project terminal and Git integration required by these capabilities. Its source code is included in this repository under [`apps/desktop-electron`](apps/desktop-electron) under the same [MOVO Community License](LICENSE); it is not built or installed by server Docker commands, and can be built locally following [`apps/desktop-electron/BUILDING.md`](apps/desktop-electron/BUILDING.md).
-
-| Capability | Self-hosted Web | MOVO Desktop |
-| --- | :---: | :---: |
-| Chat, research and enterprise knowledge | ✓ | ✓ |
-| Document understanding and content generation | ✓ | ✓ |
-| Browser Agent | — | ✓ |
-| Code Agent, local projects, terminal and Git | — | ✓ |
-| Requires a self-hosted MOVO service | ✓ | ✓, connects to that service |
-| Source included in this repository | ✓ | ✓ (`apps/desktop-electron`) |
+The repository includes the Web user workspace, administration console, conversation and Agent APIs, DSH Runtime Host, document parser and retrieval services, and Docker deployment configuration.
 
 ## Architecture
 
@@ -267,7 +252,6 @@ Source builds download Playwright, LibreOffice, Docling and model assets, so the
 | --- | --- |
 | `apps/user-web/` | Vue 3 user workspace |
 | `apps/admin-web/` | Vue 3 setup and administration console |
-| `apps/desktop-electron/` | Electron desktop client for Browser Agent and Code Agent |
 | `services/chat-api/` | FastAPI conversation, task, Agent, Skill and DSH gateway |
 | `services/chat-api/dsh/runtime-host/` | Node.js DSH Runtime Host |
 | `services/admin-api/` | FastAPI organization, user, model and platform management API |
@@ -296,7 +280,3 @@ python3 scripts/check_open_source_hygiene.py
 MOVO is source-available under the [MOVO Community License, Version 1.0](LICENSE), based on Apache License 2.0 with additional conditions. Without written authorization, the license does not permit operating a hosted multi-tenant SaaS or commercial managed hosting service, removing or modifying the MOVO logo, copyright notices, or the MOVO name and brand identity in the frontends, desktop application, or Agents, or selling MOVO or a derivative as an OEM, white-label, or rebranded enterprise Agent platform whose primary product is MOVO itself.
 
 These additional restrictions mean that the MOVO Community License is not the unmodified Apache License 2.0 and should not be represented as an OSI-approved open-source license. For commercial licensing, multi-tenant SaaS authorization, OEM or white-label distribution, or alternative branding rights, contact `support@himovo.com`.
-
-## Optional Desktop Application
-
-Desktop source lives in [`apps/desktop-electron`](apps/desktop-electron). It is not built or installed by server Docker or deployment commands. To develop or package it, enter that directory and follow its build guide. Users supply their own signing, notarization, and distribution configuration; MOVO supplies no official identity or credentials for user builds. MOVO logos, copyright notices, and the MOVO name in Agents remain protected by the repository license, including desktop packages.
