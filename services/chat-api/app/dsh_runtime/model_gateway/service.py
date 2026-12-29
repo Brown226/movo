@@ -21,6 +21,7 @@ from app.llm.types import Message, Role
 
 from .context_guard import check_tool_budget, input_budget, is_context_overflow
 from .message_compat import collect_tool_images, normalize_tool_history
+from .prefix_cache import remember_provider_prefix
 from .reasoning import resolve_turn_config
 from .stream_guard import EmptyModelStreamError, nonempty_model_stream
 from .token import ModelGatewayClaims
@@ -152,6 +153,9 @@ class ModelGatewayService:
             kwargs["tools"] = to_openai_chat_tools(tools)
             kwargs["tool_choice"] = "auto"
         messages = await with_reference(request, claims, self._messages(request, provider_tools=kwargs.get("tools")))
+        remember_provider_prefix(
+            claims.tenant_id, claims.model_instance_id, messages, kwargs.get("tools"),
+        )
         log_tool_offer(session_id=request.sessionId or "", profile_version=request.profileVersion,
                        model_id=request.modelInstanceId, model_name=request.model,
                        incoming=request.tools, visible=tools, knowledge_only=request.knowledgeQaEnabled)

@@ -10,6 +10,7 @@ from .profile.selected_plugin_scope import selected_plugin_scope
 
 import asyncio
 import json
+import logging
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any
@@ -47,6 +48,8 @@ from app.dsh_runtime.turn_recovery import TurnTerminalRecovery
 from app.enterprise_capabilities.evidence import ExecutionEvidenceRepository
 from app.governance.topic_admission import TopicAdmissionService
 from app.dsh_runtime.events.authoritative_delivery import DeliveryStore
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -176,7 +179,18 @@ class DshChatService:
             tenant_id=tenant_id,
             profile_version=profile.profile_version,
         )
+        await self._warm_model_prefix(tenant_id, profile.model_instance_id)
         return runtime.runtime_id
+
+    @staticmethod
+    async def _warm_model_prefix(tenant_id: str, model_instance_id: str) -> None:
+        """Prime the provider's prefix cache when the last turn's prefix is known."""
+        try:
+            from app.dsh_runtime.model_gateway.prefix_cache import warm_model_prefix
+
+            await warm_model_prefix(tenant_id, model_instance_id)
+        except Exception:  # noqa: BLE001 - warm-up must never fail the prewarm
+            logger.info("chat prewarm model prefix warm failed", exc_info=True)
 
     async def prepare_turn(
         self,
