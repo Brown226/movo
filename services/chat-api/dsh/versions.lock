@@ -1,5 +1,5 @@
 # MOVO DSH dependency lock policy (format 1)
-# Updated for the DSH 0.3.0-rc.2 candidate on 2026-12-14.
+# Updated for the DSH 0.3.0-rc.5 candidate on 2026-12-30.
 # This file records approved direct artifacts; pnpm-lock.yaml and the SBOM pin
 # the resolved graph, and the release gate rejects a mixed DSH release train.
 
@@ -13,54 +13,56 @@ allow_floating_versions = false
 
 # npm metadata does not expose a verified source commit mapping for the
 # installable release train, so source-to-package provenance remains explicitly
-# unverified until DeepSeek publishes that mapping.
+# unverified until DeepSeek publishes that mapping. For 0.3.0-rc.5 the npm
+# registry tarball integrity/shasum below is the pinned evidence; no gitHead is
+# published for that release.
 [release_train]
-version = "0.3.0-rc.2"
+version = "0.3.0-rc.5"
 source_mapping = "unverified-by-upstream"
-policy = "all @deepseek-ai/dsh and @deepseek-ai/dsh-* packages must resolve exactly to 0.3.0-rc.2"
+policy = "all @deepseek-ai/dsh and @deepseek-ai/dsh-* packages must resolve exactly to 0.3.0-rc.5"
 
 [[artifact]]
 name = "@deepseek-ai/dsh"
-version = "0.3.0-rc.2"
+version = "0.3.0-rc.5"
 registry = "https://registry.npmjs.org"
-tarball = "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.3.0-rc.2.tgz"
-integrity = "sha512-BJ0uIr5IzKTt3ngON6wwzl1SNTTmU4PMFmPO3lpaxOGgfk7Mrk765Xie+Wptmm7lK9wWVs004+iVaTmuPkAM/A=="
-shasum = "f19e4255471072c554905f569602cefe385b07e6"
+tarball = "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.3.0-rc.5.tgz"
+integrity = "sha512-EhmlJGikusfAdsk1JNXL6xZB56KL534ABYAzPFAX+/iRoiJuWrFE1ODtIp3goasOMCK6bVOShf0CNhHvO3K85g=="
+shasum = "53759ab96cf5b5e14112cf0b37bb887a01b6ba3b"
 
 [[artifact]]
 name = "@deepseek-ai/cordis"
-version = "4.2.0"
+version = "4.2.1"
 registry = "https://registry.npmjs.org"
-integrity = "sha512-NOniEv7DkGADqTlj/EOFE/UwEWE+JGDGhp1km3jNjFBnQ6lDvHIFPp5v07FfMWxjAc5gMi2s5qShVUr4HB4Pig=="
-shasum = "e37911336418279b0ef953dcbf2c6154d6383d71"
+integrity = "sha512-Rjk4v00CUpqyKhH9jdvK+Y8nPLQs249EiCz363d+rApBuGsPGTreV6zP3UAsS+7D2MAmwhT4S6kk20S2Pv8Irw=="
+shasum = "6a5a6a403d9323be657315e9a024a1dd4574c34e"
 
 [[artifact]]
 name = "@deepseek-ai/cordis-plugin-loader"
-version = "1.2.0"
+version = "1.2.1"
 registry = "https://registry.npmjs.org"
-integrity = "sha512-XiaU9pEP9T0wXTfa4UKGg0y7jkbIIPfAH5B4uEc8LwybWrkc8KSIiJZj2pNBkupuR1v3YNoRZ8i1bPMFsNIaPQ=="
-shasum = "d858745d70b144594f8a60650ebe0b57497a64f3"
+integrity = "sha512-d0iydSRnV/GRdvEeqPcQBHEYTYnCuOG1Fsx/0t+gTUIjjZGe/+QpHwiWyUddZYmXYR3XoQT3Lt+n7jX1G5x89A=="
+shasum = "52465aca72a18dfdeae4da6df34bd4d24e96771f"
 
 [[artifact]]
 name = "@deepseek-ai/cordis-plugin-include"
-version = "1.2.0"
+version = "1.2.1"
 registry = "https://registry.npmjs.org"
-integrity = "sha512-8Z0pHyXfORoMWSSKmb4PWejoNSHNgMpsuWWddgDfSh3dgjEcZnNJ5B5e+WY7ODi2WCBQd4xoJyD+ngef/DmrKA=="
-shasum = "c51cc33a4ad3e2604d2573a412a84f0591290f5a"
+integrity = "sha512-Q7Nj3uSJQU6P03T6YHBCpnLD859+Ky/t4l8fKUTcjnfFPuCM5XT3O02L7UjJ+6iTa03FYFtdnos07d4OYLbOcA=="
+shasum = "bf0dd423e1b76c9ba33e2d5d4b5c6b103484e180"
 
 [[artifact]]
 name = "@deepseek-ai/cordis-plugin-group"
-version = "1.2.0"
+version = "1.2.1"
 registry = "https://registry.npmjs.org"
-integrity = "sha512-SpkmeBcyFk4HxMXcHAD8rYMun6B7Ze/vjXpE/2yXJN8p18K/OSH8wiDFSzIc+KB1DGdp2nHP/hIFQy+mg26owg=="
-shasum = "6eb7f5042837d6edd6be0571698250df32250d17"
+integrity = "sha512-Xnpi4V2aflkbuhaNbrCWT+QqWm1b3Lw2JTt9N46ocxkhEbyUnLZxc7W4DjJDE0zt8//djSsdWDcbqQIu8K427Q=="
+shasum = "231a24831048c8bb1d574af9758b9db5f7d45512"
 
 [[artifact]]
 name = "@deepseek-ai/cordis-plugin-timer"
-version = "1.3.0"
+version = "1.3.1"
 registry = "https://registry.npmjs.org"
-integrity = "sha512-96EUW38xXmuPtluamy2JpxWggw+xWXE0uCQAjOEJ0eqN2lai8OT7wfwCzh+qjSqNU8dZkqWMhiHVrplne9AVog=="
-shasum = "cbad34bdcc20824cf65aa0fb9d7202890207f53d"
+integrity = "sha512-aNEhz1sLxat4sftmsqGnRhwYfWu1C0gQHY1ISrfUhAgkORswO8227jpnVXnhlv8RWc7KMy13jdOhQaHTzgxPPw=="
+shasum = "9396d3528a84b4b298c5a1ffe3a94ef81f42d9c7"
 
 [license_evidence]
 license = "MIT"

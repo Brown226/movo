@@ -14,7 +14,7 @@ from tests.dsh_runtime.test_desktop_native_binding import _Bindings, _Conversati
 @pytest.fixture
 def native():
     conversations = _Conversations()
-    service = DesktopCodeBindingService(conversations, _Bindings(), _Profiles(), kernel_version="0.3.0-rc.2")
+    service = DesktopCodeBindingService(conversations, _Bindings(), _Profiles(), kernel_version="0.3.0-rc.5")
     identity = DesktopSessionIdentity(
         runtime_id="rt-1", kernel_session_id="dsh-native-probe", dsh_workspace_id="",
         profile_version="rp-a", model_instance_id="model-a", device_id="dev-1",

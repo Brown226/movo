@@ -1,6 +1,6 @@
 schema_version: movo.dsh-compatibility-matrix.v1
 active_release:
-  dsh_release_train: 0.3.0-rc.2
+  dsh_release_train: 0.3.0-rc.5
   node_runtime: "^24.22.3 || >=26.13.1"
   host_protocol: askai.dsh-host.v1
   host_overlay: askai-dsh-host-v2
@@ -40,19 +40,26 @@ active_release:
     - "@deepseek-ai/dsh-host-plugin-inventory"
 
 supported_releases:
-  - dsh_release_train: 0.3.0-rc.2
+  - dsh_release_train: 0.3.0-rc.5
     node_runtime: "^24.22.3 || >=26.13.1"
     host_protocol: askai.dsh-host.v1
     host_overlay: askai-dsh-host-v2
     old_session_resume: verified
     status: production
+  - dsh_release_train: 0.3.0-rc.2
+    source_ref: e9475ddfd19ac908c1fad676ad429d449d4da440
+    node_runtime: "^24.22.3 || >=26.13.1"
+    host_protocol: askai.dsh-host.v1
+    host_overlay: askai-dsh-host-v2
+    old_session_resume: verified
+    status: rollback
   - dsh_release_train: 0.2.2-rc.2
     source_ref: e6f2e87de14edd4054454b5751a8b42c6dc7478c
     node_runtime: ">=24.9.0"
     host_protocol: askai.dsh-host.v1
     host_overlay: askai-dsh-host-v2
     old_session_resume: verified
-    status: rollback
+    status: legacy
   - dsh_release_train: 0.2.1-alpha.1
     source_ref: 89c58e78147ed54fd6f1f63d2a9c7ab078373b36
     node_runtime: "^22.19.0 || >=24.0.0"
