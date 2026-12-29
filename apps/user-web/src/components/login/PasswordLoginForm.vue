@@ -6,6 +6,7 @@ import { takeEnrolledLogin } from '../../api/accountPassword'
 import { capabilities } from '../../platform'
 import { t } from '../../composables/i18n'
 import SsoConnectorButtons from './SsoConnectorButtons.vue'
+import ForgotPasswordDialog from './ForgotPasswordDialog.vue'
 
 const props = defineProps<{
   suggestedUsername?: string
@@ -26,6 +27,14 @@ const selectedMainId = ref('')
 const allowPasswordLogin = ref<boolean | null>(capabilities.isDesktop ? null : true)
 const ssoBusy = ref(false)
 const hasRecovery = ref(false)
+const showForgotModal = ref(false)
+
+function onForgotResetSuccess(loginName: string) {
+  showForgotModal.value = false
+  username.value = loginName
+  password.value = ''
+  errorMessage.value = ''
+}
 watch(() => isSubmitting.value || ssoBusy.value, busy => emit('busy', busy), { flush: 'sync' })
 watch(recoveredLogin, value => {
   if (!value) return
@@ -106,7 +115,15 @@ async function submit() {
     </div>
 
     <div class="space-y-2">
-      <label for="movo-login-password" class="text-sm font-medium text-slate-700">{{ t('login.password_label') }}</label>
+      <div class="flex items-center justify-between">
+        <label for="movo-login-password" class="text-sm font-medium text-slate-700">{{ t('login.password_label') }}</label>
+        <button
+          type="button"
+          class="text-xs font-medium text-blue-600 hover:underline disabled:opacity-50"
+          :disabled="isSubmitting || ssoBusy || pendingSelection"
+          @click="showForgotModal = true"
+        >忘记密码？</button>
+      </div>
       <input
         id="movo-login-password"
         v-model="password"
@@ -167,4 +184,10 @@ async function submit() {
       {{ pendingSelection ? t('login.multiple_org_notice') : t('login.password_help') }}
     </p>
   </form>
+  <ForgotPasswordDialog
+    :open="showForgotModal"
+    :initial-username="username"
+    @close="showForgotModal = false"
+    @reset-success="onForgotResetSuccess"
+  />
 </template>

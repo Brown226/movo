@@ -9,6 +9,7 @@ export interface ProductCapabilitiesPayload {
   brandName?: string
   rootDepartmentName?: string
   registrationMode?: 'self' | 'invite'
+  emailRecoveryEnabled?: boolean
 }
 
 export async function getProductCapabilities(): Promise<ProductCapabilitiesPayload> {

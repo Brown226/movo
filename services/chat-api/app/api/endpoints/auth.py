@@ -30,10 +30,12 @@ from app.product.extensions import get_product_extension
 from app.services.initial_password import SSO_SOURCES, password_allowed
 from .account_password import router as account_password_router
 from .account_recovery import router as account_recovery_router
+from .password_email_recovery import router as password_email_recovery_router
 
 router = APIRouter()
 router.include_router(account_password_router)
 router.include_router(account_recovery_router)
+router.include_router(password_email_recovery_router)
 logger = logging.getLogger(__name__)
 
 USER_COLLECTION = "end_users"

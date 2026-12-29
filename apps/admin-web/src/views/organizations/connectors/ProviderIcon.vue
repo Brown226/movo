@@ -45,6 +45,12 @@
       <path d="M20.2 18.6A3.8 3.8 0 0 1 14.8 16.6M14.8 16.6H17M14.8 16.6V18.8" stroke="#059669" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
 
+    <svg v-else-if="provider === 'smtp'" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="2.5" y="4.5" width="19" height="15" rx="2.6" fill="#2D63FF" />
+      <path d="M3.5 6.5L12 12.8L20.5 6.5" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M3.5 17.5L9 12.8M20.5 17.5L15 12.8" stroke="#BFDBFE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+
     <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
       <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
       <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
@@ -107,5 +113,8 @@ withDefaults(
 }
 .provider-icon.is-scim {
   background: #ecfdf5;
+}
+.provider-icon.is-smtp {
+  background: #eff6ff;
 }
 </style>

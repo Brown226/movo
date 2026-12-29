@@ -63,13 +63,46 @@ async function run() {
   const registered = await registerSelfService({
     name: '张三',
     loginName: 'zhangsan',
+    email: 'zhangsan@corp.local',
     departmentId: 'd1',
     password: 'StrongPass123',
     securityQuestions: PAIRS,
   })
   assert.equal(calls[0].url, '/askai-api/api/auth/register')
   assert.equal(calls[0].init?.method, 'POST')
+  assert.equal(JSON.parse(String(calls[0].init?.body)).email, 'zhangsan@corp.local')
   assert.deepEqual(registered, { loginName: 'zhangsan', mainId: 'tenant-1' })
+
+  const {
+    sendEmailResetCode,
+    resetPasswordByEmailCode,
+    fetchEmailRecoveryEnabled,
+    emailRecoveryErrorText,
+  } = await import('../src/api/passwordEmailRecovery')
+  assert.equal(emailRecoveryErrorText('recovery_account_not_found'), '未找到该登录账号')
+  assert.equal(emailRecoveryErrorText('recovery_email_missing'), '该账号未绑定邮箱，请用密保找回或联系管理员')
+
+  calls = []
+  nextResponse = () => ({ status: 200, body: { emailRecoveryEnabled: true } })
+  assert.equal(await fetchEmailRecoveryEnabled(), true)
+
+  calls = []
+  nextResponse = () => ({ status: 200, body: { code: 0, data: { sent: true, maskedEmail: 'z***g@corp.local', expiresIn: 600, resendAfter: 60 } } })
+  const sent = await sendEmailResetCode('zhangsan')
+  assert.equal(calls[0].url, '/askai-api/api/auth/password/forgot/email/send')
+  assert.equal(sent.maskedEmail, 'z***g@corp.local')
+
+  calls = []
+  nextResponse = () => ({ status: 200, body: { code: 0, data: { loginName: 'zhangsan' } } })
+  const resetDone = await resetPasswordByEmailCode({ identity: 'zhangsan', code: '123456', newPassword: 'NewPassword123' })
+  assert.equal(calls[0].url, '/askai-api/api/auth/password/forgot/email/reset')
+  assert.equal(resetDone.loginName, 'zhangsan')
+
+  nextResponse = () => ({ status: 400, body: { detail: 'email_code_invalid' } })
+  await assert.rejects(
+    () => resetPasswordByEmailCode({ identity: 'zhangsan', code: '000000', newPassword: 'NewPassword123' }),
+    (error: unknown) => error instanceof Error && error.message === 'email_code_invalid',
+  )
 
   calls = []
   nextResponse = () => ({ status: 200, body: { code: 0, data: { questions: ['问题一', '问题二'] } } })

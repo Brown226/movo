@@ -12,10 +12,10 @@ from fastapi import HTTPException
 from pymongo.errors import DuplicateKeyError
 
 from app.core.end_user_auth import hash_password
+from app.services.mailer import is_valid_email
 from app.services.security_questions import build_security_question_docs
 
 LOGIN_NAME_PATTERN = re.compile(r"^[a-zA-Z0-9_.-]{3,64}$")
-EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 DEFAULT_MEMBER_SYSTEM_KEY = "default_member"
 DEFAULT_MEMBER_NAME = "普通员工"
 DEFAULT_MEMBER_CAPABILITIES = {
@@ -168,8 +168,6 @@ async def register_end_user(
         raise HTTPException(status_code=400, detail="login_name_invalid")
     if not 10 <= len(password or "") <= 128:
         raise HTTPException(status_code=400, detail="password_length_invalid")
-    if normalized_email and not EMAIL_PATTERN.fullmatch(normalized_email):
-        raise HTTPException(status_code=400, detail="email_invalid")
     try:
         question_docs = await asyncio.to_thread(build_security_question_docs, security_questions)
     except ValueError as exc:
@@ -184,10 +182,15 @@ async def register_end_user(
     )
     if reserved_admin is not None:
         raise HTTPException(status_code=409, detail="login_name_reserved")
-    if normalized_email:
-        email_owner = await db["end_users"].find_one({"main_id": main_id, "email": normalized_email}, {"_id": 1})
-        if email_owner is not None:
-            raise HTTPException(status_code=409, detail="email_taken")
+    if not normalized_email:
+        raise HTTPException(status_code=400, detail="email_required")
+    if not is_valid_email(normalized_email):
+        raise HTTPException(status_code=400, detail="email_invalid")
+    email_owner = await db["end_users"].find_one(
+        {"main_id": main_id, "email": re.compile("^" + re.escape(normalized_email) + "$", re.I)}, {"_id": 1},
+    )
+    if email_owner is not None:
+        raise HTTPException(status_code=409, detail="email_taken")
 
     primary_department_id = await _resolve_department_id(db, main_id, department_id)
     role_id = await _ensure_default_member_role_id(db, main_id)

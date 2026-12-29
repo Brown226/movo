@@ -41,8 +41,9 @@ const ERROR_MESSAGES: Record<string, string> = {
   login_name_reserved: '该登录名属于管理员保留账号，请更换其他登录名',
   login_name_invalid: '登录名需为 3–64 位字母、数字或 . _ - 组合',
   password_length_invalid: '密码长度需为 10–128 位字符',
+  email_required: '请填写邮箱（用于接收密码找回验证码）',
   email_invalid: '邮箱格式不正确，请检查后重试',
-  email_taken: '该邮箱已被其他账号使用，请更换或留空',
+  email_taken: '该邮箱已被其他成员使用，请更换邮箱',
   name_required: '请填写姓名',
   security_questions_count: '请设置 2 个密保问题',
   security_question_invalid: '密保问题需为 2–64 个字符',
@@ -93,7 +94,7 @@ export async function fetchRegistrationDepartments(): Promise<RegistrationDepart
 export async function registerSelfService(payload: {
   name: string
   loginName: string
-  email?: string
+  email: string
   mobile?: string
   departmentId: string
   password: string
@@ -105,7 +106,7 @@ export async function registerSelfService(payload: {
     body: JSON.stringify({
       name: payload.name,
       loginName: payload.loginName,
-      email: payload.email || '',
+      email: payload.email,
       mobile: payload.mobile || '',
       departmentId: payload.departmentId,
       password: payload.password,

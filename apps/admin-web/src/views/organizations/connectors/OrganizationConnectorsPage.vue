@@ -40,7 +40,7 @@
 
       <div class="list-body">
         <n-spin class="admin-state-spin" :show="loading">
-          <div v-if="filteredInstances.length || unconfiguredDefinitions.length" class="connector-grid">
+          <div v-if="filteredInstances.length || unconfiguredDefinitions.length || showMailCard" class="connector-grid">
             <ConnectorInstanceCard
               v-for="item in filteredInstances"
               :key="item.id"
@@ -52,6 +52,11 @@
               @history="openHistory"
               @guide="openGuide"
               @delete="confirmRemove"
+            />
+            <SmtpConnectorCard
+              v-if="showMailCard"
+              :settings="mailSettings"
+              @configure="mailDrawerVisible = true"
             />
             <ConnectorPlatformCard
               v-for="def in unconfiguredDefinitions"
@@ -105,6 +110,8 @@
       v-model:show="guideVisible"
       :provider="guideProvider"
     />
+
+    <MailConnectorDrawer v-model:show="mailDrawerVisible" @saved="loadMail" />
   </div>
 </template>
 
@@ -120,6 +127,7 @@ import {
 } from '@/api/connectors';
 import { fetchDepartmentTree, type DepartmentNode } from '@/api/directory';
 import { listPositionRoles, type PositionRole } from '@/api/positionRoles';
+import { fetchMailSettings, type MailSettings } from '@/api/mail-settings';
 import { t } from '@/composables/i18n';
 import type { MessageKey } from '@/locales/messages';
 import ConnectorOverview from './ConnectorOverview.vue';
@@ -129,6 +137,8 @@ import ProviderIcon from './ProviderIcon.vue';
 import ConnectorDrawer from './ConnectorDrawer.vue';
 import ConnectorGuideModal from './ConnectorGuideModal.vue';
 import ConnectorSyncHistoryModal from './ConnectorSyncHistoryModal.vue';
+import SmtpConnectorCard from './SmtpConnectorCard.vue';
+import MailConnectorDrawer from './MailConnectorDrawer.vue';
 
 const message = useMessage();
 const dialog = useDialog();
@@ -150,6 +160,14 @@ const historyVisible = ref(false);
 const historyConnectorId = ref('');
 const guideVisible = ref(false);
 const guideProvider = ref('feishu');
+const mailSettings = ref<MailSettings | null>(null);
+const mailDrawerVisible = ref(false);
+
+const showMailCard = computed(() => {
+  const q = keyword.value.trim().toLowerCase();
+  if (!q) return true;
+  return '邮件服务 smtp email mail 邮箱'.toLowerCase().includes(q);
+});
 
 const collaborationCatalog = computed(() =>
   catalog.value.filter((item) => item.category === 'collaboration'),
@@ -207,6 +225,14 @@ function flattenDepts(nodes: DepartmentNode[], prefix = ''): SelectOption[] {
   return out;
 }
 
+async function loadMail() {
+  try {
+    mailSettings.value = await fetchMailSettings();
+  } catch {
+    // Keep previous state if mail settings request fails; never block connectors list.
+  }
+}
+
 async function loadAll() {
   loading.value = true;
   try {
@@ -215,6 +241,7 @@ async function loadAll() {
       fetchConnectors(),
       fetchDepartmentTree(),
       listPositionRoles(),
+      loadMail(),
     ]);
     catalog.value = defs;
     connectors.value = list;

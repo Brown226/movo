@@ -173,7 +173,11 @@ async function submit() {
     error.value = '两次输入的密码不一致'
     return
   }
-  if (trimmedEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trimmedEmail)) {
+  if (!trimmedEmail) {
+    error.value = '请填写邮箱（用于接收密码找回验证码）'
+    return
+  }
+  if (trimmedEmail.length > 128 || !/^[^@\s]{1,64}@[^@\s]{1,62}$/.test(trimmedEmail)) {
     error.value = '邮箱格式不正确，请检查后重试'
     return
   }
@@ -288,7 +292,7 @@ async function submit() {
           </div>
         </div>
 
-        <form class="mt-5 space-y-4 overflow-y-auto px-7 pb-6" @submit.prevent="submit">
+        <form novalidate class="mt-5 space-y-4 overflow-y-auto px-7 pb-6" @submit.prevent="submit">
           <div v-if="mode === 'invite'" class="rounded-xl border border-blue-100 bg-blue-50/40 p-3.5">
             <label for="sr-code" class="mb-1.5 block text-sm font-medium text-gray-700">邀请码 <span class="text-rose-500">*</span></label>
             <div class="flex gap-2">
@@ -353,14 +357,15 @@ async function submit() {
           />
 
           <div>
-            <label for="sr-email" class="mb-1.5 block text-sm font-medium text-gray-700">邮箱（选填）</label>
+            <label for="sr-email" class="mb-1.5 block text-sm font-medium text-gray-700">邮箱 <span class="text-rose-500">*</span></label>
             <input
               id="sr-email"
               v-model="email"
-              type="email"
+              type="text"
+              inputmode="email"
               maxlength="128"
               autocomplete="email"
-              placeholder="选填，可用于辅助识别账号"
+              placeholder="用于找回密码，支持内网邮箱"
               :disabled="submitting"
               class="sr-input w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 outline-none focus:border-transparent focus:ring-2 focus:ring-[#0066cc]"
               @input="error = ''"

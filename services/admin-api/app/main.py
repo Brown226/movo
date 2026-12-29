@@ -88,6 +88,8 @@ def create_app() -> FastAPI:
         await ensure_page_collection_indexes()
         await ensure_topic_admission_indexes()
         await ensure_knowledge_settings_indexes()
+        from app.api.routes.mail_settings import ensure_mail_settings_indexes
+        await ensure_mail_settings_indexes()
         await ensure_knowledge_document_indexes()
         await ensure_wiki_tree_indexes()
         await ensure_wiki_read_indexes()

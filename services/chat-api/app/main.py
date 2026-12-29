@@ -401,6 +401,11 @@ async def startup_event() -> None:
     await suspension_service.store.ensure_indexes()
     from app.services.notification_receipts import ensure_indexes as ensure_notification_receipt_indexes
     await ensure_notification_receipt_indexes()
+    try:
+        from app.services.password_email_recovery import ensure_password_email_indexes
+        await ensure_password_email_indexes(db)
+    except Exception:
+        logging.getLogger(__name__).warning("password_email_challenges index ensure failed", exc_info=True)
     await action_receipt_store.recover_stale_running()
     await action_receipt_store.reconcile_abandoned()
     await token_usage_dispatcher.start()

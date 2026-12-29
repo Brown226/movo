@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -41,6 +42,7 @@ from app.services.invite_links import request_portal_origin, resolve_portal_base
 from app.services.invite_policy import single_invite_role_ids, validate_invite_placement
 from app.services.invite_acceptances import record_invite_acceptance
 from app.services.invite_security_questions import SecurityQuestionItem, build_security_question_updates
+from app.services.mailer import is_valid_email, normalize_email
 
 router = APIRouter()
 
@@ -301,7 +303,7 @@ class OrgInviteCreatePayload(BaseModel):
 class InviteAcceptPayload(BaseModel):
     name: str = Field(min_length=1, max_length=64)
     mobile: str = Field(default="", max_length=32)
-    email: str = Field(default="", max_length=128)
+    email: str = Field(min_length=1, max_length=128)
     loginName: str = Field(default="", max_length=64)
     password: str = Field(min_length=10, max_length=128)
     securityQuestions: list[SecurityQuestionItem] | None = Field(default=None, min_length=2, max_length=2)
@@ -638,6 +640,24 @@ async def _upsert_user_relations(main_id: str, user_id: str, primary_dept_id: st
     await db[USER_ORG_REL_COLLECTION].insert_many(rows)
 
 
+async def _assert_email_available(
+    db: Any, main_id: str, email: str, *, exclude_user_id: ObjectId | None = None,
+) -> None:
+    normalized = normalize_email(email)
+    if not is_valid_email(normalized):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="邮箱格式不正确")
+    query: dict[str, Any] = {
+        "main_id": main_id,
+        "status": "active",
+        "email": re.compile("^" + re.escape(normalized) + "$", re.IGNORECASE),
+    }
+    if exclude_user_id is not None:
+        query["_id"] = {"$ne": exclude_user_id}
+    existing = await db[USER_COLLECTION].find_one(query)
+    if existing is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="该邮箱已被其他成员使用")
+
+
 async def _validate_departments(main_id: str, dept_ids: list[str]) -> None:
     db = get_db()
     for dept_id in dept_ids:
@@ -656,11 +676,12 @@ async def create_user(payload: UserCreatePayload, current_user: dict = Depends(g
     role_service = PositionRoleService()
     await role_service.validate_roles(main_id, payload.roleIds, payload.primaryRoleId)
     mobile = payload.mobile.strip()
-    email = payload.email.strip()
+    email = normalize_email(payload.email)
     if not mobile:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="请填写手机号")
     if not email:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="请填写邮箱")
+    await _assert_email_available(db, main_id, email)
 
     now = _now()
     try:
@@ -738,11 +759,12 @@ async def update_user(user_id: str, payload: UserUpdatePayload, current_user: di
     role_service = PositionRoleService()
     await role_service.validate_roles(main_id, payload.roleIds, payload.primaryRoleId)
     mobile = payload.mobile.strip()
-    email = payload.email.strip()
+    email = normalize_email(payload.email)
     if not mobile:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="请填写手机号")
     if not email:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="请填写邮箱")
+    await _assert_email_available(db, main_id, email, exclude_user_id=user_oid)
 
     try:
         login_name, reset_password = normalize_employee_credentials(
@@ -1024,6 +1046,10 @@ async def accept_invite_link(token: str, payload: InviteAcceptPayload, request: 
 
         if not payload.name.strip():
             raise HTTPException(status_code=400, detail="请填写姓名")
+        email_normalized = normalize_email(payload.email)
+        if not email_normalized:
+            raise HTTPException(status_code=400, detail="请填写邮箱")
+        await _assert_email_available(db, main_id, email_normalized, exclude_user_id=user_oid)
         security_updates = build_security_question_updates(payload.securityQuestions)
         password_hash, password_salt = hash_password(payload.password)
         if user is None:
@@ -1047,7 +1073,7 @@ async def accept_invite_link(token: str, payload: InviteAcceptPayload, request: 
                 **employee_tenant_fields(main_id, str(invite.get("org_name") or "")),
                 "name": payload.name.strip(),
                 "mobile": payload.mobile.strip(),
-                "email": payload.email.strip(),
+                "email": email_normalized,
                 "status": "active",
                 "source": "local",
                 "source_user_id": "",
@@ -1072,7 +1098,7 @@ async def accept_invite_link(token: str, payload: InviteAcceptPayload, request: 
                     "$set": {
                         "name": payload.name.strip() or user.get("name", ""),
                         "mobile": payload.mobile.strip() or user.get("mobile", ""),
-                        "email": payload.email.strip() or user.get("email", ""),
+                        "email": email_normalized or user.get("email", ""),
                         "login_name": next_login,
                         "password_hash": password_hash,
                         "password_salt": password_salt,

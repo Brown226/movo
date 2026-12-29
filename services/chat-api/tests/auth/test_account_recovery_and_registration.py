@@ -297,15 +297,17 @@ async def test_self_registration_uses_selected_department_and_rejects_invalid():
         login_name="lisi",
         password="zhangsan-pass-2026",
         security_questions=PAIRS,
+        email="Lisi@Example.com",
         department_id=chosen,
     )
     u = db["_state"]["users"][0]
+    assert u["email"] == "lisi@example.com"
     assert u["primary_org_id"] == chosen
     assert result["loginName"] == "lisi"
     assert db["_state"]["relations"][0]["org_id"] == chosen
     assert db["_state"]["relations"][0]["user_id"] == str(u["_id"])
 
-    for bad in ["not-an-object-id", "6b2a6f4ee12a3ee847bdfe99"]:
+    for idx, bad in enumerate(["not-an-object-id", "6b2a6f4ee12a3ee847bdfe99"]):
         with pytest.raises(HTTPException) as err:
             await register_end_user(
                 db,
@@ -313,6 +315,7 @@ async def test_self_registration_uses_selected_department_and_rejects_invalid():
                 login_name="wangwu",
                 password="zhangsan-pass-2026",
                 security_questions=PAIRS,
+                email=f"wangwu{idx}@example.com",
                 department_id=bad,
             )
         assert err.value.status_code == 400
@@ -359,8 +362,9 @@ async def test_self_registration_rejects_duplicates_and_reserved_admin_and_rolls
     assert err.value.detail == "login_name_reserved"
 
     for kwargs, code in [
-        ({"login_name": "ab"}, "login_name_invalid"),
-        ({"login_name": "okuser", "password": "short"}, "password_length_invalid"),
+        ({"login_name": "ab", "email": "ab@example.com"}, "login_name_invalid"),
+        ({"login_name": "okuser", "password": "short", "email": "okuser@example.com"}, "password_length_invalid"),
+        ({"login_name": "okuser", "email": ""}, "email_required"),
         ({"login_name": "okuser", "email": "bad-email"}, "email_invalid"),
     ]:
         payload = {"name": "测试", "login_name": "okuser", "password": "long-password-123", "security_questions": PAIRS}
@@ -369,10 +373,18 @@ async def test_self_registration_rejects_duplicates_and_reserved_admin_and_rolls
             await register_end_user(db, **payload)
         assert err.value.detail == code
 
+    intranet = await register_end_user(
+        db, name="内网短域名", login_name="intranet1", password="long-password-123",
+        security_questions=PAIRS, email="User1@Mail",
+    )
+    assert intranet["loginName"] == "intranet1"
+    assert db["_state"]["users"][-1]["email"] == "user1@mail"
+
+    count_before = len(db["_state"]["users"])
     db["end_user_org_relations"].insert_one = AsyncMock(side_effect=RuntimeError("relation failed"))
     with pytest.raises(RuntimeError):
-        await register_end_user(db, name="回滚", login_name="rollback1", password="long-password-123", security_questions=PAIRS)
-    assert db["_state"]["users"] == []
+        await register_end_user(db, name="回滚", login_name="rollback1", password="long-password-123", security_questions=PAIRS, email="rollback1@example.com")
+    assert len(db["_state"]["users"]) == count_before
 
 
 def test_endpoint_validation_and_auth_boundaries(monkeypatch):
@@ -380,10 +392,11 @@ def test_endpoint_validation_and_auth_boundaries(monkeypatch):
     app = FastAPI()
     app.include_router(endpoint.router)
     with TestClient(app) as client:
-        base = {"name": "张三", "loginName": "zhangsan", "password": "password-12345", "securityQuestions": PAIRS}
+        base = {"name": "张三", "loginName": "zhangsan", "password": "password-12345", "email": "zs@example.com", "securityQuestions": PAIRS}
         assert client.post("/auth/register", json={**base, "mainId": "evil"}).status_code == 422
         assert client.post("/auth/register", json={**base, "password": "short"}).status_code == 422
         assert client.post("/auth/register", json={**base, "securityQuestions": PAIRS[:1]}).status_code == 422
+        assert client.post("/auth/register", json={k: v for k, v in base.items() if k != "email"}).status_code == 422
         assert client.get("/auth/security-questions").status_code == 401
         assert client.put("/auth/security-questions", json={"currentPassword": "x", "securityQuestions": PAIRS}).status_code == 401
 
@@ -448,6 +461,7 @@ def test_self_registration_endpoints_denied_in_invite_mode(monkeypatch):
                 "name": "张三",
                 "loginName": "zhangsan",
                 "password": "password-12345",
+                "email": "zhangsan@example.com",
                 "securityQuestions": PAIRS,
             },
         )

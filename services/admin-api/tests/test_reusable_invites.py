@@ -103,7 +103,11 @@ def test_one_invite_registers_two_members_with_same_roles(monkeypatch) -> None:
     async def find_invite(_token): return invite
     async def noop(*_args): return None
 
-    db = {directory.USER_COLLECTION: Users(), directory.DEPARTMENT_COLLECTION: Departments(), directory.USER_INVITE_COLLECTION: Invites(), directory.POSITION_ROLE_COLLECTION: PositionRoles(), invite_members.USER_INVITE_ACCEPTANCE_COLLECTION: Acceptances()}
+    class SystemSettings:
+        async def find_one(self, _query):
+            return {"_id": "registration_mode", "mode": "invite"}
+
+    db = {directory.USER_COLLECTION: Users(), directory.DEPARTMENT_COLLECTION: Departments(), directory.USER_INVITE_COLLECTION: Invites(), directory.POSITION_ROLE_COLLECTION: PositionRoles(), invite_members.USER_INVITE_ACCEPTANCE_COLLECTION: Acceptances(), "system_settings": SystemSettings()}
     monkeypatch.setattr(directory, "get_db", lambda: db)
     monkeypatch.setattr(invite_history, "get_db", lambda: db)
     monkeypatch.setattr(invite_members, "get_db", lambda: db)
@@ -120,6 +124,9 @@ def test_one_invite_registers_two_members_with_same_roles(monkeypatch) -> None:
     app.dependency_overrides[invite_history.get_current_admin_user] = lambda: {"main_id": "tenant-a"}
     app.dependency_overrides[invite_members.get_current_admin_user] = lambda: {"main_id": "tenant-a"}
     with TestClient(app) as client:
+        assert client.post("/api/directory/invite-links/same-code/accept", json={
+            "loginName": "no-email-user", "name": "No Email", "password": "example-password-123",
+        }).status_code == 422
         for login_name in ("employee-one", "employee-two"):
             response = client.post("/api/directory/invite-links/same-code/accept", json={
                 "loginName": login_name, "name": f"Employee {login_name}", "email": f"{login_name}@example.com", "password": "example-password-123",

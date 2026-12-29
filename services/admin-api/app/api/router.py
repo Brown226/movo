@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.routes import analytics, app_portal, auth, connectors, dashboard, deployment_status, directory, directory_import, directory_scope, dsh_plugins, external_search, invite_history, invite_members, knowledge_directories, knowledge_documents, knowledge_settings, knowledge_source_settings, models, offline_packages, organizations, page_collection, personal_knowledge_internal, position_roles, presentation_settings, sandbox_images, sandbox_settings, setup, shortcut_settings, skill_lifecycle, skill_preparation_records, skills, system, system_audit, tools, traffic_allocations, topic_admission
+from app.api.routes import analytics, app_portal, auth, connectors, dashboard, deployment_status, directory, directory_import, directory_scope, dsh_plugins, external_search, invite_history, invite_members, knowledge_directories, knowledge_documents, knowledge_settings, knowledge_source_settings, mail_settings, models, offline_packages, organizations, page_collection, personal_knowledge_internal, position_roles, presentation_settings, sandbox_images, sandbox_settings, setup, shortcut_settings, skill_lifecycle, skill_preparation_records, skills, system, system_audit, tools, traffic_allocations, topic_admission
 from app.api.routes import capability_analytics
 from app.api.routes import knowledge_rebuild
 from app.api.routes import knowledge_wiki
@@ -52,6 +52,7 @@ api_router.include_router(tools.router, prefix="/tools", tags=["tools"])
 api_router.include_router(external_search.router, prefix="/settings/external-search", tags=["external-search"])
 api_router.include_router(page_collection.router, prefix="/settings/page-collection", tags=["page-collection"])
 api_router.include_router(presentation_settings.router, prefix="/settings/presentation", tags=["presentation-settings"])
+api_router.include_router(mail_settings.router, prefix="/settings/mail", tags=["mail-settings"])
 api_router.include_router(shortcut_settings.router, prefix="/settings/shortcuts", tags=["shortcut-settings"])
 api_router.include_router(topic_admission.router, prefix="/settings/topic-admission", tags=["topic-admission"])
 api_router.include_router(sandbox_settings.router, prefix="/settings/sandbox", tags=["sandbox-settings"])

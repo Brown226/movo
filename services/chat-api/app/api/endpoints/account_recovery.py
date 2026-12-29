@@ -41,7 +41,7 @@ class SelfRegisterRequest(BaseModel):
     name: str = Field(min_length=1, max_length=64)
     loginName: str = Field(min_length=3, max_length=64)
     password: str = Field(min_length=10, max_length=128)
-    email: str = Field(default="", max_length=128)
+    email: str = Field(min_length=1, max_length=128)
     mobile: str = Field(default="", max_length=32)
     departmentId: str = Field(default="", max_length=64)
     securityQuestions: list[SecurityQuestionPair] = Field(min_length=2, max_length=2)
