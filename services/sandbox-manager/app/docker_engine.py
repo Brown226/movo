@@ -166,6 +166,9 @@ class DockerEngine:
     def find_compose_service(self, project: str, service: str) -> str:
         filters = {"label": [f"com.docker.compose.project={project}", f"com.docker.compose.service={service}"]}
         rows = self.request("GET", "/containers/json", params={"filters": json.dumps(filters)}).json()
+        # Plugin runtime containers reuse the runtime-host image, which may carry
+        # compose labels from `docker compose build`; never count them as the service.
+        rows = [row for row in rows if (row.get("Labels") or {}).get("movo.role") != "plugin-runtime"]
         if len(rows) != 1:
             raise RuntimeError(f"Expected one running {service} container for project {project}")
         return rows[0]["Id"]

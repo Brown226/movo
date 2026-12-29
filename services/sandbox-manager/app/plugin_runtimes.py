@@ -181,7 +181,13 @@ class PluginRuntimes:
                     "Tmpfs": {"/tmp": "rw,exec,nosuid,size=64m"},
                     "Mounts": mounts,
                 },
-                "Labels": {"movo.role": "plugin-runtime", "movo.lease": lease_id, "movo.project": self.project},
+                "Labels": {
+                    "movo.role": "plugin-runtime", "movo.lease": lease_id, "movo.project": self.project,
+                    # The runtime-host image is built by `docker compose build` and carries compose
+                    # labels; clear them on plugin containers so compose discovery sees one service.
+                    "com.docker.compose.project": "", "com.docker.compose.service": "",
+                    "com.docker.compose.version": "",
+                },
             }
             container_id = self.engine.create(name, payload)
             self.engine.start(container_id)
