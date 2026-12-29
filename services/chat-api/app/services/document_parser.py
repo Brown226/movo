@@ -16,6 +16,7 @@ from pptx.enum.shapes import MSO_SHAPE_TYPE
 
 from app.core.config import get_settings
 from app.services.document_processing_parse_client import document_processing_parse_client
+from app.services.local_parse_guard import run_guarded_local_parse
 from app.skills_specs.pdf.scripts.extract_pdf_text import extract_text as extract_pdf_text
 from app.utils.oss_uploader import AliyunOSSUploader
 
@@ -915,6 +916,79 @@ class DocumentParserService:
     def _build_markdown_from_local_docx_bytes(cls, content: bytes) -> str:
         return str(cls._build_docx_parse_from_bytes(content).get("markdown") or "").strip()
 
+    def _parse_local_bytes(
+        self,
+        content: bytes,
+        *,
+        ext: str,
+        filename: str,
+        source_url: str,
+        user_id: str = "document-parser",
+        parser_suffix: str = "",
+    ) -> Dict[str, Any]:
+        """Run synchronous local byte parsing in a worker thread (never on the event loop)."""
+        base_parser = f"local_{ext or 'document'}{parser_suffix}"
+        if ext == "pdf":
+            pdf_result = self._build_pdf_parse_from_bytes(content, filename=filename)
+            markdown = str(pdf_result.get("markdown") or "").strip()
+            embedded_images = [dict(x) for x in list(pdf_result.get("embedded_images") or []) if isinstance(x, dict)]
+            structured_content = dict(pdf_result.get("structured_content") or {})
+            parse_quality = dict(pdf_result.get("parse_quality") or {})
+            parser = str(pdf_result.get("parser") or base_parser).strip()
+        elif ext == "docx":
+            docx_result = self._build_docx_parse_from_bytes(
+                content,
+                filename=filename,
+                upload_images=True,
+                user_id=user_id,
+            )
+            markdown = str(docx_result.get("markdown") or "").strip()
+            embedded_images = [dict(x) for x in list(docx_result.get("embedded_images") or []) if isinstance(x, dict)]
+            structured_content = {}
+            parse_quality = {}
+            parser = base_parser
+        elif ext in {"xlsx", "xlsm"}:
+            markdown = self._build_markdown_from_local_xlsx_bytes(content, filename=filename)
+            embedded_images = []
+            structured_content = {}
+            parse_quality = {}
+            parser = base_parser
+        elif ext == "csv":
+            markdown = self._build_markdown_from_local_delimited_bytes(content, filename=filename, delimiter=",")
+            embedded_images = []
+            structured_content = {}
+            parse_quality = {}
+            parser = base_parser
+        elif ext == "tsv":
+            markdown = self._build_markdown_from_local_delimited_bytes(content, filename=filename, delimiter="\t")
+            embedded_images = []
+            structured_content = {}
+            parse_quality = {}
+            parser = base_parser
+        elif ext == "xls":
+            markdown = self._build_markdown_from_local_xls_bytes(content, filename=filename)
+            embedded_images = []
+            structured_content = {}
+            parse_quality = {}
+            parser = base_parser
+        else:
+            markdown = self._build_markdown_from_local_pptx_bytes(content)
+            embedded_images = []
+            structured_content = {}
+            parse_quality = {}
+            parser = base_parser
+        return {
+            "ok": bool(markdown),
+            "error": "" if markdown else "local_missing_markdown",
+            "markdown": markdown,
+            "embedded_images": embedded_images,
+            "structured_content": structured_content,
+            "parse_quality": parse_quality,
+            "source_url": source_url,
+            "filename": filename,
+            "parser": parser,
+        }
+
     async def _local_parse_fallback(
         self,
         *,
@@ -956,71 +1030,16 @@ class DocumentParserService:
                     "parser": f"local_{ext or 'document'}",
                 }
             content = bytes(resp.content or b"")
-            if ext == "pdf":
-                pdf_result = self._build_pdf_parse_from_bytes(content, filename=filename)
-                markdown = str(pdf_result.get("markdown") or "").strip()
-                embedded_images = [dict(x) for x in list(pdf_result.get("embedded_images") or []) if isinstance(x, dict)]
-                structured_content = dict(pdf_result.get("structured_content") or {})
-                parse_quality = dict(pdf_result.get("parse_quality") or {})
-                parser = str(pdf_result.get("parser") or f"local_{ext or 'document'}").strip()
-            elif ext == "docx":
-                docx_result = self._build_docx_parse_from_bytes(
+            return await run_guarded_local_parse(
+                lambda: self._parse_local_bytes(
                     content,
+                    ext=ext,
                     filename=filename,
-                    upload_images=True,
+                    source_url=source_url,
                     user_id=str(document.get("user_id") or "document-parser").strip() or "document-parser",
+                    parser_suffix="",
                 )
-                markdown = str(docx_result.get("markdown") or "").strip()
-                embedded_images = [dict(x) for x in list(docx_result.get("embedded_images") or []) if isinstance(x, dict)]
-                structured_content = {}
-                parse_quality = {}
-                parser = f"local_{ext or 'document'}"
-            elif ext in {"xlsx", "xlsm"}:
-                markdown = self._build_markdown_from_local_xlsx_bytes(content, filename=filename)
-                embedded_images = []
-                structured_content = {}
-                parse_quality = {}
-                parser = f"local_{ext or 'document'}"
-            elif ext == "csv":
-                markdown = self._build_markdown_from_local_delimited_bytes(content, filename=filename, delimiter=",")
-                embedded_images = []
-                structured_content = {}
-                parse_quality = {}
-                parser = f"local_{ext or 'document'}"
-            elif ext == "tsv":
-                markdown = self._build_markdown_from_local_delimited_bytes(content, filename=filename, delimiter="\t")
-                embedded_images = []
-                structured_content = {}
-                parse_quality = {}
-                parser = f"local_{ext or 'document'}"
-            elif ext == "xls":
-                markdown = self._build_markdown_from_local_xls_bytes(content, filename=filename)
-                embedded_images = []
-                structured_content = {}
-                parse_quality = {}
-                parser = f"local_{ext or 'document'}"
-            else:
-                markdown = self._build_markdown_from_local_pptx_bytes(content)
-                embedded_images = []
-                structured_content = {}
-                parse_quality = {}
-                parser = f"local_{ext or 'document'}"
-            if self._settings.DEBUG:
-                logger.debug(
-                    "document local fallback parsed",
-                    extra={"event": "document_parser.local_fallback_parsed", "file_name": filename, "ext": ext, "markdown_chars": len(markdown)},
-                )
-            return {
-                "ok": bool(markdown),
-                "error": "" if markdown else "local_missing_markdown",
-                "markdown": markdown,
-                "embedded_images": embedded_images,
-                "structured_content": structured_content,
-                "parse_quality": parse_quality,
-                "source_url": source_url,
-                "filename": filename,
-                "parser": parser,
-            }
+            )
         except Exception as exc:
             if self._settings.DEBUG:
                 logger.warning("document local fallback failed", extra={"event": "document_parser.local_fallback_failed", "file_name": filename, "ext": ext, "error": str(exc)})
@@ -1046,68 +1065,19 @@ class DocumentParserService:
         if ext not in {"pdf", "pptx", "docx", "xlsx", "xlsm", "csv", "tsv", "xls"}:
             return {}
         try:
-            uploader = AliyunOSSUploader()
-            content = uploader.read_bytes(path)
-            if ext == "pdf":
-                pdf_result = self._build_pdf_parse_from_bytes(content, filename=filename)
-                markdown = str(pdf_result.get("markdown") or "").strip()
-                embedded_images = [dict(x) for x in list(pdf_result.get("embedded_images") or []) if isinstance(x, dict)]
-                structured_content = dict(pdf_result.get("structured_content") or {})
-                parse_quality = dict(pdf_result.get("parse_quality") or {})
-                parser = str(pdf_result.get("parser") or f"local_{ext or 'document'}_object").strip()
-            elif ext == "docx":
-                docx_result = self._build_docx_parse_from_bytes(
+            def _read_and_parse() -> Dict[str, Any]:
+                uploader = AliyunOSSUploader()
+                content = uploader.read_bytes(path)
+                return self._parse_local_bytes(
                     content,
+                    ext=ext,
                     filename=filename,
-                    upload_images=True,
+                    source_url=f"object://{path}",
                     user_id="document-parser",
+                    parser_suffix="_object",
                 )
-                markdown = str(docx_result.get("markdown") or "").strip()
-                embedded_images = [dict(x) for x in list(docx_result.get("embedded_images") or []) if isinstance(x, dict)]
-                structured_content = {}
-                parse_quality = {}
-                parser = f"local_{ext or 'document'}_object"
-            elif ext in {"xlsx", "xlsm"}:
-                markdown = self._build_markdown_from_local_xlsx_bytes(content, filename=filename)
-                embedded_images = []
-                structured_content = {}
-                parse_quality = {}
-                parser = f"local_{ext or 'document'}_object"
-            elif ext == "csv":
-                markdown = self._build_markdown_from_local_delimited_bytes(content, filename=filename, delimiter=",")
-                embedded_images = []
-                structured_content = {}
-                parse_quality = {}
-                parser = f"local_{ext or 'document'}_object"
-            elif ext == "tsv":
-                markdown = self._build_markdown_from_local_delimited_bytes(content, filename=filename, delimiter="\t")
-                embedded_images = []
-                structured_content = {}
-                parse_quality = {}
-                parser = f"local_{ext or 'document'}_object"
-            elif ext == "xls":
-                markdown = self._build_markdown_from_local_xls_bytes(content, filename=filename)
-                embedded_images = []
-                structured_content = {}
-                parse_quality = {}
-                parser = f"local_{ext or 'document'}_object"
-            else:
-                markdown = self._build_markdown_from_local_pptx_bytes(content)
-                embedded_images = []
-                structured_content = {}
-                parse_quality = {}
-                parser = f"local_{ext or 'document'}_object"
-            return {
-                "ok": bool(markdown),
-                "error": "" if markdown else "local_missing_markdown",
-                "markdown": markdown,
-                "embedded_images": embedded_images,
-                "structured_content": structured_content,
-                "parse_quality": parse_quality,
-                "source_url": f"object://{path}",
-                "filename": filename,
-                "parser": parser,
-            }
+
+            return await run_guarded_local_parse(_read_and_parse)
         except Exception as exc:
             if self._settings.DEBUG:
                 logger.warning(
