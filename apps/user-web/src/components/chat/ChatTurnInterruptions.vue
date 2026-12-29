@@ -25,7 +25,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div v-if="questions.pending.value.length" class="mx-auto w-full max-w-4xl px-4 md:px-6">
+  <div v-if="questions.pending.value.length" class="mx-auto w-full max-w-[1120px] px-4 md:px-8">
     <UserQuestionPanel
       v-for="question in questions.pending.value"
       :key="question.id"
@@ -35,7 +35,7 @@ const emit = defineEmits<{
       @submit="answers => questions.answer(question, answers)"
     />
   </div>
-  <div v-if="foreignRunActive || foreignRunFinished" class="px-4 md:px-6">
+  <div v-if="foreignRunActive || foreignRunFinished" class="px-4 md:px-8">
     <SessionRunNotice
       :running="foreignRunActive"
       :speaker-name="foreignRunSpeakerName"
@@ -43,12 +43,12 @@ const emit = defineEmits<{
       @refresh="emit('refresh-session')"
     />
   </div>
-  <div v-if="codeError" class="mx-auto w-full max-w-4xl px-4 md:px-6">
+  <div v-if="codeError" class="mx-auto w-full max-w-[1120px] px-4 md:px-8">
     <div class="mb-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs leading-5 text-red-700" role="alert">
       {{ codeError }}
     </div>
   </div>
-  <div v-if="approvals.active.value.length" class="mx-auto w-full max-w-4xl px-4 md:px-6">
+  <div v-if="approvals.active.value.length" class="mx-auto w-full max-w-[1120px] px-4 md:px-8">
     <ToolApprovalPrompt
       v-for="approval in approvals.active.value"
       :key="approval.id"
@@ -58,7 +58,7 @@ const emit = defineEmits<{
       @decide="(decision, grantScope) => approvals.decide(approval, decision, grantScope)"
     />
   </div>
-  <div v-if="codeApprovals?.length" class="mx-auto w-full max-w-4xl px-4 md:px-6">
+  <div v-if="codeApprovals?.length" class="mx-auto w-full max-w-[1120px] px-4 md:px-8">
     <DshCodeApprovalList
       :approvals="codeApprovals"
       :busy="codeApprovalBusy"

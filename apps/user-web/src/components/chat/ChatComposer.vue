@@ -392,10 +392,10 @@ watch(() => props.allowKnowledge, (allowed) => {
   <div
     class="composer-dock"
     :class="isNewSessionView
-      ? 'composer-dock--new absolute inset-x-0 top-1/2 -translate-y-1/2 w-full px-4 z-10'
-      : 'composer-dock--active shrink-0 w-full pt-2 pb-5 px-4'"
+      ? 'composer-dock--new absolute inset-x-0 top-1/2 -translate-y-1/2 w-full px-4 md:px-8 z-10'
+      : 'composer-dock--active shrink-0 w-full pt-2 pb-5 px-4 md:px-8'"
   >
-    <div :class="isNewSessionView ? 'max-w-[760px] mx-auto composer-home-wrap' : 'max-w-[760px] mx-auto'">
+    <div :class="isNewSessionView ? 'w-full max-w-[1120px] mx-auto composer-home-wrap' : 'w-full max-w-[1120px] mx-auto'">
       <div v-if="isNewSessionView" class="composer-welcome-title mb-5 text-center text-[22px] leading-8 font-semibold">
         {{ welcomeTitle }}
       </div>

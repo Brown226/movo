@@ -12,7 +12,7 @@ const emit = defineEmits<{ (event: 'refresh'): void }>()
 
 <template>
   <div
-    class="mx-auto mb-3 flex w-full max-w-4xl items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm shadow-sm"
+    class="mx-auto mb-3 flex w-full max-w-[1120px] items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm shadow-sm"
     :class="running ? 'run-notice-active border-amber-300 bg-amber-100 text-amber-950' : 'border-emerald-200 bg-emerald-50 text-emerald-900'"
     role="status"
     aria-live="polite"

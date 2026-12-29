@@ -22,7 +22,7 @@ const detail = computed(() => {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-4xl px-4 pb-3 md:px-6" role="status">
+  <div class="mx-auto w-full max-w-[1120px] px-4 pb-3 md:px-8" role="status">
     <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 shadow-sm">
       <div class="flex items-center gap-2 text-sm font-semibold text-slate-800">
         <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">

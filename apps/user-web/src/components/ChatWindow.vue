@@ -442,7 +442,7 @@ useChatWindowLifecycle({
     >
       <div
         v-if="props.busyNotice || props.serverRunUnattached"
-        class="w-full max-w-4xl mx-auto px-4 md:px-6 pt-3 shrink-0"
+        class="w-full max-w-[1120px] mx-auto px-4 md:px-8 pt-3 shrink-0"
         role="status"
         aria-live="polite"
       >
@@ -472,7 +472,7 @@ useChatWindowLifecycle({
 
             <div 
               v-else
-              class="chat-messages-list flex flex-col space-y-5 px-4 py-6 md:px-8 max-w-[760px] mx-auto w-full"
+              class="chat-messages-list flex flex-col space-y-5 px-4 py-6 md:px-8 max-w-[1120px] mx-auto w-full"
               :class="stickyState === 'LOCKED' ? 'pb-[85vh]' : 'pb-6'"
               @wheel.passive="markUserScrollIntent"
               @touchstart.passive="markUserScrollIntent"
@@ -591,7 +591,7 @@ useChatWindowLifecycle({
       />
       <CuaPermissionGuideCard :events="props.codeEvents" :active="props.active" />
       <CodeHistoryRestoringNotice v-if="props.codeHistoryRestoring && props.codeHistoryReadOnly" />
-      <div v-if="props.checkingHistory && props.codeHistoryReadOnly" role="status" class="mx-auto max-w-4xl px-4 pb-3 text-xs text-slate-500">
+      <div v-if="props.checkingHistory && props.codeHistoryReadOnly" role="status" class="mx-auto max-w-[1120px] px-4 pb-3 text-xs text-slate-500 md:px-8">
         {{ t('code.history.checking') }}
       </div>
       <CodeHistoryReadOnlyNotice
