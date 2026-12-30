@@ -78,6 +78,7 @@ services:
         MOVO_APT_MIRROR: ${MOVO_APT_MIRROR:-}
         MOVO_APT_SECURITY_MIRROR: ${MOVO_APT_SECURITY_MIRROR:-}
         MOVO_PYPI_INDEX_URL: ${MOVO_PIP_INDEX_URL:-}
+        MOVO_HF_ENDPOINT: ${MOVO_HF_ENDPOINT:-}
 
   document-worker:
     pull_policy: build
